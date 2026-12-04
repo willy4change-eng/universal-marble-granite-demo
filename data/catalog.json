@@ -8,7 +8,7 @@
     "fax": "(718) 937-6407",
     "email": "UniversalMG@aol.com",
     "website": "https://www.nymarbleandgranite.com",
-    "hoursText": "Mon–Fri 7:00am–5:00pm · Sat by appointment · Sun closed",
+    "hoursText": "Draft hours — call to confirm before visiting",
     "hours": {
       "1": [
         7,
@@ -31,7 +31,7 @@
         17
       ]
     },
-    "note": "After-hours appointments available",
+    "note": "Draft hours shown — call to confirm before visiting.",
     "instagram": "https://instagram.com/universalmarblegranite",
     "estimates": "Contact the business to confirm estimate terms",
     "altEmail": "UniversalMG@aol.com",
@@ -41,22 +41,22 @@
     {
       "id": "countertops",
       "name": "Countertops",
-      "text": "Custom marble and granite countertops, fabricated in Long Island City."
+      "text": "Explore natural-stone countertop ideas. Confirm available services and materials with the team."
     },
     {
       "id": "vanities",
       "name": "Vanities",
-      "text": "Natural stone vanity tops for bathroom remodels, big and small."
+      "text": "Explore stone vanity concepts for bathroom projects. Confirm available services and materials with the team."
     },
     {
       "id": "fireplaces",
       "name": "Fireplaces",
-      "text": "Stone surrounds that give a fireplace new life."
+      "text": "Explore natural-stone fireplace surround ideas. Confirm available services and materials with the team."
     },
     {
       "id": "other",
       "name": "Something else",
-      "text": "Tell the team about your project."
+      "text": "Tell the team what you have in mind."
     }
   ],
   "rooms": [
