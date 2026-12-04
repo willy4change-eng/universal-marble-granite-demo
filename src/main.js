@@ -18,15 +18,6 @@ function clockLabel(hour){
   if (hour === 0) return '12am';
   return (hour > 12 ? hour - 12 : hour) + (hour > 12 ? 'pm' : 'am');
 }
-function openStatus(b){
-  const { dow, h } = nyNow(), t = b.hours[dow];
-  if (t && h >= t[0] && h < t[1]) return { open:true, text:`Open now · until ${clockLabel(t[1])}` };
-  if (dow === 6) return { open:false, text:'Closed · Saturday by appointment' };
-  if (t && h < t[0]) return { open:false, text:`Closed · opens ${clockLabel(t[0])} today` };
-  if (dow === 5) return { open:false, text:'Closed · Saturday by appointment' };
-  if (dow === 0) return { open:false, text:'Closed · reopens Monday, 7am' };
-  return { open:false, text:`Closed · reopens tomorrow, ${clockLabel(b.hours[(dow + 1) % 7]?.[0] || 7)}` };
-}
 const ICONS = {
   countertops: '<svg viewBox="0 0 48 48"><path d="M4 18h40v6H4zM8 24v15M40 24v15M16 18v-5h8v5"/></svg>',
   vanities: '<svg viewBox="0 0 48 48"><path d="M6 20h36M10 20v18h28V20M24 20v-9h7M17 29h14"/></svg>',
@@ -42,7 +33,7 @@ async function init(){
   document.querySelectorAll('[data-mail]').forEach(el => el.href = 'mailto:' + b.email);
   document.querySelectorAll('[data-ig]').forEach(el => el.href = b.instagram);
   document.querySelectorAll('[data-map]').forEach(el => el.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.address));
-  const st = openStatus(b), pill = $('status'); pill.querySelector('span').textContent = st.text; pill.classList.toggle('open', st.open);
+  const pill = $('status'); pill.querySelector('span').textContent = b.note || 'Call to confirm hours'; pill.classList.remove('open');
   // hours table with today highlighted
   const { dow } = nyNow(), names = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], order = [1,2,3,4,5,6,0];
   $('hours').innerHTML = order.map(d => { const t = b.hours[d]; const txt = t ? `${t[0]}:00am – ${t[1] - 12}:00pm` : d === 6 ? 'By appointment' : 'Closed'; return `<li class="${d === dow ? 'today' : ''}"><span>${names[d]}</span><span>${txt}</span></li>`; }).join('');
@@ -50,7 +41,7 @@ async function init(){
   const cards = $('cards');
   catalog.projects.filter(p => p.id !== 'other').forEach((p, i) => {
     const a = document.createElement('article'); a.className = 'card glass reveal'; a.style.transitionDelay = (i * 100) + 'ms';
-    a.innerHTML = `${ICONS[p.id] || ''}<span class="num">0${i + 1}</span><h3>${p.name}</h3><p>${p.text}</p><button class="link" data-project="${p.id}">Get a free estimate →</button>`;
+    a.innerHTML = `${ICONS[p.id] || ''}<span class="num">0${i + 1}</span><h3>${p.name}</h3><p>${p.text}</p><button class="link" data-project="${p.id}">Ask about this project →</button>`;
     cards.appendChild(a);
   });
   // swatches
