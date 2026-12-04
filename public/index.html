@@ -17,7 +17,7 @@
 
 <header class="nav" id="nav">
   <a class="brand" href="#top"><b>U</b><span>Universal <em>Marble &amp; Granite</em></span></a>
-  <nav><a href="#work">What we make</a><a href="#stone">Stone</a><a href="#showroom">3D showroom</a><a href="#appointments">Appointments</a><a href="#visit">Visit</a></nav>
+  <nav><a href="#work">What we make</a><a href="#stone">Stone</a><a href="#showroom">3D showroom</a><a href="#projects">Inspiration</a><a href="#appointments">Appointments</a><a href="#visit">Visit</a></nav>
   <a class="btn solid sm" href="#quote" data-mag>Free estimate</a>
 </header>
 
@@ -49,9 +49,20 @@
 
 <section class="stone" id="stone" data-fx="soft">
   <div class="head reveal"><p class="eyebrow"><i></i>The stone library</p><h2>Find the stone that <em>feels</em> right.</h2><p class="sub">A look at the kinds of natural stone the team works with. These are illustrative samples. Ask about what&rsquo;s in stock.</p></div>
+  <div class="stone-tools"><label class="stone-search"><span>Search stones</span><input id="stone-search" type="search" placeholder="Search by name or material"></label><label class="stone-filter"><span>Material</span><select id="stone-filter"><option value="all">All materials</option><option>Marble</option><option>Granite</option><option>Quartz</option><option>Quartzite</option><option>Natural stone</option></select></label><button class="btn ghost" id="compare-toggle" type="button">Compare selected <span id="compare-count">0</span></button></div>
   <div class="swatches" id="swatches"></div>
+  <div class="compare-panel glass" id="compare-panel" hidden><div><b>Stone comparison</b><p id="compare-list">Choose up to three stones using the + buttons.</p></div><button class="btn ghost sm" id="compare-clear" type="button">Clear</button></div>
   <div class="head reveal" style="margin-top:52px"><p class="eyebrow"><i></i>Current stock feed</p><h2>What is <em>available now</em>.</h2><p class="sub" id="inventory-updated">Live stock appears here when the shop connects its inventory feed. Ask the team to confirm availability before visiting.</p></div>
   <div class="cards" id="inventory-list"></div>
+</section>
+
+<section class="gallery work" id="projects" data-fx="soft">
+  <div class="head reveal"><p class="eyebrow"><i></i>Project inspiration</p><h2>Imagine what stone can <em>become</em>.</h2><p class="sub">Concept imagery for inspiration, not verified Universal Marble &amp; Granite installations. Owner-provided project photos can replace these examples.</p></div>
+  <div class="project-gallery">
+    <article class="project-tile reveal"><div class="project-art art-kitchen"></div><div><small>Concept · Kitchen</small><h3>Waterfall island</h3><p>Bookmatched surfaces and a clean edge profile.</p></div></article>
+    <article class="project-tile reveal"><div class="project-art art-bath"></div><div><small>Concept · Bathroom</small><h3>Quiet luxury vanity</h3><p>Warm stone tones for a calm, refined space.</p></div></article>
+    <article class="project-tile reveal"><div class="project-art art-fire"></div><div><small>Concept · Living space</small><h3>Statement fireplace</h3><p>A natural-stone focal point with subtle veining.</p></div></article>
+  </div>
 </section>
 
 <section class="showroom" id="showroom" data-fx="">
@@ -59,7 +70,7 @@
     <div class="sr-copy"><p class="eyebrow"><i></i>Interactive 3D showroom</p><h2>Walk the shop <em>before</em> you visit.</h2>
       <p class="sub">Step through a slab gallery, a kitchen and a bath. Tap the glowing rings to move, tap <b>+</b> to meet a stone.</p>
       <button class="btn solid lg" data-showroom="section" data-mag><span>Enter the showroom</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-    <button class="sr-shot" data-showroom="preview" aria-label="Enter the 3D showroom"><img src="/showroom-preview.svg" alt="Preview of the 3D slab gallery" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></span></button>
+    <button class="sr-shot" data-showroom="preview" aria-label="Enter the 3D showroom"><img src="/showroom-preview.jpg" alt="Preview of the 3D slab gallery" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></span></button>
   </div>
 </section>
 
@@ -96,6 +107,7 @@
         <div class="two"><div class="f"><input name="name" id="f-name" autocomplete="name" placeholder=" " required><label for="f-name">Your name</label></div><div class="f"><input name="email" id="f-email" type="email" autocomplete="email" placeholder=" " required><label for="f-email">Email</label></div></div>
         <div class="two"><div class="f"><input name="phone" id="f-phone" type="tel" autocomplete="tel" placeholder=" "><label for="f-phone">Phone (optional)</label></div><div class="f"><input name="visit" id="f-visit" type="date" placeholder=" "><label for="f-visit" class="fixed">Preferred date</label></div></div>
         <div class="f"><textarea name="message" id="message" rows="3" maxlength="800" placeholder=" "></textarea><label for="message">Details: size, stone, timing…</label></div>
+        <div class="upload-field"><label for="project-photos">Project photos (optional, up to 3 images · 1 MB each)</label><input id="project-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><small id="photo-help">Share inspiration or photos of your space.</small><div id="photo-preview" class="photo-preview"></div></div>
         <input type="hidden" name="project" id="project">
         <p class="err" id="err" role="alert"></p>
         <button class="btn solid block lg" id="send" type="submit" data-mag><span>Send my request</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
