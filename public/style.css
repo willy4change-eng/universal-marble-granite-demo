@@ -319,3 +319,9 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
   #sr-wrap .sr-lighting button{font-size:9px;padding:7px 9px}
   #sr-wrap .sr-hint{display:none}
 }
+
+#sr-wrap .sr-finish{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:15px 0 17px;padding:12px 0;border-top:1px solid rgba(220,184,112,.16);border-bottom:1px solid rgba(220,184,112,.16)}
+#sr-wrap .sr-finish span{font:700 9px var(--sans);letter-spacing:.17em;color:#c99a5a;margin-right:auto}
+#sr-wrap .sr-finish button{border:1px solid rgba(220,184,112,.24);border-radius:999px;background:#171513;color:#d7c9b5;padding:8px 13px;font:600 10px var(--sans);cursor:pointer}
+#sr-wrap .sr-finish button.on{background:linear-gradient(135deg,#e5c58c,#bd8748);border-color:#e5c58c;color:#1b140c}
+#sr-wrap .sr-finish button:focus-visible{outline:2px solid #e5c58c;outline-offset:2px}
