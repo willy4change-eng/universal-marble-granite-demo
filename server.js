@@ -24,7 +24,7 @@ for (const [f, d] of [[QUOTES, []], [STATS, {room:{},stone:{},cta:{}}], [BOOKING
 const app = express();
 app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Referrer-Policy','strict-origin-when-cross-origin');res.set('X-Frame-Options','DENY');res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');next();});
-app.use(express.json({limit:'4mb'}));
+app.use(express.json({limit:'5mb'}));
 const hits = new Map();
 const limit = (max, ms) => (req,res,next) => { const k=req.ip+req.path, now=Date.now(); const a=(hits.get(k)||[]).filter(t=>now-t<ms); if(hits.size>5000)for(const [key,v] of hits)if(!v.length||now-v[v.length-1]>120000)hits.delete(key); if(a.length>=max)return res.status(429).json({error:'Too many requests. Please try again shortly.'});a.push(now);hits.set(k,a);next(); };
 function admin(req,res,next){res.set('Cache-Control','no-store');const a=Buffer.from(req.get('x-admin-token')||''),b=Buffer.from(ADMIN_TOKEN);if(a.length===b.length&&crypto.timingSafeEqual(a,b))return next();res.status(401).json({error:'Unauthorized'});}
