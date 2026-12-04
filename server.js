@@ -79,7 +79,16 @@ app.get('/api/healthz',(req,res)=>res.json({ok:true,service:'universal-marble-gr
 app.get('/api/catalog',(req,res)=>res.json(catalog));
 app.get('/api/availability',limit(60,60000),(req,res)=>{const date=clean(req.query.date,10);if(!dateKey(date))return res.status(400).json({error:'Choose a valid date.'});const all=readJson(BOOKINGS,[]);res.json({date,slotMinutes,slots:slotList(date).map(time=>({time,available:available(date,time)}))});});
 app.post('/api/quotes',limit(5,60000),(req,res)=>{
- const b=req.body||{},q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800),attachments:Array.isArray(b.attachments)?b.attachments.slice(0,3).map(x=>({name:clean(x.name,100),type:clean(x.type,40),data:typeof x.data==='string'&&x.data.length<=1400000&&/^data:image\/(jpeg|png|webp);base64,/.test(x.data)?x.data:''})).filter(x=>x.data):[]};
+ const b=req.body||{},incoming=Object.prototype.hasOwnProperty.call(b,'attachments')?b.attachments:[];
+ if(!Array.isArray(incoming))return res.status(400).json({error:'Project photos must be uploaded as an image list.'});
+ if(incoming.length>3)return res.status(400).json({error:'Please upload no more than three project photos.'});
+ const attachments=[];
+ for(const x of incoming){
+  const type=clean(x&&x.type,40),data=x&&typeof x.data==='string'?x.data:'';
+  if(!['image/jpeg','image/png','image/webp'].includes(type)||data.length>1400000||!data.startsWith('data:'+type+';base64,')||!/^data:image\/(jpeg|png|webp);base64,/.test(data))return res.status(400).json({error:'Each project photo must be a JPG, PNG or WebP image no larger than 1 MB.'});
+  attachments.push({name:clean(x.name,100),type,data});
+ }
+ const q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800),attachments};
  if(q.name.length<2)return res.status(400).json({error:'Please enter your name.'});
  if(!validEmail(q.email))return res.status(400).json({error:'Please enter a valid email.'});
  if(q.project&&!catalog.projects.some(p=>p.id===q.project))return res.status(400).json({error:'Unknown project type.'});
