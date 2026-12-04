@@ -268,6 +268,8 @@ document.body.classList.add('ready');
 document.body.classList.remove('lock');
 const intro = $('intro');
 if (intro) intro.classList.add('off');
+// Start the original animated stone hero now that the intro no longer controls it.
+if (hero) hero.go();
 init().catch(error => {
   console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
