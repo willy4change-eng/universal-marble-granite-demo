@@ -253,10 +253,26 @@ function buildKitchen(){
   stoneBox(g,4.6,.06,1.4,'calacatta-oro',0,.91,-.6,'kitchen');
   stoneBox(g,.06,.88,1.4,'calacatta-oro',-2.3,.44,-.6,'kitchen'); stoneBox(g,.06,.88,1.4,'calacatta-oro',2.3,.44,-.6,'kitchen');
   for (const x of [-1.5, 0, 1.5]){
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(.19, .17, .05, 24), mats.fabric); st.position.set(x, .72, .55); g.add(st);
-    const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 8), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1.5, 6), mats.dark); cord.position.set(x, H - .75, -.6); g.add(cord);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.2, 32, 24), mats.glow); lamp.position.set(x, 2.6, -.6); g.add(lamp);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .18, .06, 32), mats.fabric); st.position.set(x, .72, .55); g.add(st);
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 12), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
+    const foot = new THREE.Mesh(new THREE.TorusGeometry(.22,.018,8,32),mats.brass);foot.rotation.x=Math.PI/2;foot.position.set(x,.24,.55);g.add(foot);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1.5, 8), mats.dark); cord.position.set(x, H - .75, -.6); g.add(cord);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(.24, 32, 24), mats.glass); globe.position.set(x, 2.6, -.6); g.add(globe);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.105, 24, 16), mats.warmGlow); bulb.position.set(x, 2.6, -.6); g.add(bulb);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.08,20),mats.brass);cap.position.set(x,2.84,-.6);g.add(cap);
+  }
+  // Sink, tap and subtle cabinetry detailing make the kitchen read as a finished space.
+  const basin = new THREE.Mesh(new THREE.BoxGeometry(.92,.025,.5),new THREE.MeshStandardMaterial({color:0x202326,roughness:.22,metalness:.48}));basin.position.set(1.18,.951,-.6);g.add(basin);
+  const basinInner = new THREE.Mesh(new THREE.BoxGeometry(.78,.012,.37),new THREE.MeshStandardMaterial({color:0x101416,roughness:.16,metalness:.35}));basinInner.position.set(1.18,.97,-.6);g.add(basinInner);
+  const tapStem = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,20),mats.brass);tapStem.position.set(1.18,1.2,-1.27);g.add(tapStem);
+  const tapArch = new THREE.Mesh(new THREE.TorusGeometry(.22,.035,12,36,Math.PI),mats.brass);tapArch.rotation.z=Math.PI;tapArch.position.set(1.18,1.42,-1.27);g.add(tapArch);
+  const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.24,16),mats.brass);tapSpout.rotation.x=Math.PI/2;tapSpout.position.set(1.18,1.3,-1.04);g.add(tapSpout);
+  for(let i=-2;i<=2;i++){
+    const x=i*2.1;
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(1.55,.66,.035),mats.walnut);panel.position.set(x,.43,-5.225);g.add(panel);
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.018,.52,.012),mats.brass);reveal.position.set(x+.57,.43,-5.198);g.add(reveal);
+    const upper=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,.035),mats.walnut);upper.position.set(x,3.3,-5.385);g.add(upper);
+    const pull=new THREE.Mesh(new THREE.BoxGeometry(.035,.24,.035),mats.brass);pull.position.set(x+.55,3.3,-5.355);g.add(pull);
   }
   // window wall (left) with glow
   const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7), new THREE.MeshBasicMaterial({ color:0xdceaf5 })); win.position.set(-W/2 + .05, 2, -1); win.rotation.y = Math.PI/2; g.add(win);
