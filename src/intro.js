@@ -1,0 +1,81 @@
+// Cinematic intro: glowing particles converge into the wordmark, a light sweep, then a burst into the hero.
+const ease = t => 1 - Math.pow(1 - t, 3);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+function sprite(r, g, b){
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(255,255,255,1)`); gr.addColorStop(.18, `rgba(${r},${g},${b},.95)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.28)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c;
+}
+
+export function playIntro({ onReveal, onDone } = {}){
+  const el = document.getElementById('intro'), cv = document.getElementById('introc'), sub = document.getElementById('intro-sub'), skip = document.getElementById('skip');
+  let revealed = false, finished = false, raf = 0;
+  const reveal = () => { if (!revealed){ revealed = true; onReveal && onReveal(); } };
+  const finish = () => {
+    if (finished) return; finished = true; cancelAnimationFrame(raf); reveal();
+    el.classList.add('out'); document.body.classList.remove('lock'); removeEventListener('keydown', onKey);
+    setTimeout(() => { el.classList.remove('on'); el.classList.add('off'); sub.classList.remove('show'); onDone && onDone(); }, 800);
+  };
+  const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); };
+  if (!el || !cv || matchMedia('(prefers-reduced-motion: reduce)').matches){ if (el) el.classList.add('off'); reveal(); onDone && onDone(); return; }
+
+  el.classList.remove('off', 'out'); el.classList.add('on'); document.body.classList.add('lock');
+  skip.onclick = finish; addEventListener('keydown', onKey);
+
+  const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('300 120px Fraunces'), new Promise(r => setTimeout(r, 700))]) : Promise.resolve();
+  fontReady.then(() => {
+    if (finished) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+
+    // sample the wordmark into target points
+    const off = document.createElement('canvas'); off.width = w; off.height = h; const o = off.getContext('2d');
+    const WORD = 'UNIVERSAL'; let fs = 200; const family = 'Fraunces, Georgia, serif';
+    o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
+    const mw = o.measureText(WORD).width; fs = Math.floor(fs * Math.min(1, (w * .86) / mw));
+    o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
+    o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
+    const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
+    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= 3200) break; step++; }
+    const N = pts.length / 2, R = Math.max(w, h);
+    const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
+    for (let i = 0; i < N; i++){
+      const a = Math.random() * 6.2832, r = R * (.55 + Math.random() * .7);
+      sx[i] = w / 2 + Math.cos(a) * r; sy[i] = h / 2 + Math.sin(a) * r * .75; dl[i] = Math.random() * .55; sd[i] = Math.random() * 6.28;
+      ci[i] = Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2; sz[i] = (step * 1.9) * (.7 + Math.random() * .7); bv[i] = 160 + Math.random() * 520;
+    }
+    const sprites = [sprite(255, 140, 50), sprite(255, 205, 130), sprite(255, 245, 225)];
+    sub.style.top = (cy + fs * .62) + 'px';
+    const T_CONV = 2.1, T_HOLD = 3.5, T_END = 4.4, t0 = performance.now();
+
+    function frame(now){
+      if (finished) return; const t = (now - t0) / 1000;
+      ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      // ambient glow behind the word
+      const ga = clamp((t - 1.2) / 1.4) * (1 - clamp((t - T_HOLD) / .6)), gr = ctx.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.max(w * .45, 260));
+      gr.addColorStop(0, `rgba(255,130,40,${.2 * ga})`); gr.addColorStop(1, 'rgba(255,130,40,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      const sweepX = w * (-.1 + 1.2 * clamp((t - 2.0) / 1.2)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
+      if (t > 1.5 && !sub.classList.contains('show')) sub.classList.add('show');
+      if (t > T_HOLD) { reveal(); el.classList.add('burst'); }
+      for (let i = 0; i < N; i++){
+        const tx = pts[i * 2], ty = pts[i * 2 + 1];
+        const p = ease(clamp((t - dl[i]) / (T_CONV - .55))), sw = (1 - p);
+        let x = sx[i] + (tx - sx[i]) * p + Math.cos(sd[i] + t * 3) * sw * 46, y = sy[i] + (ty - sy[i]) * p + Math.sin(sd[i] + t * 3) * sw * 46;
+        let a = .25 + .75 * p, s = sz[i];
+        if (p >= 1){ x += Math.sin(t * 2.4 + sd[i]) * .6; y += Math.cos(t * 2.1 + sd[i]) * .6; }
+        const d = (tx - sweepX) / 70, boost = Math.exp(-d * d); s *= 1 + boost * 1.6; a = Math.min(1, a + boost * .6);
+        if (bt > 0){ const dx = tx - w / 2, dy = ty - cy, L = Math.hypot(dx, dy) || 1, k = Math.pow(bt, 1.6) * bv[i]; x = tx + dx / L * k * 1.2 + Math.cos(sd[i]) * k * .3; y = ty + dy / L * k * .8 + Math.sin(sd[i]) * k * .3; a *= 1 - bt; s *= 1 + bt * .8; }
+        ctx.globalAlpha = a; ctx.drawImage(sprites[ci[i]], x - s, y - s, s * 2, s * 2);
+      }
+      ctx.globalAlpha = 1;
+      if (t > T_HOLD + .1) el.classList.add('out');
+      if (t >= T_END) return finish();
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  });
+}
