@@ -127,3 +127,22 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 @media(max-width:760px){.project-gallery{grid-template-columns:1fr}.project-art{height:190px}.stone-tools{align-items:stretch}.stone-tools label,.stone-tools input,.stone-tools select{width:100%;min-width:0}.compare-panel{align-items:flex-start}}
 
 .stone-card-view{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+
+/* Mobile refinement: keep the full site navigation available without crowding the hero. */
+@media(max-width:860px){
+  .nav{flex-wrap:wrap;gap:8px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 9px}
+  .nav nav{display:flex;order:3;flex:1 0 100%;min-width:0;overflow-x:auto;justify-content:flex-start;gap:2px;padding:3px;border-radius:13px;scrollbar-width:none}
+  .nav nav::-webkit-scrollbar{display:none}
+  .nav nav a{flex:0 0 auto;white-space:nowrap;padding:7px 11px;font-size:11px}
+  .nav>.btn{margin-left:auto}
+}
+@media(max-width:600px){
+  .brand{font-size:16px;gap:8px}
+  .brand b{width:30px;height:30px;font-size:18px}
+  .nav>.btn{padding:8px 12px;font-size:11px}
+  .nav nav a{padding:7px 9px;font-size:10px}
+  .hero{padding-top:145px}
+  .cta .btn{width:100%;justify-content:center}
+  .stone-tools .btn{width:100%}
+  .project-tile>div:last-child{padding:17px}
+}
