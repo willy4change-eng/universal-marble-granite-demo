@@ -236,3 +236,64 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 #sr-panel .sr-try-actions .btn.ghost{border-color:rgba(220,184,112,.36);color:#e6d4b5}
 #sr-panel .sr-try-actions .btn.ghost:hover{background:rgba(220,184,112,.1);border-color:#dcb870}
 @media(max-width:600px){.sr-try-actions{grid-template-columns:1fr 1fr;gap:8px}.sr-try-actions .btn{font-size:10px;padding:10px 8px;min-height:46px}}
+
+
+/* Quiet luxury treatment for the immersive 3D showroom */
+#sr-wrap{
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(184,139,78,.12),transparent 52%),
+    linear-gradient(180deg,rgba(7,7,7,.12),rgba(7,7,7,.06) 55%,rgba(7,7,7,.46));
+}
+#sr-wrap:after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,rgba(5,5,5,.48),transparent 19%,transparent 72%,rgba(5,5,5,.4));
+}
+#sr-stage{z-index:0}
+.sr-top,.sr-title,.sr-hint,.sr-zoom,#sr-closeSr,#sr-panel,#sr-fade,#sr-nogl{z-index:4}
+.sr-top{left:22px;right:82px;top:calc(20px + env(safe-area-inset-top));gap:18px}
+.sr-brand{color:#f0e4d0;letter-spacing:.035em;text-shadow:0 2px 18px #000}
+#sr-rooms{
+  padding:5px;gap:5px;border-color:rgba(220,184,112,.25);
+  background:rgba(13,12,10,.68);box-shadow:0 12px 38px rgba(0,0,0,.2)
+}
+#sr-rooms button{transition:background .25s,color .25s;letter-spacing:.12em}
+#sr-rooms button.on{background:linear-gradient(135deg,#e5c58c,#bd8748);box-shadow:0 3px 14px rgba(196,145,78,.2);color:#1b140c}
+.sr-title{
+  left:28px;bottom:calc(28px + env(safe-area-inset-bottom));max-width:390px;
+  padding:18px 22px 17px;border:1px solid rgba(224,190,133,.2);
+  border-radius:4px;background:linear-gradient(115deg,rgba(12,11,9,.82),rgba(12,11,9,.36));
+  backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);
+  box-shadow:0 18px 55px rgba(0,0,0,.22)
+}
+.sr-title small{color:#d7ae70;font-size:10px;letter-spacing:.3em}
+.sr-title h2{font-size:clamp(34px,4vw,48px);letter-spacing:-.025em}
+.sr-title p{color:#ded2bf;line-height:1.55;margin:6px 0 0}
+.sr-hint{bottom:calc(34px + env(safe-area-inset-bottom));gap:7px}
+.sr-hint span{font-size:9px;letter-spacing:.14em;color:#e7ddce;border-color:rgba(224,190,133,.18);background:rgba(12,11,9,.58)}
+.sr-zoom button{border-color:rgba(224,190,133,.35);background:rgba(12,11,9,.72);box-shadow:0 8px 25px rgba(0,0,0,.22);transition:background .2s,border-color .2s}
+.sr-zoom button:hover{background:#bd8748;border-color:#e7c58f;color:#17110a}
+#sr-panel{background:linear-gradient(155deg,rgba(23,20,16,.97),rgba(10,10,9,.97));border-left-color:rgba(220,184,112,.24);box-shadow:-22px 0 70px rgba(0,0,0,.34)}
+#sr-swatch{border-bottom:1px solid rgba(220,184,112,.2)}
+.pb{padding:26px 28px 36px}
+.pb .eyebrow{letter-spacing:.2em;color:#c99a5a}
+.pb h3{font-size:39px;letter-spacing:-.02em}
+.pb dl{border-top-color:rgba(220,184,112,.2)}
+.pb dl div{border-bottom-color:rgba(220,184,112,.14)}
+#sr-closeSr{background:rgba(12,11,9,.78);border-color:rgba(220,184,112,.35);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(max-width:860px){
+  .sr-top{left:16px;right:76px;top:calc(14px + env(safe-area-inset-top))}
+  .sr-title{left:18px;bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+  .sr-top{left:10px;right:58px;top:calc(10px + env(safe-area-inset-top));gap:6px}
+  #sr-rooms{background:rgba(12,11,9,.82);border-color:rgba(220,184,112,.22)}
+  #sr-rooms button{font-size:8px;letter-spacing:.025em;padding:9px 6px}
+  .sr-title{left:10px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 76px);padding:13px 14px 12px}
+  .sr-title h2{font-size:27px}
+  .sr-title p{font-size:11px;max-width:225px}
+  .sr-title small{font-size:8px}
+  .sr-zoom{right:9px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  .sr-zoom button{width:38px;height:38px}
+  #sr-panel{width:100vw}
+  .pb{padding:20px 19px 30px}
+}
