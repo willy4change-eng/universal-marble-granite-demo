@@ -3,3 +3,36 @@
 Unofficial website concept for review. This is not an authorized production website. Product imagery and stone renders are illustrative; inventory, services, prices, business details, supplier integrations, and notification delivery require owner verification and approval.
 
 This repository is intended for a temporary demo deployment only. Do not submit real customer information.
+
+## Demo limitations
+
+- The current Render preview runs on the free web-service plan. Free instances can spin down when idle, so the first request after inactivity may be delayed.
+- The preview does not have an approved persistent production database or durable file storage. Do not rely on demo inquiries, bookings, uploaded photos, or other records being retained across restarts or deployments.
+- Email and SMS delivery must not be treated as active until the business owner supplies and approves the sender credentials and verifies the intended staff recipients.
+- The admin area is protected by a server-side `ADMIN_TOKEN` environment variable. This is a demo access mechanism, not a separate owner-managed account system. Do not publish or share the token.
+- Sample stone catalogue entries and project imagery are illustrative. Replace them only with business-approved product names, photos, pricing, and inventory information.
+
+## Verification
+
+Run the same checks used by GitHub Actions:
+
+```bash
+npm ci --include=dev
+npm test
+npm run build
+```
+
+The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests.
+
+## Before any production launch
+
+1. Obtain written owner approval for the scope, business identity, authorized content, and launch date.
+2. Confirm legal business name, contact details, hours, services, prices, inventory, and all published claims with the owner.
+3. Configure persistent database and file storage, backups, retention, and restore testing. Choose the hosting/storage plan with the owner; do not assume demo storage is durable.
+4. Replace the shared demo token with a secure owner/staff account system, unique credentials, role permissions, password recovery, and access audit controls.
+5. Configure and test email/SMS sender credentials separately from verified notification recipients. Verify consent, routing, delivery, and failure handling.
+6. Review privacy notice, customer-upload handling, data retention/deletion, security headers, rate limits, and applicable legal requirements.
+7. Test the production domain, HTTPS, mobile layouts, accessibility, forms, upload limits, admin workflows, monitoring, backups, and recovery.
+8. Complete written handover: repository/source ownership, hosting account ownership, domain access, admin access, operating instructions, backup/restore process, and any separately agreed support terms.
+
+Until these steps are completed and accepted by the owner, keep this project labelled and operated as a demo only.
