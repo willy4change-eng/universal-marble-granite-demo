@@ -850,12 +850,19 @@ function buildSpa(){
     const basin=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),basinOuter);basin.scale.set(.48,.105,.27);basin.position.set(x,.975,-5.55);g.add(basin);
     const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),basinInner);bowl.scale.set(.355,.035,.19);bowl.position.set(x,.985,-5.55);g.add(bowl);
     const drain=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,24),mats.brass);drain.position.set(x,.951,-5.55);g.add(drain);
-    const tapStem=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.28,18),mats.brass);
-    tapStem.position.set(x,1.14,-5.18);g.add(tapStem);
-    const tapArch=new THREE.Mesh(new THREE.TorusGeometry(.19,.024,10,36,Math.PI),mats.brass);
-    tapArch.rotation.z=Math.PI;tapArch.position.set(x,1.27,-5.18);g.add(tapArch);
-    const spout=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.16,14),mats.brass);
-    spout.rotation.x=Math.PI/2;spout.position.set(x,1.2,-5.02);g.add(spout);
+    // Continuous drawn-brass swan-neck spout: one smooth tube, not stacked cylinders.
+    const tapPath=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x,1.02,-5.18),new THREE.Vector3(x,1.22,-5.18),
+      new THREE.Vector3(x,1.36,-5.18),new THREE.Vector3(x,1.36,-5.06),
+      new THREE.Vector3(x,1.25,-5.00)
+    ]);
+    const tapArc=new THREE.Mesh(new THREE.TubeGeometry(tapPath,32,.021,12,false),mats.brass);g.add(tapArc);
+    const aerator=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.018,18),mats.steel);
+    aerator.rotation.x=Math.PI/2;aerator.position.set(x,1.25,-4.995);g.add(aerator);
+    const mixer=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.045,20),mats.brass);
+    mixer.position.set(x+.17,1.035,-5.18);g.add(mixer);
+    const mixerLever=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,.13),mats.brass);
+    mixerLever.position.set(x+.17,1.08,-5.18);g.add(mixerLever);
   }
   // Drawer fronts and slim brass pulls reinforce the floating custom joinery.
   for(const x of [3.35,4.65,5.95]){
@@ -867,6 +874,15 @@ function buildSpa(){
   towelRail.rotation.z=Math.PI/2;towelRail.position.set(6.45,1.04,-4.98);g.add(towelRail);
   const foldedTowel=softBox(g,.4,.08,.26,mats.fabric,6.1,1.0,-5.08,.025);
   const vanityGlow=new THREE.PointLight(0xffd8a8,1.15,3.8,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
+  // Concealed under-vanity wash creates a believable floating shadow and soft floor bounce.
+  const toeGlow=new THREE.PointLight(0xffc987,.42,2.6,2);toeGlow.position.set(4.65,.22,-4.92);g.add(toeGlow);
+  const toeReveal=new THREE.Mesh(new THREE.BoxGeometry(3.62,.018,.018),new THREE.MeshBasicMaterial({color:0xffd4a0,toneMapped:false}));
+  toeReveal.position.set(4.65,.105,-5.0);g.add(toeReveal);
+  // Small, irregular stone edge returns make the slab surround read as real thickness.
+  for(const x of [2.48,6.82]){
+    const returnEdge=new THREE.Mesh(new THREE.BoxGeometry(.045,2.46,.075),mats['verde-alpi']);
+    returnEdge.position.set(x,2.18,-5.88);g.add(returnEdge);
+  }
   // A concealed warm halo behind the mirror and a fine illuminated reveal around the onyx.
   const mirrorHalo=new THREE.MeshBasicMaterial({color:0xffd59a,toneMapped:false});
   for(const [x,y,w,h] of [[4.65,3.1,3.65,.025],[4.65,1.26,3.65,.025],[2.78,2.18,.025,1.84],[6.52,2.18,.025,1.84]]){
@@ -986,7 +1002,14 @@ function buildSpa(){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.006,6,64),new THREE.MeshPhysicalMaterial({color:0xc5d8d4,roughness:.12,metalness:.12,transparent:true,opacity:.36,clearcoat:1}));
     ring.rotation.x=Math.PI/2;ring.scale.y=.72;ring.position.set(2.2,.557,0);g.add(ring);
   }
-  const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
+  // Linear drain with a brushed-metal grate and fine slots, set flush to the shower floor.
+  const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.13,.014,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
+  for(let i=0;i<13;i++){
+    const slot=new THREE.Mesh(new THREE.BoxGeometry(.018,.003,.055),mats.dark);
+    slot.position.set(6.65,.026,2.83+i*.087);g.add(slot);
+  }
+  // A narrow threshold in matching stone keeps the wet zone visibly separated.
+  softStoneBox(g,1.55,.045,.11,'travertino-navona',6.35,.035,2.18,'spa',.018);
   const bathMat=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.05),mats.rug);bathMat.rotation.x=-Math.PI/2;bathMat.position.set(4.65,.025,-3.55);g.add(bathMat);
   softStoneBox(g,1.25,.16,.42,'travertino-navona',6.6,.48,2.8,'spa',.045);
   // Large-format stone floor with restrained warm-grey grout; brass is kept
