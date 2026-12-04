@@ -206,7 +206,10 @@ document.querySelectorAll('[data-mag]').forEach(el => {
   el.addEventListener('pointerleave', () => { el.style.transform = ''; });
 });
 
-const hero = initHero($('bg'), { delayIntro:true }); if (!hero) $('bg').style.display = 'none';
+let hero = null;
+try { hero = initHero($('bg'), { delayIntro:true }); }
+catch (error) { console.warn('Decorative hero animation unavailable; continuing with the website.', error); }
+if (!hero) $('bg').style.display = 'none';
 function startShowroom(from){ if (!catalog) return; track('cta', from); hero && hero.pause(true); openShowroom(catalog); }
 document.querySelectorAll('[data-showroom]').forEach(b => b.addEventListener('click', () => startShowroom(b.dataset.showroom)));
 const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.contains('open')) hero && hero.pause(false); }).observe(wrap, { attributes:true, attributeFilter:['class'] });
@@ -260,14 +263,17 @@ if (apptForm) {
   });
   $('a-again').onclick=()=>{$('a-thanks').classList.remove('show');apptForm.classList.remove('hide');apptTime.innerHTML='<option value="">Choose a date first</option>';};
 }
-// cinematic intro, then reveal
-let revealed; const revealP = new Promise(r => revealed = r);
-playIntro({ onReveal: () => { hero && hero.go(); revealed(); } });
-Promise.all([revealP, init()]).then(() => document.body.classList.add('ready')).catch(error => {
-  console.error('Page initialization failed; showing the site without the intro.', error);
+// Reveal the actual website immediately. Decorative motion must never block content.
+document.body.classList.add('ready');
+document.body.classList.remove('lock');
+const intro = $('intro');
+if (intro) intro.classList.add('off');
+init().catch(error => {
+  console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
-  const intro = $('intro');
-  if (intro) { intro.classList.remove('on', 'out'); intro.classList.add('off'); }
-  document.body.classList.remove('lock');
 });
-$('replay').addEventListener('click', e => { e.preventDefault(); scrollTo({ top:0, behavior:'instant' }); playIntro({ onReveal: () => hero && hero.go(true) }); });
+$('replay').addEventListener('click', e => {
+  e.preventDefault();
+  scrollTo({ top:0, behavior:'smooth' });
+  hero && hero.go(true);
+});
