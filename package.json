@@ -1,0 +1,24 @@
+{
+  "name": "universal-marble-granite-site",
+  "version": "1.0.0",
+  "description": "Unofficial design concept: 3D site + Express backend for Universal Marble & Granite, Long Island City NY",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test scripts/test-api.js",
+    "build": "esbuild src/main.js --bundle --minify --outfile=public/bundle.js",
+    "qa:browser": "node scripts-qa-browser.js",
+    "backup:data": "sh scripts/backup-data.sh"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "nodemailer": "^10.6.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.2",
+    "three": "0.160.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
