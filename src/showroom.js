@@ -176,9 +176,10 @@ function makeMaterials(){
     }
     rg.putImageData(relief,0,0);
     const bump = new THREE.CanvasTexture(reliefCanvas); bump.wrapS=bump.wrapT=THREE.RepeatWrapping; bump.anisotropy=8;
+    const roughMap=new THREE.CanvasTexture(roughnessCanvas(spec.rough,cv.width));roughMap.wrapS=roughMap.wrapT=THREE.RepeatWrapping;roughMap.anisotropy=8;
     const polished=spec.rough<.3;
     mats[id] = new THREE.MeshPhysicalMaterial({
-      map:colorMap,bumpMap:bump,bumpScale:spec.rough>.4?.012:.006,
+      map:colorMap,bumpMap:bump,bumpScale:spec.rough>.4?.012:.006,roughnessMap:roughMap,
       roughness:spec.rough,metalness:0,
       clearcoat:polished?.34:.08,clearcoatRoughness:polished?.14:.62,
       envMapIntensity:polished?1.55:.78,
@@ -192,7 +193,7 @@ function box(group, w, h, d, mat, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); group.add(m); return m;
 }
 function softBox(group,w,h,d,mat,x,y,z,r=.035){
-  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w*.12,h*.12,d*.12)),mat);
+  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,6,Math.min(r,w*.24,h*.24,d*.42)),mat);
   m.position.set(x,y,z);group.add(m);return m;
 }
 function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
@@ -218,6 +219,12 @@ function rugCanvas(size=512){
   for(let y=-size;y<size*2;y+=18){g.strokeStyle='rgba(232,220,199,.12)';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(size,y+size);g.stroke();}
   for(let y=0;y<size;y+=24)for(let x=0;x<size;x+=24){g.strokeStyle='rgba(35,30,25,.10)';g.lineWidth=1;g.strokeRect(x+2,y+2,20,20);}
   for(let i=0;i<22000;i++){const a=.02+r()*.07;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,16,12,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
+  return c;
+}
+function roughnessCanvas(roughness,size=512){
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(Math.round(roughness*10000)+91);
+  const base=Math.round(212+roughness*38);g.fillStyle='rgb('+base+','+base+','+base+')';g.fillRect(0,0,size,size);
+  for(let i=0;i<Math.floor(size*size*.42);i++){const v=Math.max(0,Math.min(255,base+(r()-.5)*30));g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(r()*size,r()*size,1,1);}
   return c;
 }
 function leatherCanvas(size=512){
