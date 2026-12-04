@@ -1,0 +1,156 @@
+import { initHero } from './hero3d.js';
+import { openShowroom } from './showroom.js';
+import { stoneCanvas } from './stones.js';
+import { playIntro } from './intro.js';
+
+const $ = id => document.getElementById(id);
+let catalog = null;
+window.__track = (type, id) => { fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, id }), keepalive:true }).catch(() => {}); };
+const track = window.__track;
+
+function nyNow(){
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', weekday:'short', hour:'numeric', minute:'numeric', hour12:false }).formatToParts(new Date());
+  const get = t => parts.find(p => p.type === t).value;
+  return { dow: { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 }[get('weekday')], h: (parseInt(get('hour'), 10) % 24) + parseInt(get('minute'), 10) / 60 };
+}
+function clockLabel(hour){
+  if (hour === 12) return '12pm';
+  if (hour === 0) return '12am';
+  return (hour > 12 ? hour - 12 : hour) + (hour > 12 ? 'pm' : 'am');
+}
+function openStatus(b){
+  const { dow, h } = nyNow(), t = b.hours[dow];
+  if (t && h >= t[0] && h < t[1]) return { open:true, text:`Open now · until ${clockLabel(t[1])}` };
+  if (dow === 6) return { open:false, text:'Closed · Saturday by appointment' };
+  if (t && h < t[0]) return { open:false, text:`Closed · opens ${clockLabel(t[0])} today` };
+  if (dow === 5) return { open:false, text:'Closed · Saturday by appointment' };
+  if (dow === 0) return { open:false, text:'Closed · reopens Monday, 7am' };
+  return { open:false, text:`Closed · reopens tomorrow, ${clockLabel(b.hours[(dow + 1) % 7]?.[0] || 7)}` };
+}
+const ICONS = {
+  countertops: '<svg viewBox="0 0 48 48"><path d="M4 18h40v6H4zM8 24v15M40 24v15M16 18v-5h8v5"/></svg>',
+  vanities: '<svg viewBox="0 0 48 48"><path d="M6 20h36M10 20v18h28V20M24 20v-9h7M17 29h14"/></svg>',
+  fireplaces: '<svg viewBox="0 0 48 48"><path d="M6 40V10h36v30M13 40V19h22v21M24 36c-5-2-6-7-2-11 1 3 4 3 4 6 1-1 2-2 2-4 3 3 2 7-4 9z"/></svg>'
+};
+
+async function init(){
+  try { const r = await fetch('/api/catalog'); if (!r.ok) throw 0; catalog = await r.json(); } catch { document.body.classList.add('ready'); return; }
+  const b = catalog.business;
+  const projectSelect = $('a-project'); if (projectSelect) catalog.projects.forEach(p => { const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; projectSelect.appendChild(o); });
+  document.querySelectorAll('[data-b]').forEach(el => { const v = b[el.dataset.b]; if (v) el.textContent = v; });
+  document.querySelectorAll('[data-tel]').forEach(el => el.href = 'tel:' + b.phoneTel);
+  document.querySelectorAll('[data-mail]').forEach(el => el.href = 'mailto:' + b.email);
+  document.querySelectorAll('[data-ig]').forEach(el => el.href = b.instagram);
+  document.querySelectorAll('[data-map]').forEach(el => el.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.address));
+  const st = openStatus(b), pill = $('status'); pill.querySelector('span').textContent = st.text; pill.classList.toggle('open', st.open);
+  // hours table with today highlighted
+  const { dow } = nyNow(), names = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], order = [1,2,3,4,5,6,0];
+  $('hours').innerHTML = order.map(d => { const t = b.hours[d]; const txt = t ? `${t[0]}:00am – ${t[1] - 12}:00pm` : d === 6 ? 'By appointment' : 'Closed'; return `<li class="${d === dow ? 'today' : ''}"><span>${names[d]}</span><span>${txt}</span></li>`; }).join('');
+  // cards
+  const cards = $('cards');
+  catalog.projects.filter(p => p.id !== 'other').forEach((p, i) => {
+    const a = document.createElement('article'); a.className = 'card glass reveal'; a.style.transitionDelay = (i * 100) + 'ms';
+    a.innerHTML = `${ICONS[p.id] || ''}<span class="num">0${i + 1}</span><h3>${p.name}</h3><p>${p.text}</p><button class="link" data-project="${p.id}">Get a free estimate →</button>`;
+    cards.appendChild(a);
+  });
+  // swatches
+  const sw = $('swatches');
+  catalog.stones.forEach((s, i) => {
+    const el = document.createElement('button'); el.className = 'sw glass reveal'; el.style.transitionDelay = (i * 70) + 'ms'; el.setAttribute('aria-label', s.name + ' – open in the 3D showroom');
+    const ph = document.createElement('div'); ph.className = 'ph'; ph.appendChild(stoneCanvas(s.id));
+    const tx = document.createElement('div'); tx.className = 'tx'; tx.innerHTML = `<small>${s.type}</small><b>${s.name}</b><span>${s.use}</span>`;
+    el.append(ph, tx); el.onclick = () => { track('stone', s.id); startShowroom('swatch'); }; sw.appendChild(el);
+  });
+  // Inventory is populated only from the stock feed, never inferred from sample renders.
+  try {
+    const ir = await fetch('/api/inventory'); const inv = await ir.json();
+    const list = $('inventory-list'), stamp = $('inventory-updated');
+    if (inv.updatedAt) stamp.textContent = 'Stock feed updated ' + new Date(inv.updatedAt).toLocaleString() + '. Confirm availability with the shop before purchase.';
+    if (Array.isArray(inv.items) && inv.items.length) {
+      inv.items.filter(x => x.status !== 'hidden' && x.quantity > 0).forEach(x => {
+        const card = document.createElement('article'); card.className='card glass';
+        const h=document.createElement('h3');h.textContent=x.name;
+        const p=document.createElement('p');p.textContent=[x.material,x.finish].filter(Boolean).join(' · ');
+        const q=document.createElement('p');q.textContent='Available: '+x.quantity+' '+(x.unit||'slabs');
+        card.append(h,p,q);list.appendChild(card);
+      });
+      if (!list.children.length) stamp.textContent='The latest stock feed reports no currently available items.';
+    }
+  } catch { $('inventory-updated').textContent='Live stock could not be loaded. Please ask the shop to confirm availability.'; }
+  // chips
+  const chips = $('chips'); catalog.projects.forEach(p => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = p.name; c.dataset.id = p.id; chips.appendChild(c); });
+  const setProject = id => { $('project').value = id; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.id === id)); };
+  chips.addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setProject($('project').value === c.dataset.id ? '' : c.dataset.id); });
+  cards.addEventListener('click', e => { const bt = e.target.closest('[data-project]'); if (!bt) return; track('cta', 'card-' + bt.dataset.project); setProject(bt.dataset.project); $('quote').scrollIntoView({ behavior:'smooth', block:'center' }); });
+  window.__setProject = setProject;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold:.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+}
+
+// section fx (dim 3D behind text-heavy sections)
+const fxIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.body.classList.toggle('soft', e.target.dataset.fx === 'soft'); }), { rootMargin:'-45% 0px -50% 0px' });
+document.querySelectorAll('[data-fx]').forEach(s => fxIO.observe(s));
+addEventListener('scroll', () => $('nav').classList.toggle('solid', scrollY > 40), { passive:true });
+// spotlight + magnetic
+document.addEventListener('pointermove', e => { const g = e.target.closest && e.target.closest('.glass'); if (g){ const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (e.clientX - r.left) + 'px'); g.style.setProperty('--my', (e.clientY - r.top) + 'px'); } });
+document.querySelectorAll('[data-mag]').forEach(el => {
+  el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .15}px,${(e.clientY - r.top - r.height / 2) * .25}px)`; });
+  el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+});
+
+const hero = initHero($('bg'), { delayIntro:true }); if (!hero) $('bg').style.display = 'none';
+function startShowroom(from){ if (!catalog) return; track('cta', from); hero && hero.pause(true); openShowroom(catalog); }
+document.querySelectorAll('[data-showroom]').forEach(b => b.addEventListener('click', () => startShowroom(b.dataset.showroom)));
+const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.contains('open')) hero && hero.pause(false); }).observe(wrap, { attributes:true, attributeFilter:['class'] });
+window.__askStone = s => { if (!s) return; $('message').value = `I'm interested in a stone like: ${s.name}. `; window.__setProject && window.__setProject('countertops'); track('cta', 'ask-' + s.id); $('quote').scrollIntoView({ behavior:'smooth', block:'center' }); setTimeout(() => $('message').focus(), 700); };
+
+const form = $('qform');
+form.addEventListener('submit', async e => {
+  e.preventDefault(); const err = $('err'), btn = $('send'); err.textContent = '';
+  const body = Object.fromEntries(new FormData(form).entries());
+  if ((body.name || '').trim().length < 2){ err.textContent = 'Please enter your name.'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email || '')){ err.textContent = 'Please enter a valid email.'; return; }
+  btn.disabled = true; btn.querySelector('span').textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/quotes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+    form.reset(); window.__setProject && window.__setProject(''); form.classList.add('hide'); $('thanks').classList.add('show');
+  } catch (ex){ err.textContent = ex.message; }
+  btn.disabled = false; btn.querySelector('span').textContent = 'Send my request';
+});
+$('again').onclick = () => { $('thanks').classList.remove('show'); form.classList.remove('hide'); };
+
+// Appointment availability is always checked on the server again at submission time.
+const apptForm = $('appointment-form'), apptDate = $('a-date'), apptTime = $('a-time');
+if (apptForm) {
+  const nyDate = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  apptDate.min = nyDate;
+  apptDate.addEventListener('change', async () => {
+    apptTime.innerHTML = '<option value="">Checking availability…</option>';
+    if (!apptDate.value) return;
+    try {
+      const r=await fetch('/api/availability?date='+encodeURIComponent(apptDate.value));
+      const d=await r.json(); if(!r.ok)throw new Error(d.error||'Could not load times.');
+      apptTime.innerHTML='<option value="">Choose an available time</option>';
+      d.slots.filter(s=>s.available).forEach(s=>{const o=document.createElement('option');o.value=s.time;o.textContent=new Date('2000-01-01T'+s.time+':00').toLocaleTimeString([],{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});apptTime.appendChild(o);});
+      if(!apptTime.options.length||apptTime.options.length===1)apptTime.innerHTML='<option value="">No times available — choose another date</option>';
+    } catch(ex){apptTime.innerHTML='<option value="">Availability unavailable</option>';$('a-error').textContent=ex.message;}
+  });
+  apptForm.addEventListener('submit',async e=>{
+    e.preventDefault();const err=$('a-error'),btn=$('a-submit');err.textContent='';
+    const body=Object.fromEntries(new FormData(apptForm).entries());
+    if(!body.name||body.name.trim().length<2){err.textContent='Please enter your name.';return;}
+    if(!body.email||! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email)){err.textContent='Please enter a valid email.';return;}
+    if(!body.date||!body.time||!body.phone){err.textContent='Please provide your phone, date and available time.';return;}
+    btn.disabled=true;btn.querySelector('span').textContent='Requesting…';
+    try{const r=await fetch('/api/appointments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not request appointment.');apptForm.reset();apptForm.classList.add('hide');$('a-thanks').classList.add('show');}
+    catch(ex){err.textContent=ex.message;if(apptDate.value)apptDate.dispatchEvent(new Event('change'));}
+    finally{btn.disabled=false;btn.querySelector('span').textContent='Request appointment';}
+  });
+  $('a-again').onclick=()=>{$('a-thanks').classList.remove('show');apptForm.classList.remove('hide');apptTime.innerHTML='<option value="">Choose a date first</option>';};
+}
+// cinematic intro, then reveal
+let revealed; const revealP = new Promise(r => revealed = r);
+playIntro({ onReveal: () => { hero && hero.go(); revealed(); } });
+Promise.all([revealP, init()]).then(() => document.body.classList.add('ready'));
+$('replay').addEventListener('click', e => { e.preventDefault(); scrollTo({ top:0, behavior:'instant' }); playIntro({ onReveal: () => hero && hero.go(true) }); });
