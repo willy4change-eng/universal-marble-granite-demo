@@ -538,6 +538,19 @@ function buildKitchen(){
     g.add(stool);
   }
 
+  // Continuous concealed task lighting washes the full stone backsplash without visible fixtures.
+  const backsplashWash=new THREE.Mesh(new THREE.BoxGeometry(7.35,.018,.025),new THREE.MeshBasicMaterial({color:0xffd9a6,toneMapped:false}));
+  backsplashWash.position.set(.35,2.69,-5.24);g.add(backsplashWash);
+  for(const x of [-2.55,0,2.55]){
+    const taskLight=new THREE.PointLight(0xffd6a0,.38,2.4,2);
+    taskLight.position.set(x,2.58,-5.02);g.add(taskLight);
+  }
+  // A recessed shadow line and warm toe-kick wash make the island feel built into the floor.
+  box(g,4.12,.045,.045,mats.dark,0,.075,.105);
+  const islandReveal=new THREE.Mesh(new THREE.BoxGeometry(3.85,.018,.02),new THREE.MeshBasicMaterial({color:0xffd29a,toneMapped:false}));
+  islandReveal.position.set(0,.105,.16);g.add(islandReveal);
+  const islandBounce=new THREE.PointLight(0xffc987,.28,2.8,2);islandBounce.position.set(0,.18,.34);g.add(islandBounce);
+
   // Three hand-blown glass and brass pendants cast warm pools across the marble.
   for(const x of [-1.48,0,1.48]){
     const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.91,8),mats.dark);
@@ -551,6 +564,10 @@ function buildKitchen(){
     const point=new THREE.PointLight(0xffd7a7,.62,3.8,2);point.position.set(x,2.9,-.62);g.add(point);
   }
 
+  // Fine brass end panels and a discreet under-counter reveal sharpen the bespoke joinery.
+  for(const x of [-3.62,4.32]){
+    box(g,.035,.72,.045,mats.kitchenHardware,x,.48,-5.12);
+  }
   // Recessed display niches, fine brass reveals and a clean styling vignette.
   for(const x of [2.35,3.55]){
     box(g,.82,.76,.05,mats.dark,x,2.12,-5.28);
@@ -646,6 +663,17 @@ function buildLiving(){
   for(let i=0;i<18;i++){const ember=new THREE.Mesh(new THREE.SphereGeometry(.025+(i%3)*.008,8,6),new THREE.MeshBasicMaterial({color:i%2?0xff6b2d:0xffc06a}));ember.position.set(-2.85+(i*37%100)/100*3.1,.29+(i%3)*.025,-5.08);g.add(ember);}
   const fireLight=new THREE.PointLight(0xff9a4b,2.6,5,2);fireLight.position.set(-1.28,.82,-4.95);g.add(fireLight);animatedFireLights.push(fireLight);
   const wallWash=new THREE.SpotLight(0xffe2bd,16,9,Math.PI/5,.72,1.3);wallWash.position.set(-1.2,3.9,-3.65);wallWash.target.position.set(-1.2,2.05,-5.55);g.add(wallWash,wallWash.target);
+  // Paired architectural sconces add a human-scale layer to the bookmatched feature wall.
+  for(const x of [-4.82,2.25]){
+    const backplate=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.035,28),mats.brass);
+    backplate.rotation.x=Math.PI/2;backplate.position.set(x,2.72,-5.49);g.add(backplate);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.34,16),mats.brass);
+    stem.position.set(x,2.91,-5.34);g.add(stem);
+    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.105,.16,.22,24,1,true),mats.ceramic);
+    shade.position.set(x,3.12,-5.34);g.add(shade);
+    const sconceGlow=new THREE.PointLight(0xffd7a5,.42,2.6,2);
+    sconceGlow.position.set(x,3.02,-5.08);g.add(sconceGlow);
+  }
   // Floating walnut media console and fine brass reveal.
   softBox(g,4.8,.34,.52,mats.walnut,3.1,.48,-5.05,.045);
   box(g,4.45,.035,.04,mats.brass,3.1,.67,-4.78);
@@ -701,6 +729,12 @@ function buildLiving(){
   // Set the sectional against the right side and turn it inward; the fireplace's
   // full central sightline stays open from the entrance and the main camera.
   sofaGroup.position.set(3.2,0,-.72);sofaGroup.rotation.y=-1.0;sofaGroup.scale.set(.74,.92,.84);g.add(sofaGroup);
+  // A quiet double-bound rug edge gives the seating zone a tailored, made-to-measure finish.
+  const rugBinding=new THREE.MeshBasicMaterial({color:0xb6a184,transparent:true,opacity:.42});
+  for(const [w,d,x,z] of [[10.35,.018,0,-3.56],[10.35,.018,0,1.72],[.018,5.28,-5.16,-.92],[.018,5.28,5.16,-.92]]){
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(w,.004,d),rugBinding);
+    edge.position.set(x,.043,z);g.add(edge);
+  }
   // A generous, low-pile wool rug anchors the seating group and visually separates it
   // from the hard stone floor. Soft contact shadows keep every piece grounded.
   const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(10.6,5.35),mats.rug);
@@ -742,6 +776,14 @@ function buildLiving(){
     const dx=tableX-x,dz=tableZ-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);g.add(chair);
     floorShadow(g,x,z,.98,1.18,.3);
   }
+  // A pair of restrained stone-and-brass nesting details completes the coffee-table vignette.
+  const coasterMat=new THREE.MeshStandardMaterial({color:0xc9b99f,roughness:.72});
+  for(let i=0;i<2;i++){
+    const coaster=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.012,32),coasterMat);
+    coaster.position.set(tableX+.12+i*.22,.685,tableZ+.31);g.add(coaster);
+  }
+  const vesselNeck=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,.14,24),mats.ceramic);
+  vesselNeck.position.set(tableX+.58,.84,tableZ+.08);g.add(vesselNeck);
   // Side table, ceramic vase and a sculptural indoor plant.
   softBox(g,.72,.48,.7,mats.walnut,-6.55,.28,-.92,.08);
   const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-6.55,.75,-.92);g.add(vase);
