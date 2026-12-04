@@ -312,6 +312,11 @@ function buildGallery(){
     box(board,.68,.025,.06,mats.brass,0,.045,.012);
     g.add(board);
   });
+  // Museum-grade ceiling feature: dark walnut fins and recessed brass light channels.
+  for(let i=-6;i<=6;i++){
+    box(g,.045,.055,10.8,mats.walnut,i*.54,H-.11,0);
+  }
+  for(const z of [-3.8,0,3.8])ledBar(g,11,0,H-.16,z);
   // fireplace surround on right wall
   const fpg = new THREE.Group(); fpg.position.set(W/2 - .05, 0, -2.6); fpg.rotation.y = -Math.PI/2;
   box(fpg, 3.2, 2.5, .22, mats['arabescato-corchia'], 0, 1.25, 0);
@@ -347,8 +352,20 @@ function buildKitchen(){
   softBox(g,4.4,.88,1.2,mats.walnut,0,.44,-.6,.055);
   softStoneBox(g,4.72,.09,1.48,'calacatta-oro',0,.925,-.6,'kitchen',.045);
   softStoneBox(g,.1,.88,1.42,'calacatta-oro',-2.29,.44,-.6,'kitchen',.025); softStoneBox(g,.1,.88,1.42,'calacatta-oro',2.29,.44,-.6,'kitchen',.025);
+  // Full-height waterfall apron makes the island read as one continuous stone installation.
+  softStoneBox(g,4.48,.86,.075,'calacatta-oro',0,.46,.035,'kitchen',.035);
+  box(g,4.16,.075,.07,mats.dark,0,.07,.095);
+  // Fine shadow reveals and inset walnut drawer fronts add joinery scale.
+  for(const x of [-1.52,0,1.52]){
+    box(g,1.38,.22,.018,mats.walnut,x,.66,.078);
+    box(g,1.38,.018,.02,mats.dark,x,.53,.08);
+    box(g,.32,.018,.025,mats.brass,x,.69,.102);
+  }
   box(g,4.12,.1,.08,mats.dark,0,.08,-.6);
   for (const x of [-1.5, 0, 1.5]){
+    const stoolSeat=new THREE.Mesh(new THREE.CylinderGeometry(.23,.2,.11,40),new THREE.MeshPhysicalMaterial({color:0x817361,roughness:.82}));
+    stoolSeat.position.set(x,.76,.55);g.add(stoolSeat);
+    const seam=new THREE.Mesh(new THREE.TorusGeometry(.205,.008,8,40),mats.brass);seam.rotation.x=Math.PI/2;seam.position.set(x,.79,.55);g.add(seam);
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .18, .06, 32), mats.fabric); st.position.set(x, .72, .55); g.add(st);
     const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 12), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
     const foot = new THREE.Mesh(new THREE.TorusGeometry(.22,.018,8,32),mats.brass);foot.rotation.x=Math.PI/2;foot.position.set(x,.24,.55);g.add(foot);
@@ -397,13 +414,22 @@ function buildKitchen(){
   vase.position.set(-1.55,1.17,-.48);g.add(vase);
   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.72,8),new THREE.MeshStandardMaterial({color:0x71634d}));
   branch.position.set(-1.55,1.67,-.48);branch.rotation.z=-.2;g.add(branch);
-  // window wall (left) with glow
-  const viewCanvas=document.createElement('canvas');viewCanvas.width=512;viewCanvas.height=320;const vg=viewCanvas.getContext('2d');
-  const sky=vg.createLinearGradient(0,0,0,320);sky.addColorStop(0,'#b9c9ce');sky.addColorStop(.55,'#e0d8c5');sky.addColorStop(1,'#6d806d');vg.fillStyle=sky;vg.fillRect(0,0,512,320);
-  for(let i=0;i<34;i++){const x=(i*83)%560-25,y=120+(i*47)%150,rad=22+(i*19)%55;vg.fillStyle=['#657d65','#829071','#526c5a','#a0a083'][i%4];vg.beginPath();vg.arc(x,y,rad,0,Math.PI*2);vg.fill();}
-  const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7), new THREE.MeshBasicMaterial({ map:exterior })); win.position.set(-W/2 + .05, 2, -1); win.rotation.y = Math.PI/2; g.add(win);
-  box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -3.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, 1.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -1);
+  // Full-height architectural glazing with a softly lit Long Island City skyline.
+  const viewCanvas=document.createElement('canvas');viewCanvas.width=1024;viewCanvas.height=640;const vg=viewCanvas.getContext('2d');
+  const sky=vg.createLinearGradient(0,0,0,640);sky.addColorStop(0,'#849ca5');sky.addColorStop(.42,'#d7c9b3');sky.addColorStop(.72,'#e9d9bd');sky.addColorStop(1,'#77796d');vg.fillStyle=sky;vg.fillRect(0,0,1024,640);
+  const sun=vg.createRadialGradient(690,180,8,690,180,220);sun.addColorStop(0,'rgba(255,238,203,.82)');sun.addColorStop(1,'rgba(255,226,180,0)');vg.fillStyle=sun;vg.fillRect(400,0,550,440);
+  // Distant skyline layers, varied rooflines and warm office windows.
+  const skyline=(base,seed,color)=>{let x=-20,n=0;while(x<1050){const w=34+((seed*37+n*29)%75),h=90+((seed*61+n*47)%270);vg.fillStyle=color;vg.fillRect(x,base-h,w,h);vg.fillStyle='rgba(235,211,168,.38)';for(let yy=base-h+18;yy<base-10;yy+=24)for(let xx=x+8;xx<x+w-5;xx+=17)if((xx+yy+n)%3)vg.fillRect(xx,yy,6,9);x+=w+5;n++;}};
+  skyline(500,2,'#78878a');skyline(555,5,'#53666a');skyline(600,8,'#35474b');
+  // Soft atmospheric foreground, not a photographic claim about the business location.
+  vg.fillStyle='rgba(231,215,185,.28)';vg.fillRect(0,565,1024,75);
+  const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;exterior.anisotropy=8;
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshBasicMaterial({map:exterior}));win.position.set(-W/2+.05,2,-1);win.rotation.y=Math.PI/2;g.add(win);
+  // Dark bronze window frame, central mullion and sill.
+  for(const z of [-3.5,1.5])box(g,.09,2.86,.09,mats.dark,-W/2+.02,2,z);
+  for(const y of [.66,3.34])box(g,.09,.09,5.08,mats.dark,-W/2+.02,y,-1);
+  box(g,.1,2.68,.07,mats.dark,-W/2+.015,2,-1);
+  box(g,.22,.08,5.16,mats.brass,-W/2+.1,.62,-1);
   // doors
   const d1 = door(g, 'right', 2.5, 'Vanities & Baths', 'spa');
   const d2 = door(g, 'left', 4.0, 'Slab Gallery', 'gallery');
@@ -456,6 +482,23 @@ function buildSpa(){
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
   box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
   box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
+  // Floating vanity joinery: inset drawer lines, slim pulls and a warm recessed toe-kick.
+  for(const x of [3.55,4.7,5.85]){
+    box(g,1.02,.27,.025,mats.walnut,x,.53,-5.17);
+    box(g,.34,.018,.025,mats.brass,x,.57,-5.135);
+  }
+  box(g,3.0,.055,.42,mats.dark,4.7,.08,-5.0);
+  // A narrow towel rail and folded towels add a lived-in spa scale.
+  const rail=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.05,16),mats.brass);rail.rotation.z=Math.PI/2;rail.position.set(4.7,1.05,-4.92);g.add(rail);
+  for(let i=0;i<2;i++){
+    const folded=softBox(g,.38,.09,.26,mats.fabric,5.9,1.0+i*.095,-5.05,.025);
+    folded.rotation.y=-.08;
+  }
+  // Large-format floor tile joints and subtle brass inlays.
+  for(let x=-6;x<=6;x+=2)box(g,.012,.006,11.5,mats.brass,x,.008,0);
+  for(let z=-5;z<=5;z+=2)box(g,15.5,.006,.012,mats.brass,0,.009,z);
+  // Architectural walnut ceiling battens with warm concealed light.
+  for(let x=-6;x<=6;x+=.62)box(g,.035,.045,10.8,mats.walnut,x,H-.12,0);
   // candles
   for (const [x, z] of [[.8, .9], [1.1, 1.0], [3.5, -.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 12), mats.warmGlow); c.position.set(x, .05, z); g.add(c); }
   const d = door(g, 'left', 3.5, 'Kitchen Countertops', 'kitchen');
