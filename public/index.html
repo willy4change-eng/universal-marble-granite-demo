@@ -193,7 +193,8 @@
     if(intro){intro.classList.remove('on','out');intro.classList.add('off');}
     document.body.classList.remove('lock');
   };
-  window.setTimeout(reveal,7500);
+  /* Show usable content immediately; animation is optional, never a page gate. */
+  reveal();
   window.addEventListener('error',function(){reveal();});
   window.addEventListener('unhandledrejection',function(){reveal();});
 })();
