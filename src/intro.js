@@ -77,5 +77,8 @@ export function playIntro({ onReveal, onDone } = {}){
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
+  }).catch(error => {
+    console.warn('Cinematic intro animation could not start; revealing the website.', error);
+    finish();
   });
 }
