@@ -291,7 +291,8 @@ function runIntro(replay = false){
     if (intro){ intro.classList.remove('on','out'); intro.classList.add('off'); }
     document.body.classList.remove('lock');
   };
-  safetyTimer = setTimeout(finish, 8500);
+  // Never let the decorative intro hold the actual website hostage.
+  safetyTimer = setTimeout(finish, 2800);
   try { playIntro({ onReveal: reveal, onDone: finish }); }
   catch (error) {
     console.warn('Cinematic intro unavailable; showing the full website.', error);
