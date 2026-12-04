@@ -82,6 +82,31 @@
   </div>
 </section>
 
+
+<section class="room-visualizer work" id="room-visualizer" data-fx="soft">
+  <div class="head reveal"><p class="eyebrow"><i></i>Personal room visualizer · New</p><h2>Bring your room. <em>Explore the stone.</em></h2><p class="sub">Upload a photo of your own space, choose an illustrative stone, then brush over the surface you want to preview. Your photo stays in this browser and is not uploaded.</p></div>
+  <div class="rv-shell glass reveal">
+    <div class="rv-main">
+      <div class="rv-canvas-head"><div><span class="rv-kicker">YOUR ROOM</span><b id="rv-file-label">A space of your own</b></div><label class="btn solid rv-upload" for="rv-upload">＋ Upload a photo</label><input id="rv-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
+      <div class="rv-canvas-wrap" id="rv-canvas-wrap">
+        <div class="rv-empty" id="rv-empty"><div class="rv-empty-mark">＋</div><b>Start with a photo of your room</b><p>Kitchen countertops, bathroom vanities and fireplace surrounds work best.</p><label class="btn solid" for="rv-upload">Choose a photo</label><small>JPG, PNG or WebP · Up to 8 MB · stays on this device</small></div>
+        <canvas id="rv-canvas" aria-label="Your room photo with the selected stone preview painted onto the surface"></canvas>
+      </div>
+      <div class="rv-tools" id="rv-tools" hidden>
+        <div class="rv-tool-group"><span>MARK THE SURFACE</span><div class="rv-tool-buttons"><button type="button" class="active" id="rv-brush">Brush</button><button type="button" id="rv-erase">Erase</button><button type="button" id="rv-undo" disabled>Undo</button><button type="button" id="rv-clear">Clear marks</button></div></div>
+        <label class="rv-size" for="rv-size"><span>Brush size</span><input id="rv-size" type="range" min="10" max="90" value="34"><b id="rv-size-value">34</b></label>
+      </div>
+      <p class="rv-hint" id="rv-hint">Tip: upload a photo, then paint over the countertop or vanity. Use Erase to tidy the edges.</p>
+    </div>
+    <aside class="rv-side">
+      <div class="rv-step"><small>01 / PICK A MATERIAL</small><h3>Choose your stone look</h3><div class="rv-stones" id="rv-stones"></div></div>
+      <div class="rv-selected"><span>PREVIEW MATERIAL</span><b id="rv-stone-name">Classic white marble</b><p id="rv-stone-blurb">Illustrative stone appearance. Actual material and availability must be confirmed with the shop.</p></div>
+      <button class="btn solid block" id="rv-download" type="button" disabled>Download my preview <span>↓</span></button>
+      <p class="rv-disclaimer">A visual concept only. Brush placement is manual; lighting, perspective, edges and real-world material appearance may differ. Your image is processed locally in this browser and is not sent to the demo server.</p>
+    </aside>
+  </div>
+</section>
+
 <section class="showroom" id="showroom" data-fx="">
   <div class="sr-card reveal glass">
     <div class="sr-copy"><p class="eyebrow"><i></i>Interactive 3D showroom</p><h2>Walk the shop <em>before</em> you visit.</h2>
