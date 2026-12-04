@@ -748,10 +748,12 @@ function changeRoom(key){
   moving = true; closePanel();
   $('fade').classList.add('on');
   // Keep the transition short: swap the already-built room between two animation frames.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  // Briefly cover the scene swap so the transition reads as a deliberate camera cut,
+  // not a stalled frame while the new room becomes visible.
+  setTimeout(()=>{
     showRoom(key);
     requestAnimationFrame(()=>{ $('fade').classList.remove('on'); moving=false; });
-  }));
+  },90);
 }
 function moveTo(index){
   if (moving || index === standIdx) return;
@@ -833,8 +835,8 @@ function frame(){
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
   const r = rooms[current], pulse = 1 + Math.sin(t * 2.6) * .09;
   r.sprites.forEach(s => { if (s.userData.kind === 'product'){ const b = s.userData.base * pulse; s.scale.set(b, b, 1); } });
-  animatedFlames.forEach(f=>{const p=t*8+f.userData.phase;f.scale.set(f.userData.baseX*(.91+Math.sin(p)*.12),f.userData.baseY*(.9+Math.sin(p*1.17)*.16),1);f.rotation.z=Math.sin(p*.7)*.09;});
-  animatedFireLights.forEach((l,i)=>{l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
+  animatedFlames.forEach(f=>{if(!f.parent?.visible)return;const p=t*8+f.userData.phase;f.scale.set(f.userData.baseX*(.91+Math.sin(p)*.12),f.userData.baseY*(.9+Math.sin(p*1.17)*.16),1);f.rotation.z=Math.sin(p*.7)*.09;});
+  animatedFireLights.forEach((l,i)=>{if(l.parent?.visible)l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
   r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
