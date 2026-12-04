@@ -59,8 +59,14 @@ async function init(){
     const el = document.createElement('button'); el.className = 'sw glass reveal'; el.style.transitionDelay = (i * 70) + 'ms'; el.setAttribute('aria-label', s.name + ' – open in the 3D showroom');
     const ph = document.createElement('div'); ph.className = 'ph'; ph.appendChild(stoneCanvas(s.id));
     const tx = document.createElement('div'); tx.className = 'tx'; tx.innerHTML = `<small>${s.type}</small><b>${s.name}</b><span>${s.use}</span>`;
-    el.append(ph, tx); el.onclick = () => { track('stone', s.id); startShowroom('swatch'); }; sw.appendChild(el);
+    const actions=document.createElement('div');actions.className='stone-actions';const fav=document.createElement('button');fav.type='button';fav.textContent='♡ Save';fav.dataset.fav=s.id;const cmp=document.createElement('button');cmp.type='button';cmp.textContent='＋ Compare';cmp.dataset.compare=s.id;actions.append(fav,cmp);el.append(ph, tx, actions);el.addEventListener('click',e=>{if(e.target.closest('.stone-actions'))return;track('stone',s.id);startShowroom('swatch');});sw.appendChild(el);
   });
+  // Search, filter, favorites and side-by-side comparison for the sample stone library.
+  const saved=new Set(), compared=new Set();
+  const refreshStoneTools=()=>{const q=($('stone-search')?.value||'').toLowerCase(),type=$('stone-filter')?.value||'all';sw.querySelectorAll('.sw').forEach((el,i)=>{const stone=catalog.stones[i],match=(!q||(stone.name+' '+stone.type+' '+stone.use).toLowerCase().includes(q))&&(type==='all'||stone.type.toLowerCase()===type.toLowerCase());el.hidden=!match;});$('compare-count').textContent=String(compared.size);$('compare-panel').hidden=compared.size===0;const selected=catalog.stones.filter(x=>compared.has(x.id));$('compare-list').textContent=selected.length?selected.map(x=>x.name+' · '+x.type+' · '+x.use+' · '+x.care).join('  |  '):'Choose up to three stones using the + buttons.';};
+  $('stone-search')?.addEventListener('input',refreshStoneTools);$('stone-filter')?.addEventListener('change',refreshStoneTools);
+  sw.addEventListener('click',e=>{const f=e.target.closest('[data-fav]'),c=e.target.closest('[data-compare]');if(f){const id=f.dataset.fav;saved.has(id)?saved.delete(id):saved.add(id);f.classList.toggle('on',saved.has(id));f.textContent=saved.has(id)?'♥ Saved':'♡ Save';}if(c){const id=c.dataset.compare;if(compared.has(id))compared.delete(id);else if(compared.size<3)compared.add(id);else{$('compare-list').textContent='Compare up to three stones at a time.';return;}c.classList.toggle('on',compared.has(id));c.textContent=compared.has(id)?'✓ Added':'＋ Compare';refreshStoneTools();}});
+  $('compare-clear')?.addEventListener('click',()=>{compared.clear();sw.querySelectorAll('[data-compare]').forEach(b=>{b.classList.remove('on');b.textContent='＋ Compare';});refreshStoneTools();});
   // Inventory is populated only from the stock feed, never inferred from sample renders.
   try {
     const ir = await fetch('/api/inventory'); const inv = await ir.json();
@@ -105,16 +111,19 @@ const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.cont
 window.__askStone = s => { if (!s) return; $('message').value = `I'm interested in a stone like: ${s.name}. `; window.__setProject && window.__setProject('countertops'); track('cta', 'ask-' + s.id); $('quote').scrollIntoView({ behavior:'smooth', block:'center' }); setTimeout(() => $('message').focus(), 700); };
 
 const form = $('qform');
+$('project-photos')?.addEventListener('change',e=>{const box=$('photo-preview');box.innerHTML='';Array.from(e.target.files||[]).slice(0,3).forEach(f=>{if(!f.type.startsWith('image/'))return;const img=document.createElement('img');img.alt='Selected project photo preview';img.src=URL.createObjectURL(f);box.appendChild(img);});});
 form.addEventListener('submit', async e => {
   e.preventDefault(); const err = $('err'), btn = $('send'); err.textContent = '';
   const body = Object.fromEntries(new FormData(form).entries());
+  const files=Array.from($('project-photos')?.files||[]);if(files.length>3){err.textContent='Please choose no more than three photos.';return;}if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>1024*1024)){err.textContent='Each photo must be JPG, PNG or WebP and no larger than 1 MB.';return;}
+  try{body.attachments=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:f.name,type:f.type,data:reader.result});reader.onerror=reject;reader.readAsDataURL(f);})));}catch{err.textContent='Could not read one of the selected photos.';return;}
   if ((body.name || '').trim().length < 2){ err.textContent = 'Please enter your name.'; return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(body.email || '')){ err.textContent = 'Please enter a valid email.'; return; }
   btn.disabled = true; btn.querySelector('span').textContent = 'Sending…';
   try {
     const r = await fetch('/api/quotes', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
-    form.reset(); window.__setProject && window.__setProject(''); form.classList.add('hide'); $('thanks').classList.add('show');
+    form.reset();$('photo-preview').innerHTML=''; window.__setProject && window.__setProject(''); form.classList.add('hide'); $('thanks').classList.add('show');
   } catch (ex){ err.textContent = ex.message; }
   btn.disabled = false; btn.querySelector('span').textContent = 'Send my request';
 });
