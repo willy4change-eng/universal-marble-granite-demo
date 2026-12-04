@@ -98,6 +98,91 @@ async function init(){
     selectStone(catalog.stones[0]?.id);
     $('studio-ask')?.addEventListener('click',()=>{const s=catalog.stones.find(x=>x.id===studio.dataset.stone);if(s)window.__askStone(s);});
   }
+  // Personal room visualizer: local-only photo preview with a manual material brush.
+  const rvCanvas=$('rv-canvas'), rvUpload=$('rv-upload');
+  if(rvCanvas&&rvUpload){
+    const rvCtx=rvCanvas.getContext('2d'), mask=document.createElement('canvas'), maskCtx=mask.getContext('2d'), texture=document.createElement('canvas'), textureCtx=texture.getContext('2d');
+    let roomImage=null, roomUrl=null, selectedStone=catalog.stones[0], brushMode='paint', drawing=false, lastPoint=null, undoStack=[];
+    const palette={'calacatta-oro':['#eee9df','#c9bda9','#a98d69'],'nero-marquina':['#252525','#77716b','#e7e1d8'],'travertino-navona':['#dfd0b8','#bda783','#8f795b'],'verde-alpi':['#20372e','#506b58','#b7c4b0'],'arabescato-corchia':['#e9e7e1','#b9b8b3','#747a80'],'onice-miele':['#e5d0ad','#b99263','#896746']};
+    const rvStones=$('rv-stones');
+    const drawTexture=()=>{
+      if(!roomImage||!selectedStone)return;
+      const [base,mid,vein]=palette[selectedStone.id]||['#d8d0c3','#aaa08f','#776b5b'];
+      const w=rvCanvas.width,h=rvCanvas.height;texture.width=w;texture.height=h;
+      const g=textureCtx.createLinearGradient(0,0,w,h);g.addColorStop(0,base);g.addColorStop(.52,mid);g.addColorStop(1,base);
+      textureCtx.clearRect(0,0,w,h);textureCtx.fillStyle=g;textureCtx.fillRect(0,0,w,h);
+      let seed=selectedStone.id.split('').reduce((a,ch)=>a+ch.charCodeAt(0),17);
+      const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
+      for(let i=0;i<Math.max(8,Math.round(w/90));i++){
+        const x=-w*.15+rand()*w*1.3,y=rand()*h,spread=h*(.06+rand()*.16);
+        textureCtx.beginPath();textureCtx.moveTo(x,y);
+        textureCtx.bezierCurveTo(x+w*.12,y-spread,x+w*.2,y+spread,x+w*.36,y-spread*.25);
+        textureCtx.bezierCurveTo(x+w*.5,y-spread*1.1,x+w*.65,y+spread,x+w*.9,y-spread*.5);
+        textureCtx.strokeStyle=vein+(i%3===0?'99':'55');textureCtx.lineWidth=Math.max(1,w/650)*(i%3===0?2:1);textureCtx.stroke();
+      }
+      for(let i=0;i<Math.max(5,Math.round(w/150));i++){
+        const x=rand()*w,y=rand()*h;textureCtx.beginPath();textureCtx.moveTo(x,y);textureCtx.lineTo(x+w*(.08+rand()*.18),y+h*(rand()-.5)*.12);
+        textureCtx.strokeStyle=vein+'44';textureCtx.lineWidth=Math.max(1,w/900);textureCtx.stroke();
+      }
+    };
+    const renderRoom=()=>{
+      if(!roomImage)return;
+      rvCtx.clearRect(0,0,rvCanvas.width,rvCanvas.height);rvCtx.drawImage(roomImage,0,0,rvCanvas.width,rvCanvas.height);
+      textureCtx.globalCompositeOperation='destination-in';textureCtx.drawImage(mask,0,0);textureCtx.globalCompositeOperation='source-over';
+      rvCtx.save();rvCtx.globalAlpha=.78;rvCtx.drawImage(texture,0,0);rvCtx.restore();
+      rvCtx.save();rvCtx.globalAlpha=.16;rvCtx.globalCompositeOperation='screen';rvCtx.drawImage(mask,0,0);rvCtx.restore();
+    };
+    const pointFromEvent=e=>{const r=rvCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*rvCanvas.width,y:(e.clientY-r.top)/r.height*rvCanvas.height};};
+    const paint=(a,b)=>{
+      maskCtx.save();maskCtx.globalCompositeOperation=brushMode==='erase'?'destination-out':'source-over';
+      maskCtx.strokeStyle='rgba(255,255,255,1)';maskCtx.fillStyle='rgba(255,255,255,1)';
+      maskCtx.lineWidth=Number($('rv-size').value)*rvCanvas.width/Math.max(1,rvCanvas.getBoundingClientRect().width);
+      maskCtx.lineCap='round';maskCtx.lineJoin='round';maskCtx.beginPath();maskCtx.moveTo(a.x,a.y);maskCtx.lineTo(b.x,b.y);maskCtx.stroke();
+      maskCtx.beginPath();maskCtx.arc(b.x,b.y,maskCtx.lineWidth/2,0,Math.PI*2);maskCtx.fill();maskCtx.restore();renderRoom();
+    };
+    const updateUndo=()=>{$('rv-undo').disabled=!undoStack.length;};
+    const chooseStone=s=>{
+      selectedStone=s;$('rv-stone-name').textContent=s.name;$('rv-stone-blurb').textContent=s.blurb+' Illustrative only; confirm actual material and availability with the shop.';
+      rvStones.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rvStone===s.id));
+      drawTexture();renderRoom();
+    };
+    catalog.stones.forEach(s=>{
+      const b=document.createElement('button');b.type='button';b.dataset.rvStone=s.id;
+      const colors=palette[s.id]||['#ddd','#aaa','#777'];const sw=document.createElement('i');sw.style.setProperty('--rv-swatch','linear-gradient(135deg,'+colors[0]+','+colors[1]+')');
+      const label=document.createElement('span');label.textContent=s.name;b.append(sw,label);b.addEventListener('click',()=>chooseStone(s));rvStones.append(b);
+    });
+    chooseStone(selectedStone);
+    rvUpload.addEventListener('change',()=>{
+      const file=rvUpload.files&&rvUpload.files[0];if(!file)return;
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){$('rv-hint').textContent='Please choose a JPG, PNG or WebP photo no larger than 8 MB.';rvUpload.value='';return;}
+      const nextUrl=URL.createObjectURL(file),img=new Image();
+      img.onload=()=>{
+        if(roomUrl)URL.revokeObjectURL(roomUrl);roomUrl=nextUrl;roomImage=img;
+        const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));rvCanvas.width=Math.round(img.naturalWidth*scale);rvCanvas.height=Math.round(img.naturalHeight*scale);
+        mask.width=texture.width=rvCanvas.width;mask.height=texture.height=rvCanvas.height;maskCtx.clearRect(0,0,mask.width,mask.height);
+        undoStack=[];updateUndo();$('rv-empty').hidden=true;rvCanvas.classList.add('has-image');$('rv-tools').hidden=false;$('rv-download').disabled=false;
+        $('rv-file-label').textContent=file.name.length>30?file.name.slice(0,27)+'…':file.name;$('rv-hint').textContent='Brush over the countertop, vanity or fireplace surround. Change stone looks at any time.';
+        drawTexture();renderRoom();URL.revokeObjectURL(nextUrl);
+      };
+      img.onerror=()=>{$('rv-hint').textContent='That image could not be opened. Try another photo.';URL.revokeObjectURL(nextUrl);};
+      img.src=nextUrl;
+    });
+    rvCanvas.addEventListener('pointerdown',e=>{
+      if(!roomImage)return;e.preventDefault();undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>12)undoStack.shift();updateUndo();
+      drawing=true;lastPoint=pointFromEvent(e);rvCanvas.setPointerCapture(e.pointerId);paint(lastPoint,lastPoint);
+    });
+    rvCanvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pointFromEvent(e);paint(lastPoint,p);lastPoint=p;});
+    const stopPaint=()=>{drawing=false;lastPoint=null;};rvCanvas.addEventListener('pointerup',stopPaint);rvCanvas.addEventListener('pointercancel',stopPaint);rvCanvas.addEventListener('lostpointercapture',stopPaint);
+    const setMode=mode=>{brushMode=mode;$('rv-brush').classList.toggle('active',mode==='paint');$('rv-erase').classList.toggle('active',mode==='erase');};
+    $('rv-brush').addEventListener('click',()=>setMode('paint'));$('rv-erase').addEventListener('click',()=>setMode('erase'));
+    $('rv-undo').addEventListener('click',()=>{const prev=undoStack.pop();if(prev)maskCtx.putImageData(prev,0,0);updateUndo();renderRoom();});
+    $('rv-clear').addEventListener('click',()=>{if(!roomImage)return;undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>12)undoStack.shift();maskCtx.clearRect(0,0,mask.width,mask.height);updateUndo();renderRoom();});
+    $('rv-size').addEventListener('input',e=>$('rv-size-value').textContent=e.target.value);
+    $('rv-download').addEventListener('click',()=>{
+      if(!roomImage)return;renderRoom();const a=document.createElement('a');a.download='my-stone-room-preview.png';a.href=rvCanvas.toDataURL('image/png');a.click();
+    });
+  }
+
   // chips
   const chips = $('chips'); catalog.projects.forEach(p => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = p.name; c.dataset.id = p.id; chips.appendChild(c); });
   const setProject = id => { $('project').value = id; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.id === id)); };
