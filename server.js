@@ -85,7 +85,11 @@ app.post('/api/quotes',limit(5,60000),(req,res)=>{
  const attachments=[];
  for(const x of incoming){
   const type=clean(x&&x.type,40),data=x&&typeof x.data==='string'?x.data:'';
-  if(!['image/jpeg','image/png','image/webp'].includes(type)||data.length>1400000||!data.startsWith('data:'+type+';base64,')||!/^data:image\/(jpeg|png|webp);base64,/.test(data))return res.status(400).json({error:'Each project photo must be a JPG, PNG or WebP image no larger than 1 MB.'});
+  if(!['image/jpeg','image/png','image/webp'].includes(type)||!data.startsWith('data:'+type+';base64,'))return res.status(400).json({error:'Each project photo must be a JPG, PNG or WebP image no larger than 1 MB.'});
+  const encoded=data.slice(data.indexOf(',')+1);
+  if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded))return res.status(400).json({error:'One of the project photos is not a valid image file.'});
+  const bytes=Buffer.from(encoded,'base64'),isJpeg=bytes.length>=3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff,isPng=bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),isWebp=bytes.length>=12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+  if(bytes.length>1024*1024||!(type==='image/jpeg'&&isJpeg||type==='image/png'&&isPng||type==='image/webp'&&isWebp))return res.status(400).json({error:'Each project photo must be a valid JPG, PNG or WebP image no larger than 1 MB.'});
   attachments.push({name:clean(x.name,100),type,data});
  }
  const q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800),attachments};
