@@ -89,6 +89,17 @@ function tex(canvas, rx = 1, ry = 1){
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
   t.anisotropy = 8; return t;
 }
+function contactShadowCanvas(size=256){
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+  const grad=g.createRadialGradient(size/2,size/2,2,size/2,size/2,size*.49);
+  grad.addColorStop(0,'rgba(12,9,6,.34)');grad.addColorStop(.38,'rgba(12,9,6,.2)');grad.addColorStop(.72,'rgba(12,9,6,.07)');grad.addColorStop(1,'rgba(12,9,6,0)');
+  g.fillStyle=grad;g.fillRect(0,0,size,size);return c;
+}
+function floorShadow(group,x,z,w,d,opacity=.4){
+  const mat=mats.contactShadow.clone();mat.opacity=opacity;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);
+  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.026,z);mesh.renderOrder=1;group.add(mesh);return mesh;
+}
 function floorCanvas(size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
   g.fillStyle='#c9b99e';g.fillRect(0,0,size,size);
@@ -161,6 +172,8 @@ function makeMaterials(){
   mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
   const floorTexture=tex(floorCanvas(),2.2,2.2);
   mats.floor = new THREE.MeshStandardMaterial({ map:floorTexture, roughness:.78, metalness:0, bumpMap:floorTexture, bumpScale:.009 });
+  const contactTexture=new THREE.CanvasTexture(contactShadowCanvas());contactTexture.colorSpace=THREE.SRGBColorSpace;
+  mats.contactShadow=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
   for (const [id, spec] of Object.entries(STONES)){
     const cv = stoneCanvas(spec, 768, id.length * 97 + id.charCodeAt(0));
     stoneCanvases[id] = cv;
@@ -196,7 +209,7 @@ function box(group, w, h, d, mat, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); group.add(m); return m;
 }
 function softBox(group,w,h,d,mat,x,y,z,r=.035){
-  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,6,Math.min(r,w*.24,h*.24,d*.42)),mat);
+  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,8,Math.min(r,w*.44,h*.44,d*.44)),mat);
   m.position.set(x,y,z);group.add(m);return m;
 }
 function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
@@ -544,6 +557,9 @@ function buildLiving(){
   for(let i=0;i<7;i++)box(g,.018,.25,.012,mats.dark,1.25+i*.6,.48,-4.78);
   // Wool rug, stone coffee table and tailored seating arrangement.
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(8.1,5.0),mats.rug);rug.rotation.x=-Math.PI/2;rug.position.set(-.15,.018,1.15);g.add(rug);
+  floorShadow(g,1.95,-.25,5.8,2.55,.5);
+  floorShadow(g,-3.15,1.5,2.3,2.6,.36);
+  floorShadow(g,-.72,.18,3.1,1.9,.42);
   // A lower, offset sectional keeps the fireplace visible and frames the conversation area.
   const sofaGroup=new THREE.Group();
   softBox(sofaGroup,4.55,.38,1.02,mats.sofa,0,.34,1.72,.16);
