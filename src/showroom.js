@@ -844,10 +844,12 @@ function buildSpa(){
     sconce.position.set(x,2.2,-5.61);g.add(sconce);
     const glow=new THREE.PointLight(0xffd5a0,.55,2.2,2);glow.position.set(x,2.2,-5.22);g.add(glow);
   }
-  const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
+  const basinOuter=new THREE.MeshPhysicalMaterial({color:0xe8e4dc,roughness:.19,clearcoat:.72,clearcoatRoughness:.16});
+  const basinInner=new THREE.MeshPhysicalMaterial({color:0x777d7b,roughness:.13,metalness:.08,clearcoat:.85});
   for(const x of [3.55,5.75]){
-    softBox(g,1.0,.035,.52,sinkMat,x,.97,-5.55,.085);
-    softBox(g,.76,.018,.34,mats.applianceGlass,x,.99,-5.55,.07);
+    const basin=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),basinOuter);basin.scale.set(.48,.105,.27);basin.position.set(x,.975,-5.55);g.add(basin);
+    const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),basinInner);bowl.scale.set(.355,.035,.19);bowl.position.set(x,.985,-5.55);g.add(bowl);
+    const drain=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,24),mats.brass);drain.position.set(x,.951,-5.55);g.add(drain);
     const tapStem=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.28,18),mats.brass);
     tapStem.position.set(x,1.14,-5.18);g.add(tapStem);
     const tapArch=new THREE.Mesh(new THREE.TorusGeometry(.19,.024,10,36,Math.PI),mats.brass);
@@ -866,6 +868,16 @@ function buildSpa(){
   const foldedTowel=softBox(g,.4,.08,.26,mats.fabric,6.1,1.0,-5.08,.025);
   const vanityGlow=new THREE.PointLight(0xffd8a8,.9,3.2,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
 
+  // Wall-hung sculptural WC in its own quiet bay, with a concealed cistern and flush plate.
+  const wcPorcelain=new THREE.MeshPhysicalMaterial({color:0xeeeae2,roughness:.2,clearcoat:.78,clearcoatRoughness:.13});
+  softBox(g,.72,.92,.22,mats['travertino-navona'],-5.15,2.12,-5.79,.055);
+  softBox(g,.34,.48,.12,mats.dark,-5.15,2.18,-5.64,.035);
+  softBox(g,.25,.39,.035,mats.brass,-5.15,2.18,-5.55,.025);
+  const wcBody=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),wcPorcelain);wcBody.scale.set(.48,.22,.61);wcBody.position.set(-5.15,.48,-5.02);g.add(wcBody);
+  const wcSeat=new THREE.Mesh(new THREE.TorusGeometry(.39,.035,12,48),wcPorcelain);wcSeat.scale.set(1,.72,1.28);wcSeat.rotation.x=Math.PI/2;wcSeat.position.set(-5.15,.65,-5.0);g.add(wcSeat);
+  const wcBowl=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshPhysicalMaterial({color:0x8b9692,roughness:.14,metalness:.05}));wcBowl.scale.set(.31,.035,.42);wcBowl.position.set(-5.15,.665,-5.02);g.add(wcBowl);
+  const wcFoot=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.34),wcPorcelain);wcFoot.position.set(-5.15,.2,-5.13);g.add(wcFoot);
+  const wcShadow=floorShadow(g,-5.15,-4.98,1.15,.9,.28);
   // freestanding tub
   const tubProfile=[new THREE.Vector2(.42,.10),new THREE.Vector2(.62,.12),new THREE.Vector2(.78,.2),new THREE.Vector2(.9,.38),new THREE.Vector2(.94,.58),new THREE.Vector2(.91,.68),new THREE.Vector2(.84,.7),new THREE.Vector2(.79,.63),new THREE.Vector2(.75,.48),new THREE.Vector2(.64,.28),new THREE.Vector2(.46,.2)];
   const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,96),new THREE.MeshPhysicalMaterial({color:0xe7e2d9,roughness:.24,clearcoat:.38,clearcoatRoughness:.24}));
@@ -889,18 +901,18 @@ function buildSpa(){
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
   box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
   box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
+  const showerControl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.045,32),mats.brass);showerControl.rotation.z=Math.PI/2;showerControl.position.set(7.42,1.12,2.52);g.add(showerControl);
+  const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.42,1.3,2.52);g.add(controlStem);
+  const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.42,1.92,2.72);g.add(handRail);
+  const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
+  const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
   // Floating vanity joinery: inset drawer lines, slim pulls and a warm recessed toe-kick.
   for(const x of [3.55,4.7,5.85]){
     box(g,1.02,.27,.025,mats.walnut,x,.53,-5.17);
     box(g,.34,.018,.025,mats.brass,x,.57,-5.135);
   }
   box(g,3.0,.055,.42,mats.dark,4.7,.08,-5.0);
-  // A narrow towel rail and folded towels add a lived-in spa scale.
-  const rail=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.05,16),mats.brass);rail.rotation.z=Math.PI/2;rail.position.set(4.7,1.05,-4.92);g.add(rail);
-  for(let i=0;i<2;i++){
-    const folded=softBox(g,.38,.09,.26,mats.fabric,5.9,1.0+i*.095,-5.05,.025);
-    folded.rotation.y=-.08;
-  }
+  // Keep the vanity towel rail and folded linen as the single intentional towel detail.
   box(g,1.05,.86,.07,mats.dark,1.05,2.15,-5.58);
   box(g,.94,.74,.035,mats['travertino-navona'],1.05,2.15,-5.53);
   box(g,.88,.025,.05,mats.brass,1.05,1.82,-5.48);
