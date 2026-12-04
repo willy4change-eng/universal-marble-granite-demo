@@ -227,3 +227,12 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 .rv-disclaimer{font-size:10px;line-height:1.65;color:#928a7e;margin:0}
 @media(max-width:860px){.rv-shell{grid-template-columns:1fr}.rv-main{border-right:0;border-bottom:1px solid var(--line)}.rv-side{display:grid;grid-template-columns:1fr 1fr;align-items:start}.rv-step{grid-row:span 3}.rv-selected{border-top:0;padding-top:0}}
 @media(max-width:600px){.rv-main{padding:13px}.rv-canvas-head{align-items:flex-start}.rv-canvas-head b{font-size:17px}.rv-upload{font-size:11px;padding:9px 11px}.rv-canvas-wrap,.rv-empty{min-height:250px}.rv-empty{padding:26px 16px}.rv-empty>b{font-size:20px}.rv-tools{align-items:flex-start;flex-direction:column;gap:13px}.rv-side{display:flex;padding:20px 16px;gap:17px}.rv-step h3{font-size:21px}.rv-stones{grid-template-columns:1fr 1fr}.rv-stones button{min-width:0;padding:8px}.rv-stones button i{flex-basis:25px;width:25px}.rv-stones button span{font-size:10px}.rv-selected{border-top:1px solid var(--line);padding-top:14px}.rv-size{width:100%;justify-content:space-between}.rv-size input{flex:1;max-width:180px}}
+
+
+/* Showroom material try-on controls */
+.sr-try-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 12px}
+.sr-try-actions .btn{min-height:44px;padding:11px 12px;font-size:11px;line-height:1.35;white-space:normal}
+#sr-pAsk{margin-top:4px}
+#sr-panel .sr-try-actions .btn.ghost{border-color:rgba(220,184,112,.36);color:#e6d4b5}
+#sr-panel .sr-try-actions .btn.ghost:hover{background:rgba(220,184,112,.1);border-color:#dcb870}
+@media(max-width:600px){.sr-try-actions{grid-template-columns:1fr 1fr;gap:8px}.sr-try-actions .btn{font-size:10px;padding:10px 8px;min-height:46px}}
