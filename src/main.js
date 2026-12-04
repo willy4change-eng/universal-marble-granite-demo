@@ -263,5 +263,11 @@ if (apptForm) {
 // cinematic intro, then reveal
 let revealed; const revealP = new Promise(r => revealed = r);
 playIntro({ onReveal: () => { hero && hero.go(); revealed(); } });
-Promise.all([revealP, init()]).then(() => document.body.classList.add('ready'));
+Promise.all([revealP, init()]).then(() => document.body.classList.add('ready')).catch(error => {
+  console.error('Page initialization failed; showing the site without the intro.', error);
+  document.body.classList.add('ready');
+  const intro = $('intro');
+  if (intro) { intro.classList.remove('on', 'out'); intro.classList.add('off'); }
+  document.body.classList.remove('lock');
+});
 $('replay').addEventListener('click', e => { e.preventDefault(); scrollTo({ top:0, behavior:'instant' }); playIntro({ onReveal: () => hero && hero.go(true) }); });
