@@ -1,8 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 function darkMarble(size = 256){
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
@@ -18,8 +14,8 @@ const smooth = t => t * t * (3 - 2 * t);
 export function initHero(canvas, opts = {}){
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); } catch { return null; }
-  const small = innerWidth < 760, N = small ? 560 : 1200;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.75));
+  const small = innerWidth < 760, N = small ? 240 : 560;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1 : 1.2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x040405);
   const camera = new THREE.PerspectiveCamera(38, 1, .1, 60); camera.position.set(0, 0, 11);
@@ -43,10 +39,6 @@ export function initHero(canvas, opts = {}){
   }
   stone.instanceColor.needsUpdate = true; glow.instanceColor.needsUpdate = true;
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), small ? .45 : .55, .4, 1.0); composer.addPass(bloom);
-  composer.addPass(new OutputPass());
 
   const T = [new Float32Array(N*3), new Float32Array(N*3), new Float32Array(N*3), new Float32Array(N*3)];
   const SC = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
@@ -66,7 +58,7 @@ export function initHero(canvas, opts = {}){
 
   let introGo = !opts.delayIntro, mx = 0, my = 0, tmx = 0, tmy = 0, intro = 0, paused = false, last = performance.now(), scrollF = 0;
   addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; });
-  function resize(){ renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   function frame(now){
@@ -96,7 +88,7 @@ export function initHero(canvas, opts = {}){
     group.rotation.y += ((time * .25 * (1 - slab) + mx * .9) - group.rotation.y) * Math.min(1, dt * 3);
     group.rotation.x += ((my * .5 - slab * .35) - group.rotation.x) * Math.min(1, dt * 3);
     cursorLight.position.set(mx * 14 + group.position.x * .5, -my * 8, 4.5);
-    composer.render();
+    renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
   return { pause: v => { paused = v; }, go: reset => { if (reset) intro = 0; introGo = true; } };
