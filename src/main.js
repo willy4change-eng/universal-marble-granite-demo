@@ -182,6 +182,7 @@ async function init(){
     $('rv-download').addEventListener('click',()=>{
       if(!roomImage)return;renderRoom();const a=document.createElement('a');a.download='my-stone-room-preview.png';a.href=rvCanvas.toDataURL('image/png');a.click();
     });
+    $('rv-ask').addEventListener('click',()=>{if(selectedStone&&window.__askStone)window.__askStone(selectedStone);});
   }
 
   // chips
