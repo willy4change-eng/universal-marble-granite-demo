@@ -185,6 +185,7 @@ function makeMaterials(){
       envMapIntensity:polished?1.55:.78,
       emissive:isOnyx?0xffa83a:0x000000,emissiveMap:isOnyx?colorMap:null,emissiveIntensity:isOnyx?.45:0
     });
+    mats[id].userData.stoneId=id;
     // Floor uses quiet large-format stone tile so the room does not compete with the slabs.
     mats[id + ':floor'] = mats.floor;
   }
@@ -692,8 +693,9 @@ function setRoomLights(key){
 }
 function setStoneFinish(finish){
   stoneFinish=finish==='honed'?'honed':'polished';
-  for(const [id,spec] of Object.entries(STONES)){
-    const material=mats[id];if(!material)continue;
+  const liveMaterials=new Set([...Object.keys(STONES).map(id=>mats[id]),...showroomSurfaces.map(mesh=>mesh.material)]);
+  for(const material of liveMaterials){
+    const spec=STONES[material?.userData?.stoneId];if(!spec)continue;
     const honed=stoneFinish==='honed';
     material.roughness=honed?Math.max(.52,spec.rough):spec.rough;
     material.clearcoat=honed?.045:(spec.rough<.3?.38:.08);
