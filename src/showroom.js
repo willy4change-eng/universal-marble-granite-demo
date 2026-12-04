@@ -951,6 +951,16 @@ function buildSpa(){
   const wcBowl=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshPhysicalMaterial({color:0x8b9692,roughness:.14,metalness:.05}));wcBowl.scale.set(.31,.035,.42);wcBowl.position.set(-5.15,.665,-5.02);g.add(wcBowl);
   const wcFoot=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.34),wcPorcelain);wcFoot.position.set(-5.15,.2,-5.13);g.add(wcFoot);
   const wcShadow=floorShadow(g,-5.15,-4.98,1.15,.9,.28);
+  // Freestanding sculptural bath: a discreet waste, overflow and soft inner waterline
+  // give the basin believable functional details without adding visual clutter.
+  const tubWasteRing=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,40),mats.steel);
+  tubWasteRing.rotation.x=Math.PI/2;tubWasteRing.position.set(2.2,.562,-.16);g.add(tubWasteRing);
+  const tubWaste=new THREE.Mesh(new THREE.CircleGeometry(.044,32),mats.dark);
+  tubWaste.rotation.x=-Math.PI/2;tubWaste.position.set(2.2,.563,-.16);g.add(tubWaste);
+  const tubOverflow=new THREE.Mesh(new THREE.CircleGeometry(.032,24),mats.steel);
+  tubOverflow.position.set(2.2,.59,-.515);g.add(tubOverflow);
+  const tubOverflowInset=new THREE.Mesh(new THREE.CircleGeometry(.017,20),mats.dark);
+  tubOverflowInset.position.set(2.2,.59,-.511);g.add(tubOverflowInset);
   // freestanding tub
   const tubProfile=[new THREE.Vector2(.42,.10),new THREE.Vector2(.62,.12),new THREE.Vector2(.78,.2),new THREE.Vector2(.9,.38),new THREE.Vector2(.94,.58),new THREE.Vector2(.91,.68),new THREE.Vector2(.84,.7),new THREE.Vector2(.79,.63),new THREE.Vector2(.75,.48),new THREE.Vector2(.64,.28),new THREE.Vector2(.46,.2)];
   const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,96),new THREE.MeshPhysicalMaterial({color:0xe7e2d9,roughness:.24,clearcoat:.38,clearcoatRoughness:.24}));
@@ -995,6 +1005,22 @@ function buildSpa(){
   }
   const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
   showerArm.rotation.z=Math.PI/2;showerArm.position.set(5.28,2.62,3.3);g.add(showerArm);
+  // Dense, individually recessed silicone jets make the rain plate read at close range.
+  for(let row=0;row<7;row++)for(let col=0;col<7;col++){
+    const jet=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),mats.dark);
+    jet.position.set(5.5+(col-3)*.043,2.594,3.3+(row-3)*.043);g.add(jet);
+  }
+  // A braided flexible hose loops naturally from the thermostatic rail to the hand set.
+  const hosePath=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(7.39,2.37,2.72),new THREE.Vector3(7.26,2.16,2.72),
+    new THREE.Vector3(7.24,1.66,2.72),new THREE.Vector3(7.34,1.48,2.72),
+    new THREE.Vector3(7.42,1.56,2.72)
+  ]);
+  const hose=new THREE.Mesh(new THREE.TubeGeometry(hosePath,36,.012,8,false),mats.steel);g.add(hose);
+  const diverter=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,24),mats.brass);
+  diverter.rotation.z=Math.PI/2;diverter.position.set(7.42,1.12,2.73);g.add(diverter);
+  const diverterLever=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.025),mats.brass);
+  diverterLever.position.set(7.42,1.2,2.73);g.add(diverterLever);
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
   box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
   box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
@@ -1016,6 +1042,13 @@ function buildSpa(){
   const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.36,28),mats.ceramic);bathPlantPot.position.set(-5.9,.18,2.35);g.add(bathPlantPot);
   const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.36,2.35);g.add(bathPlant);const bathLeaf=new THREE.MeshStandardMaterial({color:0x63785a,roughness:.92,side:THREE.DoubleSide});
   for(let i=0;i<9;i++){const a=i*2.399,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bathLeaf);leaf.scale.set(.075,.48,.035);leaf.position.set(Math.cos(a)*.22,.36+(i%3)*.12,Math.sin(a)*.22);leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.y=a;bathPlant.add(leaf);}
+  // Small machined glass clamps and a full-height pull make the frameless enclosure feel installed.
+  for(const [x,y,z] of [[6.16,.42,2.24],[6.16,2.12,2.24],[6.18,1.25,3.35]]){
+    const clamp=new THREE.Mesh(new THREE.BoxGeometry(.065,.09,.055),mats.brass);
+    clamp.position.set(x,y,z);g.add(clamp);
+    const screw=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.012,12),mats.steel);
+    screw.rotation.x=Math.PI/2;screw.position.set(x,y,z+.031);g.add(screw);
+  }
   // Frameless shower door hardware: discreet hinges, a long pull and a true glass edge.
   const showerDoor=new THREE.Mesh(new THREE.BoxGeometry(.018,2.48,1.08),new THREE.MeshPhysicalMaterial({color:0xdce8e6,transparent:true,opacity:.13,roughness:.08,metalness:0,transmission:.72,thickness:.018}));
   showerDoor.position.set(6.18,1.28,2.82);g.add(showerDoor);
@@ -1044,6 +1077,9 @@ function buildSpa(){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.006,6,64),new THREE.MeshPhysicalMaterial({color:0xc5d8d4,roughness:.12,metalness:.12,transparent:true,opacity:.36,clearcoat:1}));
     ring.rotation.x=Math.PI/2;ring.scale.y=.72;ring.position.set(2.2,.557,0);g.add(ring);
   }
+  // A second, fine shadow reveal at the wet-zone edge suggests a precise stone-to-stone joint.
+  const showerPerimeterReveal=new THREE.Mesh(new THREE.BoxGeometry(2.25,.006,.012),mats.brass);
+  showerPerimeterReveal.position.set(6.55,.014,4.54);g.add(showerPerimeterReveal);
   // Linear drain with a brushed-metal grate and fine slots, set flush to the shower floor.
   const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.13,.014,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
   for(let i=0;i<13;i++){
