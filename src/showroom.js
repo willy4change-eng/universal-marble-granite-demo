@@ -468,14 +468,16 @@ function buildLiving(){
   for(let i=0;i<7;i++)box(g,.018,.25,.012,mats.dark,1.25+i*.6,.48,-4.78);
   // Wool rug, stone coffee table and tailored seating arrangement.
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(7.8,4.8),mats.upholstery);rug.rotation.x=-Math.PI/2;rug.position.set(0,.018,1.2);g.add(rug);
-  softBox(g,5.25,.48,1.12,mats.leather,0,.43,2.25,.16);
-  softBox(g,5.05,.82,.38,mats.leather,0,1.0,2.72,.15);
-  for(const x of [-2.42,2.42])softBox(g,.42,.78,1.05,mats.leather,x,.78,2.24,.12);
-  for(const x of [-1.62,0,1.62]){
-    softBox(g,1.48,.18,.82,mats.upholstery,x,.78,2.02,.1);
-    softBox(g,1.38,.56,.18,mats.upholstery,x,1.27,2.58,.1);
+  const sofaGroup=new THREE.Group();
+  softBox(sofaGroup,5.0,.42,1.08,mats.leather,0,.39,1.72,.16);
+  softBox(sofaGroup,4.88,.62,.34,mats.leather,0,.88,2.12,.14);
+  for(const x of [-2.3,2.3])softBox(sofaGroup,.4,.68,.98,mats.leather,x,.68,1.72,.12);
+  for(const x of [-1.58,0,1.58]){
+    softBox(sofaGroup,1.45,.16,.78,mats.upholstery,x,.67,1.52,.1);
+    softBox(sofaGroup,1.34,.46,.16,mats.upholstery,x,1.02,2.0,.1);
   }
-  for(const [x,rot] of [[-1.7,-.12],[1.55,.1]]){const pillow=softBox(g,.68,.58,.22,mats.fabric,x,1.32,2.43,.12);pillow.rotation.z=rot;}
+  for(const [x,rot] of [[-1.65,-.12],[1.55,.1]]){const pillow=softBox(sofaGroup,.64,.48,.2,mats.fabric,x,1.08,1.91,.12);pillow.rotation.z=rot;}
+  sofaGroup.position.z=-.45;g.add(sofaGroup);
   // Sculptural coffee table with a honed dark-stone top and brass legs.
   softBox(g,2.25,.22,1.12,mats.dark,0,.48,.25,.12);
   softStoneBox(g,2.34,.12,1.2,'nero-marquina',0,.64,.25,'living',.08);
@@ -500,7 +502,7 @@ function buildLiving(){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,12,80),mats.brass);ring.position.set(0,3.18,-.15);ring.rotation.x=Math.PI/2;g.add(ring);
   for(let i=0;i<6;i++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mats.warmGlow);const a=i*Math.PI/3;bulb.position.set(Math.cos(a)*.62,3.15,-.15+Math.sin(a)*.62);g.add(bulb);}
   const d=door(g,'left',-3.6,'The Slab Gallery','gallery');
-  registerRoom('living',g,{stands:[[0,4.35],[-4.5,.8],[4.3,.8]],doors:[d],products:[{id:'arabescato-corchia',pos:[-1.28,2.05,-5.35]},{id:'nero-marquina',pos:[0,.75,.25]},{id:'calacatta-oro',pos:[-2.82,2.05,-5.35]}],lights:[[-4,3.4,-1],[4,3.4,-1],[0,3.4,3],[0,3.4,-4]]});
+  registerRoom('living',g,{stands:[[0,5.25],[-4.5,.8],[4.3,.8]],doors:[d],products:[{id:'arabescato-corchia',pos:[-1.28,2.05,-5.35]},{id:'nero-marquina',pos:[0,.75,.25]},{id:'calacatta-oro',pos:[-2.82,2.05,-5.35]}],lights:[[-4,3.4,-1],[4,3.4,-1],[0,3.4,3],[0,3.4,-4]]});
 }
 
 function buildSpa(){
@@ -586,7 +588,7 @@ function showRoom(key, silent){
   const s = rooms[key].stands[0]; camera.position.set(s[0] + OFFSET[key], EYE, s[1]);
   targetYaw = yaw = 0; targetPitch = pitch = matchMedia('(max-width: 760px)').matches ? -.11 : -.03;
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
-  $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of 3`;
+  $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${Object.keys(rooms).length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
   rooms[key].rings.forEach((r, i) => r.visible = i !== standIdx);
   if (!silent) track('room', key);
