@@ -268,10 +268,12 @@ function shell(group, floorMat){
 function downlights(group, pts){
   for (const [x, z] of pts){ const m = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .02, 24), mats.glow); m.position.set(x, H - .01, z); group.add(m); }
 }
-function slab(group, id, w, h, x, y, z, ry = 0, target = null){
+function slab(group, id, w, h, x, y, z, ry = 0, target = null, mirrored = false){
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
   box(g, w + .12, h + .12, .05, mats.dark, 0, 0, -.03);
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .08, 3, .018), mats[id]); g.add(m); if(target)stoneSurface(m,target);
+  let material=mats[id];
+  if(mirrored){material=material.clone();if(material.map){material.map=material.map.clone();material.map.repeat.x=-1;material.map.offset.x=1;material.map.needsUpdate=true;}}
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .08, 3, .018), material); g.add(m); if(target){stoneSurface(m,target);m.userData.stoneMirror=mirrored;}
   box(g, w + .2, .03, .12, mats.brass, 0, -h/2 - .1, .04);
   group.add(g); return g;
 }
@@ -487,7 +489,7 @@ function buildLiving(){
   // Bookmatched stone fireplace wall as the room's architectural focal point.
   box(g,7.4,3.55,.18,mats.dark,-1.0,2.02,-5.78);
   slab(g,'arabescato-corchia',3.05,3.28,-2.82,2.05,-5.64,0,'living');
-  slab(g,'arabescato-corchia',3.05,3.28,.25,2.05,-5.64,0,'living');
+  slab(g,'arabescato-corchia',3.05,3.28,.25,2.05,-5.64,0,'living',true);
   brassFrame(g,-2.82,2.05,-5.53,3.18,3.4);
   brassFrame(g,.25,2.05,-5.53,3.18,3.4);
   // Recessed linear fireplace, black glass bed and softly glowing flame forms.
@@ -504,6 +506,7 @@ function buildLiving(){
   for(let i=0;i<5;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.62,12),new THREE.MeshStandardMaterial({color:0x211914,roughness:.92}));log.rotation.z=(i%2?-.16:.12);log.position.set(-2.45+i*.58,.29,-5.12);g.add(log);}
   for(let i=0;i<18;i++){const ember=new THREE.Mesh(new THREE.SphereGeometry(.025+(i%3)*.008,8,6),new THREE.MeshBasicMaterial({color:i%2?0xff6b2d:0xffc06a}));ember.position.set(-2.85+(i*37%100)/100*3.1,.29+(i%3)*.025,-5.08);g.add(ember);}
   const fireLight=new THREE.PointLight(0xff9a4b,2.6,5,2);fireLight.position.set(-1.28,.82,-4.95);g.add(fireLight);animatedFireLights.push(fireLight);
+  const wallWash=new THREE.SpotLight(0xffe2bd,42,9,Math.PI/5,.72,1.3);wallWash.position.set(-1.2,3.9,-3.65);wallWash.target.position.set(-1.2,2.05,-5.55);g.add(wallWash,wallWash.target);
   // Floating walnut media console and fine brass reveal.
   softBox(g,4.8,.34,.52,mats.walnut,3.1,.48,-5.05,.045);
   box(g,4.45,.035,.04,mats.brass,3.1,.67,-4.78);
@@ -542,6 +545,10 @@ function buildLiving(){
   // Side table, ceramic vase and a sculptural indoor plant.
   softBox(g,.72,.48,.7,mats.walnut,-3.45,.28,1.95,.08);
   const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-3.45,.75,1.95);g.add(vase);
+  const lampTable=softBox(g,.82,.12,.68,mats.walnut,-4.25,.52,.9,.06);
+  const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);lampStem.position.set(-4.25,.79,.9);g.add(lampStem);
+  const lampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);lampShade.position.set(-4.25,1.15,.9);g.add(lampShade);
+  const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(-4.25,1.12,.9);g.add(lampGlow);
   const planter=new THREE.Mesh(new THREE.CylinderGeometry(.3,.23,.55,32),mats.dark);planter.position.set(6,.28,-1.6);g.add(planter);
   for(let i=0;i<9;i++){const leaf=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.65,4,8),new THREE.MeshStandardMaterial({color:i%2?0x52684c:0x71805b,roughness:.9}));leaf.position.set(6+Math.sin(i*2.4)*.38,.82+(i%3)*.16,-1.6+Math.cos(i*2.4)*.32);leaf.rotation.z=Math.sin(i*2.4)*.7;leaf.rotation.x=Math.cos(i*2.4)*.5;g.add(leaf);}
   // Tall bronze-framed glazing with a layered city silhouette and soft daylight.
@@ -693,7 +700,10 @@ function openPanel(id){
 function closePanel(){ $('panel').classList.remove('open'); }
 function applyStoneToRoom(id,target){
   const material=mats[id]; if(!material)return;
-  showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{mesh.material=material;});
+  showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{
+    if(mesh.userData.stoneMirror){const mirrored=material.clone();if(mirrored.map){mirrored.map=mirrored.map.clone();mirrored.map.repeat.x=-1;mirrored.map.offset.x=1;mirrored.map.needsUpdate=true;}mesh.material=mirrored;}
+    else mesh.material=material;
+  });
   const room=target==='spa'?'spa':target==='living'?'living':'kitchen';
   closePanel();
   if(current===room){ track('stone_preview',id+'-'+target); return; }
