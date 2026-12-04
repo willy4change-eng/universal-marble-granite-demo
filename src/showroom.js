@@ -151,7 +151,7 @@ function labelTexture(text){
 function makeMaterials(){
   const plasterMap=tex(plasterCanvas(),2.2,1.4);
   mats.plaster = new THREE.MeshStandardMaterial({ color:0xffffff, map:plasterMap, roughness:.98, bumpMap:plasterMap, bumpScale:.006 });
-  mats.ceiling = new THREE.MeshStandardMaterial({ color:0xf2ece1, roughness:1 });
+  mats.ceiling = new THREE.MeshBasicMaterial({ color:0xf3eee5, side:THREE.DoubleSide });
   mats.dark    = new THREE.MeshStandardMaterial({ color:0x1c1a17, roughness:.6, metalness:.3 });
   mats.brass   = new THREE.MeshStandardMaterial({ color:0xc9a15a, roughness:.3, metalness:.9 });
   const woodMap=tex(woodCanvas(),1.2,1.8);
@@ -166,17 +166,22 @@ function makeMaterials(){
   mats.upholstery = new THREE.MeshStandardMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
   mats.rug = new THREE.MeshStandardMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
   mats.leather = new THREE.MeshPhysicalMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
-  const sofaMap=tex(textileCanvas('#c9b99f'),3.1,2.1);
-  mats.sofa = new THREE.MeshPhysicalMaterial({color:0xeee2cf,map:sofaMap,roughness:.94,clearcoat:.025,clearcoatRoughness:.9,bumpMap:sofaMap,bumpScale:.014});
+  const sofaMap=tex(textileCanvas('#8c7865'),3.1,2.1);
+  mats.sofa = new THREE.MeshPhysicalMaterial({color:0x927d69,map:sofaMap,roughness:.88,clearcoat:.055,clearcoatRoughness:.82,bumpMap:sofaMap,bumpScale:.018});
   mats.ceramic = new THREE.MeshPhysicalMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
   mats.blackGlass = new THREE.MeshPhysicalMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
+  mats.kitchenIvory = new THREE.MeshPhysicalMaterial({color:0xece7dd,roughness:.72,metalness:0,clearcoat:.08,clearcoatRoughness:.7});
+  mats.kitchenInset = new THREE.MeshStandardMaterial({color:0xf8f5ee,roughness:.82});
+  mats.kitchenHardware = new THREE.MeshStandardMaterial({color:0xb78d51,roughness:.27,metalness:.86});
+  mats.appliance = new THREE.MeshStandardMaterial({color:0x9ba2a4,roughness:.24,metalness:.84});
+  mats.applianceGlass = new THREE.MeshPhysicalMaterial({color:0x101416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   const floorTexture=tex(floorCanvas(),2.2,2.2);
   mats.floor = new THREE.MeshStandardMaterial({ map:floorTexture, roughness:.78, metalness:0, bumpMap:floorTexture, bumpScale:.009 });
   const contactTexture=new THREE.CanvasTexture(contactShadowCanvas());contactTexture.colorSpace=THREE.SRGBColorSpace;
   mats.contactShadow=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
   for (const [id, spec] of Object.entries(STONES)){
-    const cv = stoneCanvas(spec, 768, id.length * 97 + id.charCodeAt(0));
+    const cv = stoneCanvas(spec, 512, id.length * 97 + id.charCodeAt(0));
     stoneCanvases[id] = cv;
     const isOnyx = false;
     const colorMap = tex(cv);
@@ -232,7 +237,7 @@ function textileCanvas(base,size=512){
 }
 function rugCanvas(size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(712);
-  g.fillStyle='#948878';g.fillRect(0,0,size,size);
+  g.fillStyle='#74695e';g.fillRect(0,0,size,size);
   // Fine wool weave and a restrained double border like a hand-finished interior rug.
   for(let y=0;y<size;y+=3){g.strokeStyle='rgba(245,237,222,.045)';g.lineWidth=1;g.beginPath();g.moveTo(0,y);g.lineTo(size,y);g.stroke();}
   for(let x=0;x<size;x+=4){g.strokeStyle='rgba(38,31,24,.035)';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,size);g.stroke();}
@@ -297,7 +302,7 @@ function shell(group, floorMat){
 }
 function downlights(group, pts){
   for (const [x, z] of pts){
-    const trim=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.025,32),mats.dark);trim.position.set(x,H-.015,z);group.add(trim);
+    const trim=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.025,32),mats.kitchenHardware);trim.position.set(x,H-.015,z);group.add(trim);
     const m = new THREE.Mesh(new THREE.CircleGeometry(.095,32), mats.glow);m.rotation.x=Math.PI/2;m.position.set(x,H-.002,z);group.add(m);
   }
 }
@@ -422,116 +427,203 @@ function buildGallery(){
   });
 }
 function buildKitchen(){
-  const g = new THREE.Group();
-  shell(g, mats.floor);
-  downlights(g, [[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
-  // back run: cabinets, counter, backsplash
-  softBox(g,11,.86,.7,mats.walnut,0,.43,-D/2+.4,.045);
-  softStoneBox(g,11,.075,.82,'nero-marquina',0,.89,-D/2+.42,'kitchen',.035);
-  box(g,10.6,.12,.08,mats.dark,0,.12,-D/2+.79);
-  const bs = stonePlane(g,11,1.6,'verde-alpi',0,1.75,-D/2 + .04,'kitchen');
-  box(g, 11, .03, .04, mats.brass, 0, 2.56, -D/2 + .06);
-  for (let i = -2; i <= 2; i++) box(g, 1.7, .9, .4, mats.walnut, i * 2.1, 3.3, -D/2 + .25);
-  // island
-  softBox(g,4.4,.88,1.2,mats.walnut,0,.44,-.6,.055);
-  softStoneBox(g,4.72,.09,1.48,'calacatta-oro',0,.925,-.6,'kitchen',.045);
-  softStoneBox(g,.1,.88,1.42,'calacatta-oro',-2.29,.44,-.6,'kitchen',.025); softStoneBox(g,.1,.88,1.42,'calacatta-oro',2.29,.44,-.6,'kitchen',.025);
-  // Full-height waterfall apron makes the island read as one continuous stone installation.
-  softStoneBox(g,4.48,.86,.075,'calacatta-oro',0,.46,.035,'kitchen',.035);
-  box(g,4.16,.075,.07,mats.dark,0,.07,.095);
-  box(g,4.55,.025,.018,mats.brass,0,.89,.105);
-  box(g,4.28,.018,.025,mats.dark,0,.015,.1);
-  // Fine shadow reveals and inset walnut drawer fronts add joinery scale.
-  for(const x of [-1.52,0,1.52]){
-    box(g,1.38,.22,.018,mats.walnut,x,.66,.078);
-    box(g,1.38,.018,.02,mats.dark,x,.53,.08);
-    box(g,.32,.018,.025,mats.brass,x,.69,.102);
+  const g=new THREE.Group();
+  shell(g,mats.floor);
+  downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
+
+  // A bright, tailored Shaker kitchen: warm ivory cabinetry, bookmatched marble,
+  // brushed brass details and a large waterfall island as the room's centrepiece.
+  const backZ=-5.58, frontZ=-5.17;
+  softBox(g,7.55,.86,.76,mats.kitchenIvory,.35,.43,backZ,.035);
+  box(g,7.42,.12,.08,mats.dark,.35,.12,-5.16);
+  softStoneBox(g,7.82,.085,.9,'calacatta-oro',.35,.895,backZ,'kitchen',.025);
+  stonePlane(g,8.35,1.62,'arabescato-corchia',.35,1.82,-5.965,'kitchen');
+  box(g,8.42,.025,.045,mats.kitchenHardware,.35,2.65,-5.93);
+
+  const cabinetFront=(x,y,z,w,h,handleSide='right')=>{
+    box(g,w,h,.045,mats.kitchenIvory,x,y,z);
+    box(g,w-.18,h-.18,.018,mats.kitchenInset,x,y,z+.03);
+    // Fine Shaker rails create a recessed panel rather than a flat slab door.
+    for(const sx of [-1,1])box(g,.055,h-.035,.018,mats.kitchenIvory,x+sx*(w/2-.035),y,z+.046);
+    for(const sy of [-1,1])box(g,w-.035,.055,.018,mats.kitchenIvory,x,y+sy*(h/2-.035),z+.046);
+    const hx=x+(handleSide==='right'?1:-1)*(w*.34);
+    const pull=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.18,12),mats.kitchenHardware);
+    pull.position.set(hx,y,z+.09);g.add(pull);
+    const footA=new THREE.Mesh(new THREE.SphereGeometry(.025,12,8),mats.kitchenHardware);
+    footA.position.set(hx,y-.09,z+.09);g.add(footA);
+  };
+  // Individual lower doors and drawers, with consistent reveals and warm brass pulls.
+  for(const x of [-2.75,-1.48,1.06,2.33,3.6]){
+    cabinetFront(x,.47,frontZ,1.17,.68);
+    box(g,1.12,.018,.02,mats.dark,x,.82,frontZ+.018);
   }
-  box(g,4.12,.1,.08,mats.dark,0,.08,-.6);
-  for (const x of [-1.5, 0, 1.5]){
-    const stoolSeat=new THREE.Mesh(new THREE.CylinderGeometry(.23,.2,.11,40),new THREE.MeshPhysicalMaterial({color:0x817361,roughness:.82}));
-    stoolSeat.position.set(x,.76,.55);g.add(stoolSeat);
-    const seam=new THREE.Mesh(new THREE.TorusGeometry(.205,.008,8,40),mats.brass);seam.rotation.x=Math.PI/2;seam.position.set(x,.79,.55);g.add(seam);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .18, .06, 32), mats.fabric); st.position.set(x, .72, .55); g.add(st);
-    const back=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,10,36,Math.PI),mats.upholstery);back.position.set(x,.98,.73);back.rotation.x=Math.PI/2;g.add(back);
-    const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 12), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
-    const foot = new THREE.Mesh(new THREE.TorusGeometry(.22,.018,8,32),mats.brass);foot.rotation.x=Math.PI/2;foot.position.set(x,.24,.55);g.add(foot);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1.5, 8), mats.dark); cord.position.set(x, H - .75, -.6); g.add(cord);
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(.24, 32, 24), mats.glass); globe.position.set(x, 2.6, -.6); g.add(globe);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(.105, 24, 16), mats.warmGlow); bulb.position.set(x, 2.6, -.6); g.add(bulb);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.08,20),mats.brass);cap.position.set(x,2.84,-.6);g.add(cap);
-    const pendantLight=new THREE.PointLight(0xffd7a4,.72,3.2,2);pendantLight.position.set(x,2.5,-.6);g.add(pendantLight);
+  for(const x of [-2.1,.35,2.8]){
+    box(g,2.28,.035,.025,mats.kitchenHardware,x,.985,frontZ+.07);
   }
-  // Integrated induction hob and flush oven add believable kitchen scale and function.
-  softBox(g,1.48,.025,.76,mats.blackGlass,-2.55,.946,-5.43,.035);
-  for(const [x,z] of [[-2.88,-5.25],[-2.22,-5.25],[-2.88,-5.62],[-2.22,-5.62]]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.009,8,48),new THREE.MeshBasicMaterial({color:0x8d9695}));
-    ring.rotation.x=-Math.PI/2;ring.position.set(x,.963,z);g.add(ring);
+
+  // Integrated refrigerator at the left and double wall ovens at the right.
+  softBox(g,1.42,2.66,.86,mats.kitchenIvory,-4.72,1.36,-5.55,.025);
+  softBox(g,1.28,2.48,.78,mats.appliance,-4.72,1.37,-5.48,.025);
+  box(g,.61,2.38,.045,mats.applianceFace,-5.04,1.37,-5.055);
+  box(g,.61,2.38,.045,mats.applianceFace,-4.40,1.37,-5.055);
+  box(g,.025,2.15,.055,mats.dark,-4.72,1.39,-5.02);
+  for(const x of [-4.94,-4.5]){
+    box(g,.025,.78,.045,mats.kitchenHardware,x,1.43,-4.99);
+    box(g,.025,.78,.045,mats.kitchenHardware,x,2.08,-4.99);
   }
-  softBox(g,1.18,.58,.075,mats.blackGlass,-4.45,.48,-5.17,.035);
-  box(g,1.08,.035,.025,mats.steel,-4.45,.79,-5.12);
-  box(g,.42,.025,.025,mats.steel,-4.45,.71,-5.11);
-  for(const x of [-4.82,-4.45,-4.08]){
-    const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,20),mats.brass);
-    knob.rotation.x=Math.PI/2;knob.position.set(x,.84,-5.105);g.add(knob);
+  box(g,.34,.18,.025,mats.applianceGlass,-4.72,1.55,-5.005);
+  box(g,.27,.055,.018,mats.kitchenHardware,-4.72,1.83,-4.98);
+  // Tall oven housing with two black-glass appliances and subtle stainless controls.
+  softBox(g,1.32,2.92,.82,mats.kitchenIvory,4.72,1.48,-5.56,.025);
+  for(const y of [1.02,2.02]){
+    softBox(g,1.02,.78,.075,mats.applianceGlass,4.72,y,-5.105,.035);
+    box(g,.88,.045,.035,mats.appliance,4.72,y+.34,-5.055);
+    box(g,.18,.025,.02,mats.kitchenHardware,4.72,y+.34,-5.025);
+    for(const x of [4.42,4.72,5.02]){
+      const dial=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.018,16),mats.kitchenHardware);
+      dial.rotation.x=Math.PI/2;dial.position.set(x,y+.24,-5.045);g.add(dial);
+    }
   }
-  // Warm display niches add depth to the cabinetry while keeping the worktop clear.
-  for(const x of [3.15,4.9]){
-    box(g,1.36,.86,.075,mats.dark,x,2.15,-5.48);box(g,1.27,.76,.025,mats.walnut,x,2.15,-5.425);
-    box(g,1.18,.018,.035,mats.brass,x,1.78,-5.39);ledBar(g,1.12,x,2.54,-5.37);
-    for(let i=0;i<2;i++){const vessel=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.28+i*.07,24),i?mats.ceramic:mats.glass);vessel.position.set(x-.28+i*.55,1.96,-5.34);g.add(vessel);}
+  box(g,1.25,.08,.86,mats.kitchenIvory,4.72,2.99,-5.56);
+
+  // Three framed upper cabinets leave a deliberate opening for the sculptural range hood.
+  for(const x of [-3.05,1.55,3.45]){
+    softBox(g,1.78,.96,.58,mats.kitchenIvory,x,3.18,-5.66,.025);
+    cabinetFront(x,3.18,-5.345,1.62,.82);
+    box(g,1.52,.018,.02,mats.kitchenHardware,x,2.73,-5.30);
   }
-  // Sink, tap and subtle cabinetry detailing make the kitchen read as a finished space.
-  const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
-  softBox(g,1.02,.035,.6,sinkMat,1.18,.967,-.6,.09);
-  softBox(g,.78,.018,.38,new THREE.MeshStandardMaterial({color:0x111719,roughness:.13,metalness:.32}),1.18,.986,-.6,.08);
-  const tapStem = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,20),mats.brass);tapStem.position.set(1.18,1.2,-1.27);g.add(tapStem);
-  const tapArch = new THREE.Mesh(new THREE.TorusGeometry(.22,.035,12,36,Math.PI),mats.brass);tapArch.rotation.z=Math.PI;tapArch.position.set(1.18,1.42,-1.27);g.add(tapArch);
-  const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.24,16),mats.brass);tapSpout.rotation.x=Math.PI/2;tapSpout.position.set(1.18,1.3,-1.04);g.add(tapSpout);
-  for(let i=-2;i<=2;i++){
-    const x=i*2.1;
-    const panel=new THREE.Mesh(new THREE.BoxGeometry(1.55,.66,.035),mats.walnut);panel.position.set(x,.43,-5.225);g.add(panel);
-    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.018,.52,.012),mats.brass);reveal.position.set(x+.57,.43,-5.198);g.add(reveal);
-    const upper=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,.035),mats.walnut);upper.position.set(x,3.3,-5.385);g.add(upper);
-    const pull=new THREE.Mesh(new THREE.BoxGeometry(.035,.24,.035),mats.brass);pull.position.set(x+.55,3.3,-5.355);g.add(pull);
+  // Statement brushed-steel hood and concealed extraction chimney above the range.
+  const hoodFunnel=new THREE.Mesh(new THREE.CylinderGeometry(.27,.72,.82,8,1,false),mats.appliance);
+  hoodFunnel.rotation.y=Math.PI/4;hoodFunnel.position.set(-.58,3.05,-5.72);g.add(hoodFunnel);
+  softBox(g,.62,.68,.34,mats.appliance,-.58,3.78,-5.72,.025);
+  softBox(g,1.92,.16,.78,mats.appliance,-.58,2.56,-5.56,.055);
+  box(g,1.9,.035,.79,mats.kitchenHardware,-.58,2.47,-5.55);
+  box(g,1.68,.035,.04,mats.dark,-.58,2.63,-5.13);
+  // Induction surface, four subtle cooking zones and a built-in oven below.
+  softBox(g,1.55,.025,.66,mats.applianceGlass,-.58,.96,-5.55,.025);
+  for(const [x,z] of [[-.98,-5.34],[-.2,-5.34],[-.98,-5.76],[-.2,-5.76]]){
+    const burner=new THREE.Mesh(new THREE.TorusGeometry(.16,.008,8,40),new THREE.MeshBasicMaterial({color:0xbfc4c2}));
+    burner.rotation.x=-Math.PI/2;burner.position.set(x,.979,z);g.add(burner);
   }
-  // Warm under-cabinet lighting and slim metal reveals make the worktop read as a premium installation.
-  ledBar(g,10.5,0,2.86,-5.18);
-  for(let i=-2;i<=2;i++){
-    const x=i*2.1;
-    box(g,1.88,.018,.025,mats.brass,x,1.02,-5.19);
-    box(g,.035,.48,.035,mats.brass,x+.68,2.95,-5.14);
+  softBox(g,1.18,.58,.075,mats.applianceGlass,-.58,.48,-5.115,.025);
+  box(g,1.04,.035,.035,mats.appliance,-.58,.78,-5.065);
+  box(g,.9,.018,.018,mats.kitchenHardware,-.58,.72,-5.045);
+  box(g,.25,.035,.018,mats.appliance,-.58,.16,-5.06);
+
+  // The island is a thick Calacatta slab with full waterfall ends and a continuous front.
+  softBox(g,4.48,.88,1.26,mats.kitchenIvory,0,.44,-.62,.045);
+  softStoneBox(g,4.92,.105,1.62,'calacatta-oro',0,.925,-.62,'kitchen',.035);
+  softStoneBox(g,.105,.88,1.48,'calacatta-oro',-2.245,.46,-.62,'kitchen',.025);
+  softStoneBox(g,.105,.88,1.48,'calacatta-oro',2.245,.46,-.62,'kitchen',.025);
+  softStoneBox(g,4.55,.86,.085,'calacatta-oro',0,.46,.055,'kitchen',.035);
+  box(g,4.22,.055,.065,mats.dark,0,.09,.105);
+  box(g,4.46,.018,.022,mats.kitchenHardware,0,.88,.105);
+
+  // Deep undermount sink and tall arched brass mixer, set into the island worktop.
+  softBox(g,.98,.035,.62,mats.appliance,1.05,.986,-.66,.08);
+  softBox(g,.78,.018,.43,mats.applianceGlass,1.05,1.005,-.66,.07);
+  const mixerStem=new THREE.Mesh(new THREE.CylinderGeometry(.027,.034,.38,20),mats.kitchenHardware);
+  mixerStem.position.set(1.05,1.19,-1.14);g.add(mixerStem);
+  const mixerArch=new THREE.Mesh(new THREE.TorusGeometry(.22,.027,12,40,Math.PI),mats.kitchenHardware);
+  mixerArch.rotation.z=Math.PI;mixerArch.position.set(1.05,1.37,-1.14);g.add(mixerArch);
+  const mixerSpout=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.19,16),mats.kitchenHardware);
+  mixerSpout.rotation.x=Math.PI/2;mixerSpout.position.set(1.05,1.27,-.96);g.add(mixerSpout);
+  // Three sculpted counter stools with rounded bucket backs, tailored seats and brass rails.
+  for(const [stoolIndex,x] of [-1.48,0,1.48].entries()){
+    const stool=new THREE.Group();stool.name='fallback-kitchen-stool-'+stoolIndex;stool.position.set(x,0,.92);
+    const legMat=new THREE.MeshStandardMaterial({color:0x292622,metalness:.58,roughness:.32});
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.021,.034,.69,16),legMat);
+      leg.position.set(sx*.19,.35,sz*.17);leg.rotation.z=sx*.045;leg.rotation.x=-sz*.04;stool.add(leg);
+      const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.027,.03,.095,14),mats.kitchenHardware);
+      ferrule.position.set(sx*.2,.075,sz*.18);stool.add(ferrule);
+    }
+    const rail=new THREE.Mesh(new THREE.TorusGeometry(.245,.013,8,48),mats.kitchenHardware);
+    rail.rotation.x=Math.PI/2;rail.position.y=.29;stool.add(rail);
+    const seatShell=new THREE.Mesh(new THREE.CylinderGeometry(.285,.27,.13,48),mats.walnut);
+    seatShell.position.y=.69;stool.add(seatShell);
+    const seat=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),mats.upholstery);
+    seat.scale.set(.285,.085,.285);seat.position.y=.785;stool.add(seat);
+    const seatPiping=new THREE.Mesh(new THREE.TorusGeometry(.272,.009,8,48),mats.kitchenHardware);
+    seatPiping.rotation.x=Math.PI/2;seatPiping.position.y=.79;stool.add(seatPiping);
+    softBox(stool,.61,.49,.16,mats.upholstery,0,1.02,.22,.17);
+    softBox(stool,.55,.42,.12,mats.upholstery,0,1.025,.13,.15);
+    box(stool,.34,.014,.012,mats.kitchenHardware,0,1.0,.205);
+    g.add(stool);
   }
-  // A restrained styling vignette adds scale without competing with the stone.
-  const tray=box(g,.72,.035,.34,mats.dark,-1.48,.99,-.48);
-  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.34,24),new THREE.MeshStandardMaterial({color:0x8b806f,roughness:.32}));
-  vase.position.set(-1.55,1.17,-.48);g.add(vase);
-  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.72,8),new THREE.MeshStandardMaterial({color:0x71634d}));
-  branch.position.set(-1.55,1.67,-.48);branch.rotation.z=-.2;g.add(branch);
-  // Full-height architectural glazing with a softly lit Long Island City skyline.
-  const viewCanvas=document.createElement('canvas');viewCanvas.width=1024;viewCanvas.height=640;const vg=viewCanvas.getContext('2d');
-  const sky=vg.createLinearGradient(0,0,0,640);sky.addColorStop(0,'#849ca5');sky.addColorStop(.42,'#d7c9b3');sky.addColorStop(.72,'#e9d9bd');sky.addColorStop(1,'#77796d');vg.fillStyle=sky;vg.fillRect(0,0,1024,640);
-  const sun=vg.createRadialGradient(690,180,8,690,180,220);sun.addColorStop(0,'rgba(255,238,203,.82)');sun.addColorStop(1,'rgba(255,226,180,0)');vg.fillStyle=sun;vg.fillRect(400,0,550,440);
-  // Distant skyline layers, varied rooflines and warm office windows.
-  const skyline=(base,seed,color)=>{let x=-20,n=0;while(x<1050){const w=34+((seed*37+n*29)%75),h=90+((seed*61+n*47)%270);vg.fillStyle=color;vg.fillRect(x,base-h,w,h);vg.fillStyle='rgba(235,211,168,.38)';for(let yy=base-h+18;yy<base-10;yy+=24)for(let xx=x+8;xx<x+w-5;xx+=17)if((xx+yy+n)%3)vg.fillRect(xx,yy,6,9);x+=w+5;n++;}};
-  skyline(500,2,'#78878a');skyline(555,5,'#53666a');skyline(600,8,'#35474b');
-  // Soft atmospheric foreground, not a photographic claim about the business location.
-  vg.fillStyle='rgba(231,215,185,.28)';vg.fillRect(0,565,1024,75);
+
+  // Three hand-blown glass and brass pendants cast warm pools across the marble.
+  for(const x of [-1.48,0,1.48]){
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.0,8),mats.dark);
+    cord.position.set(x,3.66,-.62);g.add(cord);
+    const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),mats.kitchenHardware);
+    canopy.position.set(x,4.16,-.62);g.add(canopy);
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(.25,32,24),new THREE.MeshPhysicalMaterial({color:0xf6ead3,transparent:true,opacity:.22,roughness:.08,metalness:.05,transmission:.18,thickness:.12,depthWrite:false}));
+    globe.position.set(x,3.0,-.62);g.add(globe);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.095,20,16),mats.warmGlow);
+    bulb.position.set(x,2.98,-.62);g.add(bulb);
+    const point=new THREE.PointLight(0xffd7a7,.62,3.8,2);point.position.set(x,2.9,-.62);g.add(point);
+  }
+
+  // Recessed display niches, fine brass reveals and a clean styling vignette.
+  for(const x of [2.35,3.55]){
+    box(g,.82,.76,.05,mats.dark,x,2.12,-5.28);
+    box(g,.74,.68,.025,mats.walnut,x,2.12,-5.245);
+    box(g,.72,.018,.035,mats.kitchenHardware,x,1.78,-5.22);
+    ledBar(g,.68,x,2.48,-5.21);
+    const vessel=new THREE.Mesh(new THREE.CylinderGeometry(.075,.1,.22,24),mats.ceramic);
+    vessel.position.set(x,1.94,-5.19);g.add(vessel);
+  }
+  const tray=softBox(g,.62,.035,.3,mats.kitchenHardware,-1.68,.99,-.52,.025);
+  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,.3,28),mats.ceramic);
+  vase.position.set(-1.68,1.16,-.52);g.add(vase);
+  for(let i=0;i<5;i++){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.006,.01,.48,8),new THREE.MeshStandardMaterial({color:0x6e7459}));
+    stem.position.set(-1.68+(i-2)*.055,1.48,-.52);stem.rotation.z=(i-2)*.12;g.add(stem);
+  }
+
+  // Tall glazing on the left opens the room visually; a soft skyline is kept as a background.
+  const viewCanvas=document.createElement('canvas');viewCanvas.width=1024;viewCanvas.height=640;
+  const vg=viewCanvas.getContext('2d'),sky=vg.createLinearGradient(0,0,0,640);
+  sky.addColorStop(0,'#9aafb4');sky.addColorStop(.5,'#e8d9c4');sky.addColorStop(1,'#8d9388');
+  vg.fillStyle=sky;vg.fillRect(0,0,1024,640);
+  const sun=vg.createRadialGradient(690,160,8,690,160,230);
+  sun.addColorStop(0,'rgba(255,246,221,.9)');sun.addColorStop(1,'rgba(255,246,221,0)');
+  vg.fillStyle=sun;vg.fillRect(400,0,550,440);
+  const skyline=(base,seed,color)=>{let x=-20,n=0;while(x<1050){const w=36+((seed*37+n*29)%82),h=100+((seed*61+n*47)%280);vg.fillStyle=color;vg.fillRect(x,base-h,w,h);vg.fillStyle='rgba(247,226,190,.4)';for(let yy=base-h+18;yy<base-10;yy+=24)for(let xx=x+8;xx<x+w-5;xx+=17)if((xx+yy+n)%3)vg.fillRect(xx,yy,6,9);x+=w+5;n++;}};
+  skyline(500,2,'#879294');skyline(555,5,'#5f7275');skyline(600,8,'#3d5053');
   const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;exterior.anisotropy=8;
-  const win=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshBasicMaterial({map:exterior}));win.position.set(-W/2+.05,2,-1);win.rotation.y=Math.PI/2;g.add(win);
-  // Dark bronze window frame, central mullion and sill.
-  for(const z of [-3.5,1.5])box(g,.09,2.86,.09,mats.dark,-W/2+.02,2,z);
-  for(const y of [.66,3.34])box(g,.09,.09,5.08,mats.dark,-W/2+.02,y,-1);
-  box(g,.1,2.68,.07,mats.dark,-W/2+.015,2,-1);
-  box(g,.22,.08,5.16,mats.brass,-W/2+.1,.62,-1);
-  // doors
-  const d1 = door(g, 'right', 2.5, 'Vanities & Baths', 'spa');
-  const d2 = door(g, 'left', 4.0, 'Slab Gallery', 'gallery');
-  registerRoom('kitchen', g, {
-    stands: [[0, 4.2], [-4.4, 1.2], [4.4, 1.0]],
-    doors: [d1, d2],
-    products: [ { id:'calacatta-oro', pos:[0, 1.15, -.6] }, { id:'verde-alpi', pos:[-3.3, 1.9, -D/2 + .35] }, { id:'nero-marquina', pos:[3.3, 1.0, -D/2 + .6] }, { id:'arabescato-corchia', pos:[4.2, .2, 2.8] } ],
-    lights: [[-4,3.4,0],[4,3.4,0],[0,3.4,3],[0,3.4,-4]],
+  const win=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshBasicMaterial({map:exterior}));
+  win.position.set(-W/2+.05,2,-1);win.rotation.y=Math.PI/2;g.add(win);
+  for(const z of [-3.5,1.5])box(g,.085,2.86,.085,mats.dark,-W/2+.02,2,z);
+  for(const y of [.66,3.34])box(g,.085,.085,5.08,mats.dark,-W/2+.02,y,-1);
+  box(g,.09,2.68,.07,mats.dark,-W/2+.015,2,-1);
+  box(g,.2,.075,5.16,mats.kitchenHardware,-W/2+.1,.62,-1);
+
+  // A leafy indoor olive tree and a restrained runner soften the hard stone surfaces.
+  const planter=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.58,32),new THREE.MeshPhysicalMaterial({color:0xbab1a3,roughness:.82}));
+  planter.position.set(6,.29,-2.15);g.add(planter);
+  const plant=new THREE.Group();plant.position.set(6,.58,-2.15);g.add(plant);
+  const leafMat=new THREE.MeshStandardMaterial({color:0x637052,roughness:.9,side:THREE.DoubleSide});
+  for(let i=0;i<18;i++){
+    const a=i*2.399,reach=.28+(i%4)*.1,height=.7+(i%5)*.15;
+    const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),leafMat);
+    leaf.scale.set(.075,height*.48,.035);leaf.position.set(Math.cos(a)*reach,height*.52,Math.sin(a)*reach);
+    leaf.rotation.z=Math.cos(a)*-.65;leaf.rotation.x=Math.sin(a)*.65;plant.add(leaf);
+  }
+
+  const d1=door(g,'right',2.5,'Vanities & Baths','spa');
+  const d2=door(g,'left',4.0,'Slab Gallery','gallery');
+  registerRoom('kitchen',g,{
+    stands:[[0,4.2],[-4.4,1.2],[4.4,1.0]],
+    doors:[d1,d2],
+    products:[
+      {id:'calacatta-oro',pos:[0,1.15,-.62]},
+      {id:'arabescato-corchia',pos:[-.3,1.85,-5.9]},
+      {id:'nero-marquina',pos:[3.3,1.0,-5.45]},
+      {id:'travertino-navona',pos:[4.2,.2,2.8]}
+    ],
+    lights:[[-4,3.4,0],[4,3.4,0],[0,3.4,3],[0,3.4,-4]]
   });
 }
 function buildLiving(){
@@ -572,43 +664,55 @@ function buildLiving(){
   softBox(g,4.8,.34,.52,mats.walnut,3.1,.48,-5.05,.045);
   box(g,4.45,.035,.04,mats.brass,3.1,.67,-4.78);
   for(let i=0;i<7;i++)box(g,.018,.25,.012,mats.dark,1.25+i*.6,.48,-4.78);
-  // Wool rug, stone coffee table and tailored seating arrangement.
-  const rug=new THREE.Mesh(new THREE.PlaneGeometry(8.1,5.0),mats.rug);rug.rotation.x=-Math.PI/2;rug.position.set(-.85,.018,1.12);g.add(rug);
-  floorShadow(g,-.95,-1.32,4.45,2.15,.68);
-  floorShadow(g,-3.95,1.12,2.15,2.55,.42);
-  floorShadow(g,-.9,1.02,3.25,1.95,.46);
-  // A lower, offset sectional keeps the fireplace visible and frames the conversation area.
-  const sofaGroup=new THREE.Group();sofaGroup.name='fallback-sectional-sofa';
-  softBox(sofaGroup,4.55,.38,1.02,mats.sofa,0,.34,1.72,.16);
-  softBox(sofaGroup,4.42,.5,.3,mats.sofa,0,.77,2.08,.13);
-  for(const x of [-2.06,2.06]){
-    softBox(sofaGroup,.38,.58,.92,mats.sofa,x,.62,1.72,.12);
-    const armCap=softBox(sofaGroup,.39,.09,.91,mats.sofa,x,.96,1.72,.09);armCap.rotation.z=x<0?-.025:.025;
+  // A bespoke curved, low-profile sectional replaces the generic white sofa.
+  // The continuous wraparound back, separate seat cushions and dark plinth give it
+  // the proportions and material richness of a high-end residential furniture piece.
+  const sofaGroup=new THREE.Group();sofaGroup.name='luxury-curved-sectional-sofa';
+  softBox(sofaGroup,4.42,.22,1.34,mats.dark,0,.2,1.72,.11);
+  softBox(sofaGroup,4.3,.34,1.34,mats.sofa,0,.43,1.72,.2);
+  for(const x of [-1.72,1.72])for(const z of [1.18,2.25]){
+    const foot=new THREE.Mesh(new THREE.CylinderGeometry(.04,.055,.17,18),mats.kitchenHardware);
+    foot.position.set(x,.085,z);sofaGroup.add(foot);
   }
-  softBox(sofaGroup,3.9,.12,.84,mats.dark,0,.12,1.7,.055);
-  for(const x of [-1.72,1.72])for(const z of [1.36,2.02]){const foot=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.16,16),mats.brass);foot.position.set(x,.08,z);sofaGroup.add(foot);}
-  // Individually upholstered seat and back cushions: deep radii, soft crown and subtle welt seams.
-  const weltMat=new THREE.MeshStandardMaterial({color:0xb8a78e,roughness:.94});
-  for(const x of [-1.43,0,1.43]){
-    const seat=softBox(sofaGroup,1.36,.22,.82,mats.sofa,x,.61,1.49,.105);
-    seat.rotation.x=-.018;
-    const seam=new THREE.Mesh(new THREE.TorusGeometry(.52,.008,6,48),weltMat);
-    seam.scale.set(1.12,.28,.72);seam.position.set(x,.715,1.48);sofaGroup.add(seam);
-    const backCushion=softBox(sofaGroup,1.25,.67,.27,mats.sofa,x,.98,2.0,.17);
-    backCushion.rotation.z=x<0?-.025:x>0?.025:0;
-    const backSeam=softBox(sofaGroup,1.08,.018,.012,weltMat,x,.99,2.137,.008);
-    backSeam.position.y=.99;
+  // Three deep, individually crowned seat cushions with generous rounded edges.
+  for(const x of [-1.36,0,1.36]){
+    const seat=softBox(sofaGroup,1.28,.23,1.08,mats.sofa,x,.66,1.78,.13);
+    seat.rotation.x=-.012;
+    const pipingMat=new THREE.MeshStandardMaterial({color:0x6e5b4a,roughness:.96});
+    const piping=new THREE.Mesh(new THREE.TorusGeometry(.5,.008,6,48),pipingMat);
+    piping.scale.set(1.18,.28,.72);piping.position.set(x,.78,1.77);sofaGroup.add(piping);
   }
-  // Soft accent pillows use rounded volume and a warmer woven fabric, not flat rectangular props.
-  const accentMap=tex(textileCanvas('#ad987d'),2,2);
-  const accentMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:accentMap,roughness:.97,bumpMap:accentMap,bumpScale:.014});
-  for(const [x,y,z,rot,scale] of [[-1.47,.99,1.78,-.18,1],[1.42,1.0,1.78,.16,1],[.12,1.02,1.78,-.06,.86]]){
-    const pillow=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),accentMat);
-    pillow.scale.set(.34*scale,.27*scale,.145);pillow.position.set(x,y,z);pillow.rotation.z=rot;sofaGroup.add(pillow);
-    const welt=new THREE.Mesh(new THREE.TorusGeometry(.25,.008,6,36),mats.fabric);
-    welt.scale.set(1.18,.78,.32);welt.position.set(x,y,z+.11);welt.rotation.z=rot;sofaGroup.add(welt);
+  // The sculpted back sweeps around both arms instead of ending as a flat box.
+  const backCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.08,.91,1.68),new THREE.Vector3(-2.02,1.02,1.38),
+    new THREE.Vector3(-1.78,1.08,1.18),new THREE.Vector3(-1.35,1.12,1.12),
+    new THREE.Vector3(0,1.14,1.1),new THREE.Vector3(1.35,1.12,1.12),
+    new THREE.Vector3(1.78,1.08,1.18),new THREE.Vector3(2.02,1.02,1.38),
+    new THREE.Vector3(2.08,.91,1.68)
+  ]);
+  const wrapBack=new THREE.Mesh(new THREE.TubeGeometry(backCurve,88,.24,20,false),mats.sofa);
+  sofaGroup.add(wrapBack);
+  const backPipingCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.0,1.06,1.34),new THREE.Vector3(-1.72,1.2,1.0),
+    new THREE.Vector3(-1.25,1.25,.94),new THREE.Vector3(0,1.27,.92),
+    new THREE.Vector3(1.25,1.25,.94),new THREE.Vector3(1.72,1.2,1.0),
+    new THREE.Vector3(2.0,1.06,1.34)
+  ]);
+  const piping=new THREE.Mesh(new THREE.TubeGeometry(backPipingCurve,72,.012,8,false),new THREE.MeshStandardMaterial({color:0xb9a58e,roughness:.92}));
+  sofaGroup.add(piping);
+  // Soft inset back pads add comfort and break up the continuous silhouette.
+  for(const x of [-1.34,0,1.34]){
+    const pad=softBox(sofaGroup,1.22,.62,.3,mats.sofa,x,1.08,1.27,.17);
+    pad.rotation.z=x<0?-.018:x>0?.018:0;
   }
-  sofaGroup.position.set(-.95,0,-1.55);sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
+  // Tailored lumbar cushions in a lighter woven accent fabric, not round decorative balls.
+  const accentMap=tex(textileCanvas('#b6a28a'),2,2);
+  const accentMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:accentMap,roughness:.96,bumpMap:accentMap,bumpScale:.014});
+  for(const [x,y,z,rot] of [[-1.48,.91,1.58,-.17],[1.48,.91,1.58,.17]]){
+    const pillow=softBox(sofaGroup,.56,.38,.2,accentMat,x,y,z,.14);
+    pillow.rotation.z=rot;
+  }
+  sofaGroup.position.set(-.95,0,-2.27);sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
   // The stone coffee table stays procedural so its slab remains live-swappable from the stone panel.
   softBox(g,2.25,.18,1.12,mats.dark,-.95,.48,1.02,.16);
   softStoneBox(g,2.34,.12,1.2,'nero-marquina',-.95,.61,1.02,'living',.1);
@@ -698,14 +802,6 @@ function placeLoadedModel(model,targetWidth,position,rotationY=0){
 function loadLivingAssets(){
   if(livingAssetsRequested||!rooms.living)return;livingAssetsRequested=true;
   const loader=new GLTFLoader();
-  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/haven-sofa.glb',gltf=>{
-    const room=rooms.living?.group;if(!room)return;
-    const model=placeLoadedModel(gltf.scene,4.05,[-.95,0,-1.55],Math.PI);if(!model)return;
-    model.position.y-=.12;model.name='real-tailored-sectional-sofa';room.add(model);
-    model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;});
-    const fallback=room.getObjectByName('fallback-sectional-sofa');if(fallback)fallback.visible=false;
-    if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
-  },undefined,error=>console.warn('Using the built-in sofa model:',error?.message||error));
   if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/oak-leather-armchair.glb',gltf=>{
     const room=rooms.living?.group;if(!room)return;
     const placements=[[-3.45,1.85,Math.atan2(-(-.95+3.45),-(1.02-1.85))],[1.55,1.85,Math.atan2(-(-.95-1.55),-(1.02-1.85))]];
@@ -731,28 +827,41 @@ function buildSpa(){
   const glowBack = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.3), new THREE.MeshBasicMaterial({ color:0x2a2622 })); glowBack.position.set(-2.2, 1.9, -D/2 + .08); g.add(glowBack);
   const onyx = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), mats['onice-miele']); onyx.position.set(-2.2, 1.9, -D/2 + .1); g.add(onyx);
   box(g, 6.5, .06, .06, mats.brass, -2.2, .3, -D/2 + .1);
-  // vanity on right of back wall
-  box(g, 3.2, .8, .62, mats.walnut, 4.7, .5, -D/2 + .4);
-  stoneBox(g,3.4,.06,.72,'nero-marquina',4.7,.93,-D/2 + .42,'spa');
-  const vw = stonePlane(g,3.4,2.5,'verde-alpi',4.7,2.2,-D/2 + .05,'spa');
-  const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x849092,metalness:.48,roughness:.13,envMapIntensity:1.35,clearcoat:.65,clearcoatRoughness:.12});
-  // A tall rounded-rectangle mirror feels more like a fitted luxury vanity than a floating circular prop.
-  softBox(g,1.52,1.82,.075,mats.brass,4.7,2.2,-5.79,.22);
-  softBox(g,1.43,1.73,.045,mirrorMat,4.7,2.2,-5.735,.19);
-  for(const x of [3.78,5.62]){
-    softBox(g,.065,.82,.075,mats.brass,x,2.22,-5.7,.03);
-    const sconce=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.42,6,12),mats.warmGlow);sconce.position.set(x,2.22,-5.63);g.add(sconce);
-    const glow=new THREE.PointLight(0xffd5a0,.42,1.8,2);glow.position.set(x,2.22,-5.25);g.add(glow);
+  // Double vanity suite: warm ivory joinery, a continuous stone top and a wide framed mirror.
+  softBox(g,4.2,.78,.7,mats.kitchenIvory,4.65,.47,-5.58,.035);
+  softStoneBox(g,4.34,.075,.82,'nero-marquina',4.65,.91,-5.58,'spa',.025);
+  const vanityBack=stonePlane(g,4.35,2.45,'verde-alpi',4.65,2.18,-5.965,'spa');
+  const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x9ba9aa,metalness:.42,roughness:.12,envMapIntensity:1.5,clearcoat:.7,clearcoatRoughness:.1});
+  softBox(g,3.72,1.82,.075,mats.brass,4.65,2.18,-5.79,.18);
+  softBox(g,3.56,1.68,.045,mirrorMat,4.65,2.18,-5.735,.16);
+  for(const x of [2.72,6.58]){
+    softBox(g,.07,.92,.08,mats.brass,x,2.2,-5.69,.03);
+    const sconce=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.5,6,14),mats.warmGlow);
+    sconce.position.set(x,2.2,-5.61);g.add(sconce);
+    const glow=new THREE.PointLight(0xffd5a0,.55,2.2,2);glow.position.set(x,2.2,-5.22);g.add(glow);
   }
-  const basinTop=new THREE.Mesh(new THREE.BoxGeometry(1.08,.025,.42),new THREE.MeshStandardMaterial({color:0x1d2527,roughness:.2,metalness:.35}));
-  basinTop.position.set(4.7,.975,-5.42);g.add(basinTop);
-  const basinInset=new THREE.Mesh(new THREE.BoxGeometry(.78,.012,.28),new THREE.MeshStandardMaterial({color:0x111719,roughness:.12,metalness:.25}));
-  basinInset.position.set(4.7,.993,-5.42);g.add(basinInset);
-  const vanityTap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.28,16),mats.brass);
-  vanityTap.position.set(4.7,1.14,-5.13);g.add(vanityTap);
-  const vanitySpout=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.2,16),mats.brass);vanitySpout.rotation.x=Math.PI/2;vanitySpout.position.set(4.7,1.26,-5.28);g.add(vanitySpout);
-  const vanityGlow=new THREE.PointLight(0xffd8a8,.8,2.8,2);vanityGlow.position.set(4.7,2.15,-5.0);g.add(vanityGlow);
-  const towel=new THREE.Mesh(new THREE.BoxGeometry(.42,.06,.28),mats.fabric);towel.position.set(5.9,.98,-5.12);g.add(towel);
+  const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
+  for(const x of [3.55,5.75]){
+    softBox(g,1.0,.035,.52,sinkMat,x,.97,-5.55,.085);
+    softBox(g,.76,.018,.34,mats.applianceGlass,x,.99,-5.55,.07);
+    const tapStem=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.28,18),mats.brass);
+    tapStem.position.set(x,1.14,-5.18);g.add(tapStem);
+    const tapArch=new THREE.Mesh(new THREE.TorusGeometry(.19,.024,10,36,Math.PI),mats.brass);
+    tapArch.rotation.z=Math.PI;tapArch.position.set(x,1.27,-5.18);g.add(tapArch);
+    const spout=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.16,14),mats.brass);
+    spout.rotation.x=Math.PI/2;spout.position.set(x,1.2,-5.02);g.add(spout);
+  }
+  // Drawer fronts and slim brass pulls reinforce the floating custom joinery.
+  for(const x of [3.35,4.65,5.95]){
+    softBox(g,1.12,.48,.04,mats.kitchenInset,x,.48,-5.17,.025);
+    box(g,.32,.018,.025,mats.brass,x,.53,-5.125);
+  }
+  box(g,3.85,.025,.035,mats.warmGlow,4.65,1.05,-5.11);
+  const towelRail=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.0,16),mats.brass);
+  towelRail.rotation.z=Math.PI/2;towelRail.position.set(6.45,1.04,-4.98);g.add(towelRail);
+  const foldedTowel=softBox(g,.4,.08,.26,mats.fabric,6.1,1.0,-5.08,.025);
+  const vanityGlow=new THREE.PointLight(0xffd8a8,.9,3.2,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
+
   // freestanding tub
   const tubProfile=[new THREE.Vector2(.42,.10),new THREE.Vector2(.62,.12),new THREE.Vector2(.78,.2),new THREE.Vector2(.9,.38),new THREE.Vector2(.94,.58),new THREE.Vector2(.91,.68),new THREE.Vector2(.84,.7),new THREE.Vector2(.79,.63),new THREE.Vector2(.75,.48),new THREE.Vector2(.64,.28),new THREE.Vector2(.46,.2)];
   const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,96),new THREE.MeshPhysicalMaterial({color:0xe7e2d9,roughness:.24,clearcoat:.38,clearcoatRoughness:.24}));
@@ -810,7 +919,7 @@ function buildSpa(){
   for (const [x, z] of [[.8, .9], [1.1, 1.0], [3.5, -.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 12), mats.warmGlow); c.position.set(x, .05, z); g.add(c); }
   const d = door(g, 'left', 3.5, 'Kitchen Countertops', 'kitchen');
   registerRoom('spa', g, {
-    stands: [[0, 4.2], [-3.8, .2], [3.6, 3.2]],
+    stands: [[.9, 4.35], [-3.8, .2], [3.6, 3.2]],
     doors: [d],
     products: [ { id:'onice-miele', pos:[-2.2, 1.9, -D/2 + .4] }, { id:'nero-marquina', pos:[4.7, 1.12, -D/2 + .6] }, { id:'verde-alpi', pos:[4.7, 2.3, -D/2 + .4] }, { id:'travertino-navona', pos:[-1.2, .2, 1.6] } ],
     lights: [[-3,3.4,-1],[3,3.4,-1],[0,3.4,3],[-1,.9,-4.5]],
@@ -860,7 +969,7 @@ function showRoom(key, silent){
   camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
   camera.fov = key === 'living' ? (mobile ? 78 : 59) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
+  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.12 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${Object.keys(rooms).length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
@@ -973,7 +1082,7 @@ function boot(){
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:!mobile, powerPreference:'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
   // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.25));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.15));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
@@ -1028,3 +1137,5 @@ $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__ask
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
 $('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
 $('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
