@@ -128,6 +128,18 @@ function box(group, w, h, d, mat, x, y, z){
 function stoneSurface(mesh, target){ mesh.userData.stoneTarget = target; showroomSurfaces.push(mesh); return mesh; }
 function stoneBox(group,w,h,d,id,x,y,z,target){ return stoneSurface(box(group,w,h,d,mats[id],x,y,z),target); }
 function stonePlane(group,w,h,id,x,y,z,target,rotationY=0){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mats[id]);m.position.set(x,y,z);m.rotation.y=rotationY;group.add(m);return stoneSurface(m,target); }
+function brassFrame(group,cx,cy,z,w,h){
+  const t=.025, depth=.035;
+  box(group,t,h,depth,mats.brass,cx-w/2,cy,z);
+  box(group,t,h,depth,mats.brass,cx+w/2,cy,z);
+  box(group,w+t,t,depth,mats.brass,cx,cy-h/2,z);
+  box(group,w+t,t,depth,mats.brass,cx,cy+h/2,z);
+}
+function ledBar(group,w,x,y,z,vertical=false){
+  const geo=vertical?new THREE.BoxGeometry(.025,w,.025):new THREE.BoxGeometry(w,.025,.025);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffd69a}));
+  m.position.set(x,y,z);group.add(m);return m;
+}
 function shell(group, floorMat){
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat); floor.rotation.x = -Math.PI/2; group.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mats.ceiling); ceil.rotation.x = Math.PI/2; ceil.position.y = H; group.add(ceil);
@@ -202,6 +214,18 @@ function buildGallery(){
   slab(g, 'calacatta-oro', 3.2, 3.0, -4.6, 1.85, -D/2 + .12);
   slab(g, 'nero-marquina', 3.2, 3.0, 0, 1.85, -D/2 + .12);
   slab(g, 'arabescato-corchia', 3.2, 3.0, 4.6, 1.85, -D/2 + .12);
+  // Fine brass reveals and warm wall-wash lighting frame the hero slabs.
+  [-4.6,0,4.6].forEach(x=>brassFrame(g,x,1.85,-5.79,3.38,3.18));
+  [-4.6,0,4.6].forEach(x=>{
+    const wash=new THREE.SpotLight(0xffdfb5,34,8,Math.PI/5,.72,1.5);
+    wash.position.set(x,3.75,-4.5);wash.target.position.set(x,1.9,-5.7);g.add(wash,wash.target);
+  });
+  // Low museum-style display plinths give the material samples a deliberate gallery presence.
+  for(const [x,id] of [[-4.6,'calacatta-oro'],[0,'nero-marquina'],[4.6,'arabescato-corchia']]){
+    box(g,.78,.12,.72,mats.dark,x,.08,1.05);
+    box(g,.7,.035,.64,mats.brass,x,.155,1.05);
+    box(g,.66,.025,.6,mats[id],x,.185,1.05);
+  }
   // left wall: verde + onyx-lit
   slab(g, 'verde-alpi', 3.0, 2.8, -W/2 + .12, 1.8, -2.4, Math.PI/2);
   const onyxBack = box(g, .1, 3.4, 3.4, mats.warmGlow, -W/2 + .08, 1.85, 2.6);
@@ -274,6 +298,19 @@ function buildKitchen(){
     const upper=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,.035),mats.walnut);upper.position.set(x,3.3,-5.385);g.add(upper);
     const pull=new THREE.Mesh(new THREE.BoxGeometry(.035,.24,.035),mats.brass);pull.position.set(x+.55,3.3,-5.355);g.add(pull);
   }
+  // Warm under-cabinet lighting and slim metal reveals make the worktop read as a premium installation.
+  ledBar(g,10.5,0,2.86,-5.18);
+  for(let i=-2;i<=2;i++){
+    const x=i*2.1;
+    box(g,1.88,.018,.025,mats.brass,x,1.02,-5.19);
+    box(g,.035,.48,.035,mats.brass,x+.68,2.95,-5.14);
+  }
+  // A restrained styling vignette adds scale without competing with the stone.
+  const tray=box(g,.72,.035,.34,mats.dark,-1.48,.99,-.48);
+  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.17,.34,24),new THREE.MeshStandardMaterial({color:0x8b806f,roughness:.32}));
+  vase.position.set(-1.55,1.17,-.48);g.add(vase);
+  const branch=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.72,8),new THREE.MeshStandardMaterial({color:0x71634d}));
+  branch.position.set(-1.55,1.67,-.48);branch.rotation.z=-.2;g.add(branch);
   // window wall (left) with glow
   const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7), new THREE.MeshBasicMaterial({ color:0xdceaf5 })); win.position.set(-W/2 + .05, 2, -1); win.rotation.y = Math.PI/2; g.add(win);
   box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -3.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, 1.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -1);
@@ -300,6 +337,16 @@ function buildSpa(){
   stoneBox(g,3.4,.06,.72,'nero-marquina',4.7,.93,-D/2 + .42,'spa');
   const vw = stonePlane(g,3.4,2.5,'verde-alpi',4.7,2.2,-D/2 + .05,'spa');
   const mir = new THREE.Mesh(new THREE.CircleGeometry(.75, 48), new THREE.MeshBasicMaterial({ color:0xf5f0e6 })); mir.position.set(4.7, 2.15, -D/2 + .07); g.add(mir);
+  // Backlit vanity mirror with a fine brass halo and integrated basin.
+  const mirrorHalo=new THREE.Mesh(new THREE.TorusGeometry(.79,.025,12,64),mats.brass);
+  mirrorHalo.position.set(4.7,2.15,-D/2+.09);g.add(mirrorHalo);
+  const basinTop=new THREE.Mesh(new THREE.BoxGeometry(1.08,.025,.42),new THREE.MeshStandardMaterial({color:0x1d2527,roughness:.2,metalness:.35}));
+  basinTop.position.set(4.7,.975,-5.42);g.add(basinTop);
+  const basinInset=new THREE.Mesh(new THREE.BoxGeometry(.78,.012,.28),new THREE.MeshStandardMaterial({color:0x111719,roughness:.12,metalness:.25}));
+  basinInset.position.set(4.7,.993,-5.42);g.add(basinInset);
+  const vanityTap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.28,16),mats.brass);
+  vanityTap.position.set(4.7,1.14,-5.13);g.add(vanityTap);
+  const towel=new THREE.Mesh(new THREE.BoxGeometry(.42,.06,.28),mats.fabric);towel.position.set(5.9,.98,-5.12);g.add(towel);
   // freestanding tub
   box(g, 2.1, .62, 1.0, mats['arabescato-corchia'], 2.2, .31, 0);
   box(g, 1.8, .03, .72, new THREE.MeshStandardMaterial({ color:0x20303a, roughness:.05, metalness:.4 }), 2.2, .63, 0);
