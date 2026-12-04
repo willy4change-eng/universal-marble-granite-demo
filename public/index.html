@@ -193,12 +193,12 @@
     if(intro){intro.classList.remove('on','out');intro.classList.add('off');}
     document.body.classList.remove('lock');
   };
-  /* Show usable content immediately; animation is optional, never a page gate. */
-  reveal();
-  window.addEventListener('error',function(){reveal();});
-  window.addEventListener('unhandledrejection',function(){reveal();});
+  /* Preserve the cinematic intro, with a hard fallback if any script or asset stalls. */
+  var safetyTimer=window.setTimeout(reveal,9000);
+  window.addEventListener('error',function(){window.clearTimeout(safetyTimer);reveal();});
+  window.addEventListener('unhandledrejection',function(){window.clearTimeout(safetyTimer);reveal();});
 })();
 </script>
-<script src="/bundle.js?v=83df440" defer></script>
+<script src="/bundle.js?v=05ffdd3" defer></script>
 </body>
 </html>
