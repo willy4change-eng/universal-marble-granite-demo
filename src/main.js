@@ -101,33 +101,34 @@ async function init(){
   // Personal room visualizer: local-only photo preview with a manual material brush.
   const rvCanvas=$('rv-canvas'), rvUpload=$('rv-upload');
   if(rvCanvas&&rvUpload){
-    const rvCtx=rvCanvas.getContext('2d'), mask=document.createElement('canvas'), maskCtx=mask.getContext('2d'), texture=document.createElement('canvas'), textureCtx=texture.getContext('2d');
+    const rvCtx=rvCanvas.getContext('2d'), mask=document.createElement('canvas'), maskCtx=mask.getContext('2d'), texture=document.createElement('canvas'), textureCtx=texture.getContext('2d'), stoneBase=document.createElement('canvas'), stoneBaseCtx=stoneBase.getContext('2d');
     let roomImage=null, roomUrl=null, selectedStone=catalog.stones[0], brushMode='paint', drawing=false, lastPoint=null, undoStack=[];
     const palette={'calacatta-oro':['#eee9df','#c9bda9','#a98d69'],'nero-marquina':['#252525','#77716b','#e7e1d8'],'travertino-navona':['#dfd0b8','#bda783','#8f795b'],'verde-alpi':['#20372e','#506b58','#b7c4b0'],'arabescato-corchia':['#e9e7e1','#b9b8b3','#747a80'],'onice-miele':['#e5d0ad','#b99263','#896746']};
     const rvStones=$('rv-stones');
     const drawTexture=()=>{
       if(!roomImage||!selectedStone)return;
       const [base,mid,vein]=palette[selectedStone.id]||['#d8d0c3','#aaa08f','#776b5b'];
-      const w=rvCanvas.width,h=rvCanvas.height;texture.width=w;texture.height=h;
-      const g=textureCtx.createLinearGradient(0,0,w,h);g.addColorStop(0,base);g.addColorStop(.52,mid);g.addColorStop(1,base);
-      textureCtx.clearRect(0,0,w,h);textureCtx.fillStyle=g;textureCtx.fillRect(0,0,w,h);
+      const w=rvCanvas.width,h=rvCanvas.height;texture.width=stoneBase.width=w;texture.height=stoneBase.height=h;
+      const g=stoneBaseCtx.createLinearGradient(0,0,w,h);g.addColorStop(0,base);g.addColorStop(.52,mid);g.addColorStop(1,base);
+      stoneBaseCtx.clearRect(0,0,w,h);stoneBaseCtx.fillStyle=g;stoneBaseCtx.fillRect(0,0,w,h);
       let seed=selectedStone.id.split('').reduce((a,ch)=>a+ch.charCodeAt(0),17);
       const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280;};
       for(let i=0;i<Math.max(8,Math.round(w/90));i++){
         const x=-w*.15+rand()*w*1.3,y=rand()*h,spread=h*(.06+rand()*.16);
-        textureCtx.beginPath();textureCtx.moveTo(x,y);
-        textureCtx.bezierCurveTo(x+w*.12,y-spread,x+w*.2,y+spread,x+w*.36,y-spread*.25);
-        textureCtx.bezierCurveTo(x+w*.5,y-spread*1.1,x+w*.65,y+spread,x+w*.9,y-spread*.5);
-        textureCtx.strokeStyle=vein+(i%3===0?'99':'55');textureCtx.lineWidth=Math.max(1,w/650)*(i%3===0?2:1);textureCtx.stroke();
+        stoneBaseCtx.beginPath();stoneBaseCtx.moveTo(x,y);
+        stoneBaseCtx.bezierCurveTo(x+w*.12,y-spread,x+w*.2,y+spread,x+w*.36,y-spread*.25);
+        stoneBaseCtx.bezierCurveTo(x+w*.5,y-spread*1.1,x+w*.65,y+spread,x+w*.9,y-spread*.5);
+        stoneBaseCtx.strokeStyle=vein+(i%3===0?'99':'55');stoneBaseCtx.lineWidth=Math.max(1,w/650)*(i%3===0?2:1);stoneBaseCtx.stroke();
       }
       for(let i=0;i<Math.max(5,Math.round(w/150));i++){
-        const x=rand()*w,y=rand()*h;textureCtx.beginPath();textureCtx.moveTo(x,y);textureCtx.lineTo(x+w*(.08+rand()*.18),y+h*(rand()-.5)*.12);
-        textureCtx.strokeStyle=vein+'44';textureCtx.lineWidth=Math.max(1,w/900);textureCtx.stroke();
+        const x=rand()*w,y=rand()*h;stoneBaseCtx.beginPath();stoneBaseCtx.moveTo(x,y);stoneBaseCtx.lineTo(x+w*(.08+rand()*.18),y+h*(rand()-.5)*.12);
+        stoneBaseCtx.strokeStyle=vein+'44';stoneBaseCtx.lineWidth=Math.max(1,w/900);stoneBaseCtx.stroke();
       }
     };
     const renderRoom=()=>{
       if(!roomImage)return;
       rvCtx.clearRect(0,0,rvCanvas.width,rvCanvas.height);rvCtx.drawImage(roomImage,0,0,rvCanvas.width,rvCanvas.height);
+      textureCtx.globalCompositeOperation='source-over';textureCtx.clearRect(0,0,rvCanvas.width,rvCanvas.height);textureCtx.drawImage(stoneBase,0,0);
       textureCtx.globalCompositeOperation='destination-in';textureCtx.drawImage(mask,0,0);textureCtx.globalCompositeOperation='source-over';
       rvCtx.save();rvCtx.globalAlpha=.78;rvCtx.drawImage(texture,0,0);rvCtx.restore();
       rvCtx.save();rvCtx.globalAlpha=.16;rvCtx.globalCompositeOperation='screen';rvCtx.drawImage(mask,0,0);rvCtx.restore();
