@@ -56,6 +56,18 @@ async function init(){
   const saved=new Set(), compared=new Set();
   const refreshStoneTools=()=>{const q=($('stone-search')?.value||'').toLowerCase(),type=$('stone-filter')?.value||'all';sw.querySelectorAll('.sw').forEach((el,i)=>{const stone=catalog.stones[i],match=(!q||(stone.name+' '+stone.type+' '+stone.use).toLowerCase().includes(q))&&(type==='all'||stone.type.toLowerCase()===type.toLowerCase());el.hidden=!match;});$('compare-count').textContent=String(compared.size);$('compare-panel').hidden=compared.size===0;const selected=catalog.stones.filter(x=>compared.has(x.id));$('compare-list').textContent=selected.length?selected.map(x=>x.name+' · '+x.type+' · '+x.use+' · '+x.care).join('  |  '):'Choose up to three stones using the + buttons.';};
   $('stone-search')?.addEventListener('input',refreshStoneTools);$('stone-filter')?.addEventListener('change',refreshStoneTools);
+  // The top-level Compare selected control must take the customer to the comparison,
+  // and explain the next step when no materials have been selected yet.
+  $('compare-toggle')?.addEventListener('click',()=>{
+    if(!compared.size){
+      $('compare-list').textContent='Choose up to three stones below using the ＋ Compare buttons, then return here to review them side by side.';
+      $('compare-panel').hidden=false;
+      $('swatches').scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    $('compare-panel').hidden=false;
+    $('compare-panel').scrollIntoView({behavior:'smooth',block:'center'});
+  });
   sw.addEventListener('click',e=>{const f=e.target.closest('[data-fav]'),c=e.target.closest('[data-compare]');if(f){const id=f.dataset.fav;saved.has(id)?saved.delete(id):saved.add(id);f.classList.toggle('on',saved.has(id));f.textContent=saved.has(id)?'♥ Saved':'♡ Save';}if(c){const id=c.dataset.compare;if(compared.has(id))compared.delete(id);else if(compared.size<3)compared.add(id);else{$('compare-list').textContent='Compare up to three stones at a time.';return;}c.classList.toggle('on',compared.has(id));c.textContent=compared.has(id)?'✓ Added':'＋ Compare';refreshStoneTools();}});
   $('compare-clear')?.addEventListener('click',()=>{compared.clear();sw.querySelectorAll('[data-compare]').forEach(b=>{b.classList.remove('on');b.textContent='＋ Compare';});refreshStoneTools();});
   // Inventory is populated only from the stock feed, never inferred from sample renders.
