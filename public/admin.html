@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#050506"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>Admin · Universal Marble &amp; Granite</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050506;--ink:#f4f0e9;--mute:#8f8b84;--line:rgba(255,255,255,.09);--acc:#ff9a4d;--acc2:#ffd08a;--serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,sans-serif;--new:#ff9a4d;--contacted:#6cb6ff;--won:#3ddc84;--archived:#77736c}
+*{box-sizing:border-box;margin:0}html{background:var(--bg)}body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(900px 500px at 85% -10%,rgba(255,122,42,.14),transparent 60%),radial-gradient(700px 500px at -10% 110%,rgba(255,154,77,.08),transparent 60%);pointer-events:none}
+body:after{content:"";position:fixed;inset:-50%;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+em{font-style:italic;color:var(--acc);font-weight:300}button{font:inherit;color:inherit;cursor:pointer}
+.glass{position:relative;background:linear-gradient(160deg,rgba(22,20,24,.86),rgba(10,10,12,.82));border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(14px)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(255,154,77,.14),transparent 60%)}.glass:hover::before{opacity:1}
+.btn{color:var(--ink);border:1px solid var(--line);background:rgba(255,255,255,.04);padding:9px 16px;border-radius:999px;font-weight:600;font-size:13px;transition:.25s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}.btn:hover{border-color:var(--acc);box-shadow:0 0 24px #ff9a4d33}
+.btn.solid{background:linear-gradient(135deg,var(--acc2),var(--acc) 55%,#ff7a2a);color:#1a0d02;border-color:transparent}.btn.solid:hover{box-shadow:0 0 36px #ff9a4d66}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:600}.eyebrow i{width:22px;height:1px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+/* login */
+#login{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:5}
+.lbox{width:min(420px,100%);padding:38px 34px;text-align:center;box-shadow:0 0 120px #ff7a2a1c}.lbox.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.logo{width:64px;height:64px;margin:0 auto 18px;display:grid;place-items:center;border:1px solid var(--acc);border-radius:18px;font:300 36px var(--serif);color:var(--acc);box-shadow:0 0 30px #ff9a4d44 inset,0 0 40px #ff9a4d33}
+.lbox h1{font:300 34px/1.1 var(--serif);margin:8px 0 6px}.lbox p{color:var(--mute);font-size:14px;margin-bottom:22px}
+.tok{position:relative;margin-bottom:14px}.tok input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:15px 16px;font:500 15px var(--sans);outline:none;letter-spacing:.08em;text-align:center;transition:.25s}.tok input:focus{border-color:var(--acc);box-shadow:0 0 0 4px #ff9a4d1c,0 0 30px #ff9a4d22}
+.lerr{min-height:20px;color:#ff8f7a;font-size:13px;margin-bottom:10px}.lbox .btn{width:100%;justify-content:center;padding:14px}
+/* app */
+#app{display:none;position:relative;z-index:2;max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font:500 18px var(--serif)}.brand b{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--acc);border-radius:11px;color:var(--acc);font:500 21px var(--serif);box-shadow:0 0 18px #ff9a4d44 inset,0 0 18px #ff9a4d33}.brand small{display:block;font:500 10px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.live i{width:8px;height:8px;border-radius:50%;background:var(--won);box-shadow:0 0 0 4px #3ddc8426,0 0 12px var(--won);animation:pl 2s infinite}@keyframes pl{50%{opacity:.5}}
+.hello{margin:10px 0 26px}.hello h1{font:300 clamp(34px,5vw,56px)/1.05 var(--serif);letter-spacing:-.03em;margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:16px}
+.kpi{padding:22px 24px}.kpi small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}.kpi b{display:block;font:300 48px/1.1 var(--serif);margin:8px 0 2px;color:var(--ink);text-shadow:0 0 40px #ff9a4d33}.kpi span{font-size:13px;color:var(--mute)}.kpi .up{color:var(--won)}
+.kpi.hot b{background:linear-gradient(135deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-bottom:16px}.panel{padding:24px}.panel h3{font:400 22px var(--serif);margin:6px 0 18px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:8px;position:relative}.bar i{width:100%;max-width:34px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--acc2),var(--acc) 40%,#ff7a2a55);box-shadow:0 0 24px #ff7a2a44;min-height:3px;transform-origin:bottom;animation:grow .9s cubic-bezier(.2,.8,.2,1) backwards}.bar.z i{background:#ffffff14;box-shadow:none}.bar em{font:500 10px var(--sans);color:var(--mute);font-style:normal}.bar:hover i{filter:brightness(1.25)}
+.bar .tip{position:absolute;top:-4px;font:600 11px var(--sans);color:var(--acc2);opacity:0;transition:.2s}.bar:hover .tip{opacity:1}
+@keyframes grow{from{transform:scaleY(0)}}
+.hb{display:grid;gap:12px}.hrow .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:#d7d2c9}.hrow .l b{font-weight:600;color:var(--ink)}.track{height:8px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden}.track i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff7a2a,var(--acc2));box-shadow:0 0 14px #ff9a4d66;animation:fill 1s cubic-bezier(.2,.8,.2,1) backwards}@keyframes fill{from{width:0!important}}
+.empty-s{color:var(--mute);font-size:14px;padding:6px 0}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+/* inbox */
+.inbox{padding:24px}.ihead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}.ihead h3{font:400 24px var(--serif);margin-top:6px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.search{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;color:var(--ink);padding:9px 16px;font:400 14px var(--sans);outline:none;min-width:200px;transition:.25s}.search:focus{border-color:var(--acc);box-shadow:0 0 0 4px #ff9a4d1c}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:500;color:var(--mute);transition:.25s}.chip:hover{color:var(--ink)}.chip.on{color:var(--acc2);border-color:var(--acc);background:#ff9a4d14;box-shadow:0 0 20px #ff9a4d26}.chip sup{font-size:10px;margin-left:4px;opacity:.8}
+.rows{display:grid;gap:10px}.row{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025);overflow:hidden;transition:border-color .3s,background .3s}.row:hover{border-color:#ff9a4d55}.row.open{border-color:#ff9a4d77;background:rgba(255,154,77,.04)}
+.rmain{display:grid;grid-template-columns:44px 1.4fr 1fr .9fr .9fr 36px;gap:14px;align-items:center;padding:14px 16px;cursor:pointer}
+.av{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:500 16px var(--serif);color:#1a0d02;background:linear-gradient(135deg,var(--acc2),var(--acc))}
+.who b{display:block;font-weight:600}.who span{font-size:13px;color:var(--mute)}.tag{display:inline-block;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.when{font-size:13px;color:var(--mute)}.when b{display:block;color:var(--ink);font-weight:500}
+.st{appearance:none;-webkit-appearance:none;border:1px solid currentColor;background:transparent;border-radius:999px;padding:6px 26px 6px 14px;font:600 12px var(--sans);letter-spacing:.04em;text-transform:capitalize;cursor:pointer;outline:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}.st option{background:#111;color:#eee}
+.st.new{color:var(--new);box-shadow:0 0 18px #ff9a4d22}.st.contacted{color:var(--contacted)}.st.won{color:var(--won);box-shadow:0 0 18px #3ddc8422}.st.archived{color:var(--archived)}
+.chev{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;transition:.3s}.chev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:transform .3s}.row.open .chev svg{transform:rotate(180deg)}
+.rbody{display:none;padding:0 16px 18px 74px;gap:16px}.row.open .rbody{display:grid;grid-template-columns:1.5fr 1fr}.msg{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:#d7d2c9;white-space:pre-wrap;word-break:break-word;font-size:14px}.msg.none{color:var(--mute);font-style:italic}
+.acts{display:flex;flex-direction:column;gap:8px}.meta{font-size:12px;color:var(--mute);margin-top:4px}
+.empty{text-align:center;padding:60px 20px}.cube{width:70px;height:70px;margin:0 auto 20px;border-radius:16px;background:linear-gradient(135deg,var(--acc2),#ff7a2a);box-shadow:0 0 60px #ff7a2a88,0 0 120px #ff7a2a33;animation:fl 3s ease-in-out infinite;transform:rotate(12deg)}@keyframes fl{50%{transform:rotate(-6deg) translateY(-10px)}}.empty h4{font:400 26px var(--serif);margin-bottom:6px}.empty p{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#14110e;border:1px solid var(--acc);color:var(--acc2);padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.35s;z-index:20;box-shadow:0 0 40px #ff9a4d33}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.grid,.three{grid-template-columns:1fr}.rmain{grid-template-columns:44px 1fr 36px;grid-template-areas:"a b e" "a c e" "a d e"}.rmain .av{grid-area:a}.rmain .who{grid-area:b}.rmain .pj{grid-area:c}.rmain .when{display:none}.rmain .stw{grid-area:d}.rmain .chev{grid-area:e}.rbody{padding-left:16px}.row.open .rbody{grid-template-columns:1fr}}
+</style></head><body>
+<div id="login"><form class="glass lbox" id="lf"><div class="logo">U</div><p class="eyebrow" style="justify-content:center"><i></i>Admin<i></i></p><h1>Welcome <em>back</em></h1><p>Enter your admin token to open the dashboard.</p>
+<div class="tok"><input id="token" type="password" placeholder="••••••••••••" autocomplete="current-password" required autofocus></div><div class="lerr" id="lerr"></div><button class="btn solid" type="submit">Unlock dashboard</button></form></div>
+
+<div id="app">
+ <div class="top"><div class="brand"><b>U</b><div>Universal Marble &amp; Granite<small>Admin dashboard</small></div></div>
+  <div class="tools"><span class="live"><i></i><span id="upd">Live</span></span><button class="btn" id="refresh">↻ Refresh</button><a class="btn" href="/operations">Appointments &amp; inventory ↗</a><a class="btn" href="/" target="_blank">View site ↗</a><button class="btn" id="out">Sign out</button></div></div>
+ <div class="hello"><p class="eyebrow"><i></i><span id="today"></span></p><h1 id="hi">Good day, <em>team</em>.</h1></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid"><section class="glass panel"><p class="eyebrow"><i></i>Last 14 days</p><h3>Estimate requests</h3><div class="bars" id="bars"></div></section>
+  <section class="glass panel"><p class="eyebrow"><i></i>Breakdown</p><h3>What people want</h3><div class="hb" id="proj"></div></section></div>
+ <div class="three"><section class="glass panel"><p class="eyebrow"><i></i>3D showroom</p><h3>Rooms visited</h3><div class="hb" id="rooms"></div></section>
+  <section class="glass panel"><p class="eyebrow"><i></i>3D showroom</p><h3>Stones opened</h3><div class="hb" id="stones"></div></section>
+  <section class="glass panel"><p class="eyebrow"><i></i>Site</p><h3>Button clicks</h3><div class="hb" id="ctas"></div></section></div>
+ <section class="glass inbox"><div class="ihead"><div><p class="eyebrow"><i></i>Inbox</p><h3>Estimate requests</h3></div>
+  <div class="filters"><input class="search" id="q" placeholder="Search name, email, details…"><span id="chips" style="display:contents"></span><button class="btn" id="csv">⬇ Export CSV</button></div></div>
+  <div class="rows" id="rows"></div></section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=''; try{token=sessionStorage.getItem('owner-token')||''}catch{}
+let Q=[],S={room:{},stone:{},cta:{}},NAMES={stone:{},project:{}},filter='all',term='',timer;
+const STAT=['new','contacted','won','archived'];
+const ROOM={gallery:'Slab Gallery',kitchen:'Kitchen Countertops',spa:'Vanities & Baths'};
+const CTA={hero:'Hero: 3D showroom',section:'Showroom section',preview:'Showroom preview',swatch:'Stone library','card-countertops':'Countertops card','card-vanities':'Vanities card','card-fireplaces':'Fireplaces card'};
+const H=()=>({'x-admin-token':token,'Content-Type':'application/json'});
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._);t._=setTimeout(()=>t.classList.remove('show'),1800)};
+const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';if(s<604800)return Math.floor(s/86400)+' d ago';return new Date(d).toLocaleDateString()};
+const pname=id=>NAMES.project[id]||(id?id[0].toUpperCase()+id.slice(1):'Not specified');
+const ini=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+
+async function unlock(t){token=t;try{await load();try{sessionStorage.setItem('owner-token',t)}catch{}$('login').style.display='none';$('app').style.display='block';clearInterval(timer);timer=setInterval(()=>load().catch(()=>{}),30000);return true}catch(e){token='';try{sessionStorage.removeItem('owner-token')}catch{};return e}}
+async function load(){
+  const [a,b,c]=await Promise.all([fetch('/api/admin/quotes',{headers:H()}),fetch('/api/admin/stats',{headers:H()}),fetch('/api/catalog')]);
+  if(a.status===401)throw new Error('That token isn\u2019t right.');if(!a.ok||!b.ok)throw new Error('Could not load data.');
+  Q=await a.json();S=Object.assign({room:{},stone:{},cta:{}},await b.json());
+  try{const cat=await c.json();cat.stones.forEach(s=>NAMES.stone[s.id]=s.name);cat.projects.forEach(p=>NAMES.project[p.id]=p.name)}catch{}
+  render();$('upd').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function render(){
+  const now=new Date(),h=now.getHours();$('today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+  $('hi').innerHTML=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', <em>team</em>.';
+  const wk=Q.filter(q=>Date.now()-new Date(q.createdAt)<6048e5).length,nw=Q.filter(q=>q.status==='new').length,won=Q.filter(q=>q.status==='won').length;
+  const cnt={};Q.forEach(q=>cnt[q.project||'']=(cnt[q.project||'']||0)+1);const top=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0];
+  const views=Object.values(S.room).reduce((x,y)=>x+y,0);
+  $('kpis').innerHTML=[['Total requests',Q.length,'all time',''],['New &amp; waiting',nw,nw?'need a reply':'all caught up',nw?'hot':''],['Last 7 days',wk,'requests',''],['Showroom visits',views,top?'Top ask: '+esc(pname(top[0])):'room views','']].map(k=>`<div class="glass kpi ${k[3]}"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+  // 14-day bars
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push({d,n:0})}
+  Q.forEach(q=>{const t=new Date(q.createdAt);t.setHours(0,0,0,0);const x=days.find(y=>+y.d===+t);if(x)x.n++});const mx=Math.max(1,...days.map(d=>d.n));
+  $('bars').innerHTML=days.map((d,i)=>`<div class="bar ${d.n?'':'z'}"><span class="tip">${d.n}</span><i style="height:${d.n?Math.max(8,d.n/mx*100):3}%;animation-delay:${i*40}ms"></i><em>${d.d.getDate()}</em></div>`).join('');
+  hb('proj',cnt,k=>pname(k));hb('rooms',S.room,k=>ROOM[k]||k);hb('stones',S.stone,k=>NAMES.stone[k]||k);hb('ctas',S.cta,k=>CTA[k]||(k.startsWith('ask-')?'Ask: '+(NAMES.stone[k.slice(4)]||k.slice(4)):k));
+  // chips
+  const c={all:Q.length};STAT.forEach(s=>c[s]=Q.filter(q=>q.status===s).length);
+  $('chips').innerHTML=['all',...STAT].map(s=>`<button class="chip ${filter===s?'on':''}" data-f="${s}">${s[0].toUpperCase()+s.slice(1)}<sup>${c[s]}</sup></button>`).join('');
+  list();
+}
+function hb(id,obj,label){const e=Object.entries(obj).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,6),m=Math.max(1,...e.map(x=>x[1]));
+  $(id).innerHTML=e.length?e.map(([k,v],i)=>`<div class="hrow"><div class="l"><span>${esc(label(k))}</span><b>${v}</b></div><div class="track"><i style="width:${v/m*100}%;animation-delay:${i*80}ms"></i></div></div>`).join(''):'<div class="empty-s">No data yet</div>'}
+function list(){
+  const t=term.toLowerCase(),L=Q.filter(q=>(filter==='all'||q.status===filter)&&(!t||[q.name,q.email,q.phone,q.message,pname(q.project)].join(' ').toLowerCase().includes(t)));
+  if(!L.length){$('rows').innerHTML=`<div class="empty"><div class="cube"></div><h4>${Q.length?'No matches':'No requests yet'}</h4><p>${Q.length?'Try a different search or filter.':'When someone submits the estimate form, it lands here.'}</p></div>`;return}
+  const open=new Set([...document.querySelectorAll('.row.open')].map(r=>r.dataset.id));
+  $('rows').innerHTML=L.map(q=>`<div class="row ${open.has(q.id)?'open':''}" data-id="${esc(q.id)}"><div class="rmain"><div class="av">${esc(ini(q.name))}</div><div class="who"><b>${esc(q.name)}</b><span>${esc(q.email)}</span></div><div class="pj"><span class="tag">${esc(pname(q.project))}</span></div><div class="when"><b>${esc(ago(q.createdAt))}</b>${q.visit?'Wants '+esc(q.visit):'No date set'}</div><div class="stw"><select class="st ${q.status}" data-id="${esc(q.id)}">${STAT.map(s=>`<option value="${s}" ${s===q.status?'selected':''}>${s}</option>`).join('')}</select></div><button class="chev" aria-label="Details"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <div class="rbody"><div><div class="msg ${q.message?'':'none'}">${q.message?esc(q.message):'No details provided.'}</div><div class="meta">Received ${esc(new Date(q.createdAt).toLocaleString())}${q.phone?' · '+esc(q.phone):''}</div></div>
+  <div class="acts"><a class="btn solid" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Your estimate request \u2013 Universal Marble & Granite')}">✉ Email ${esc(q.name.split(' ')[0])}</a>${q.phone?`<a class="btn" href="tel:${esc(q.phone)}">☎ Call</a>`:''}<button class="btn" data-copy="${esc(q.email)}">⧉ Copy email</button></div></div></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;render();return}
+  const cp=e.target.closest('[data-copy]');if(cp){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cp.dataset.copy).then(()=>toast('Email copied')).catch(()=>toast('Copy unavailable in this browser'))}else toast('Copy unavailable in this browser');return}
+  const m=e.target.closest('.rmain');if(m&&!e.target.closest('select'))m.parentElement.classList.toggle('open');
+});
+document.addEventListener('change',async e=>{const s=e.target.closest('.st');if(!s)return;const id=s.dataset.id,st=s.value,q=Q.find(x=>x.id===id),old=q.status;q.status=st;s.className='st '+st;
+  try{const r=await fetch('/api/admin/quotes/'+encodeURIComponent(id),{method:'PATCH',headers:H(),body:JSON.stringify({status:st})});if(!r.ok)throw 0;toast('Marked as '+st);render()}catch{q.status=old;s.value=old;s.className='st '+old;toast('Could not save')}});
+$('q').addEventListener('input',e=>{term=e.target.value;list()});
+document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.glass');if(g){const r=g.getBoundingClientRect();g.style.setProperty('--mx',(e.clientX-r.left)+'px');g.style.setProperty('--my',(e.clientY-r.top)+'px')}});
+$('refresh').onclick=()=>load().then(()=>toast('Refreshed')).catch(x=>toast(x.message));
+$('out').onclick=()=>{try{sessionStorage.removeItem('owner-token')}catch{}location.reload()};
+$('csv').onclick=()=>{const rows=[['Received','Name','Email','Phone','Project','Preferred date','Status','Details'],...Q.map(q=>[q.createdAt,q.name,q.email,q.phone,pname(q.project),q.visit,q.status,q.message])];
+  const csv=rows.map(r=>r.map(v=>{let s=String(v==null?'':v);if(/^\s*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='estimate-requests.csv';a.click();toast('CSV downloaded')};
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='';const r=await unlock($('token').value.trim());if(r!==true){$('lerr').textContent=r.message||'Could not sign in.';const b=document.querySelector('.lbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}});
+if(token)unlock(token);
+</script></body></html>
