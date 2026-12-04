@@ -146,3 +146,35 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
   .stone-tools .btn{width:100%}
   .project-tile>div:last-child{padding:17px}
 }
+
+/* Surface studio: quiet architectural preview, tuned to the existing charcoal and warm-stone palette. */
+.studio-shell{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,.8fr);gap:0;overflow:hidden;border-radius:24px;margin-top:34px}
+.studio-stage{min-height:510px;padding:22px;position:relative;overflow:hidden;background:linear-gradient(180deg,#d8d0c3 0%,#a99d8c 52%,#63584d 100%);isolation:isolate}
+.studio-room{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#d8d0c3 0 61%,#b3a796 61% 100%)}
+.studio-room:before{content:"";position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(90deg,transparent 0 7%,rgba(80,68,55,.12) 7.2% 7.5%,transparent 7.7% 100%),linear-gradient(180deg,#e4ded3,#c9c0b3)}
+.studio-window{position:absolute;left:8%;top:9%;width:24%;height:37%;border:9px solid #6e6255;background:linear-gradient(135deg,#d6e0dd,#f4eee2 58%,#b9c8c4);box-shadow:0 12px 28px #40372b22}
+.studio-cabinet.upper{position:absolute;right:8%;top:12%;width:48%;height:24%;background:linear-gradient(135deg,#a99c88,#756b5d);box-shadow:0 8px 20px #42372c33;border:1px solid #6d6255}
+.studio-cabinet.upper:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 32%,#574e43 32.3% 32.7%,transparent 33%)}
+.studio-backsplash{position:absolute;left:0;right:0;top:48%;height:13%;background:var(--surface-pattern,linear-gradient(135deg,#e6dfd4,#b6a994));filter:saturate(.72);opacity:.82}
+.studio-counter{position:absolute;left:0;right:0;top:59%;height:14px;background:var(--surface-pattern,linear-gradient(135deg,#e6dfd4,#b6a994));box-shadow:0 4px 8px #201a1533}
+.studio-island{position:absolute;left:19%;right:14%;top:67%;height:24%;filter:drop-shadow(0 18px 14px #28201844)}
+.island-top{position:absolute;left:-4%;right:-3%;top:-15px;height:22px;background:var(--surface-pattern,linear-gradient(135deg,#e6dfd4,#b6a994));transform:skewX(-18deg);border:1px solid #ffffff66}
+.island-front{position:absolute;inset:0 0 0 0;background:linear-gradient(110deg,#9a8d7a,#c4b8a5 42%,#847765);border:1px solid #786d5e}
+.island-front:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 24%,#665b4d22 24.2% 24.5%,transparent 24.8%)}
+.island-side{position:absolute;right:-7%;top:0;width:8%;height:100%;background:#756958;transform:skewY(-28deg);transform-origin:left top}
+.studio-floor{position:absolute;bottom:0;left:0;right:0;height:11%;background:repeating-linear-gradient(90deg,#8b7d6a 0 1px,transparent 1px 22%),linear-gradient(#b4a793,#8e806d);opacity:.6}
+.studio-caption{position:absolute;left:24px;bottom:22px;display:grid;gap:3px;color:#28231e;text-shadow:0 1px #fff8}.studio-caption span,.studio-note{font:600 9px var(--sans);letter-spacing:.18em}.studio-caption b{font:300 25px var(--serif)}.studio-note{position:absolute;right:18px;top:18px;color:#29231d;background:#f5f0e8b8;padding:8px 10px;border-radius:30px;letter-spacing:.08em}
+.studio-stage[data-room="bath"] .studio-window{left:13%;width:32%;height:43%;top:8%}.studio-stage[data-room="bath"] .studio-cabinet.upper{right:8%;width:33%;height:31%;top:17%}.studio-stage[data-room="bath"] .studio-island{left:24%;right:22%;top:70%;height:18%}.studio-stage[data-room="bath"] .island-front{background:linear-gradient(110deg,#c3b8a7,#928675)}
+.studio-stage[data-room="fireplace"] .studio-window{display:none}.studio-stage[data-room="fireplace"] .studio-cabinet.upper{left:14%;right:14%;width:auto;height:58%;top:10%;background:linear-gradient(90deg,#b4a895,#d2c8b8 48%,#9c8f7d)}.studio-stage[data-room="fireplace"] .studio-backsplash{left:34%;right:34%;top:20%;height:46%;background:var(--surface-pattern);border:12px solid #8c7f6c}.studio-stage[data-room="fireplace"] .studio-island{left:20%;right:20%;top:76%;height:10%}.studio-stage[data-room="fireplace"] .island-front{background:#4c443b}
+.studio-stage[data-finish="honed"] .studio-backsplash,.studio-stage[data-finish="honed"] .island-top{filter:saturate(.55) brightness(.94);opacity:.9}
+.studio-controls{padding:28px;display:flex;flex-direction:column;gap:24px;background:rgba(10,10,11,.88)}.studio-step small,.studio-selected>span{font-size:9px;letter-spacing:.18em;color:var(--acc);font-weight:600}.studio-step h3{font:300 23px var(--serif);margin:4px 0 12px}.studio-options{display:flex;flex-wrap:wrap;gap:7px}.studio-options button,.studio-stones button{border:1px solid var(--line);border-radius:999px;background:#171615;color:var(--ink);padding:9px 13px;font:12px var(--sans);cursor:pointer}.studio-options button.active,.studio-stones button.active{border-color:var(--acc);color:var(--acc);background:#ff9a4d12}
+.studio-stones{display:grid;grid-template-columns:1fr 1fr;gap:8px}.studio-stones button{text-align:left;border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px}.studio-stones i{width:25px;height:25px;border-radius:50%;flex:0 0 25px;border:1px solid #ffffff33;background:var(--swatch)}.studio-stones span{font-size:11px;line-height:1.25}
+.studio-selected{border-top:1px solid var(--line);padding-top:18px;margin-top:auto}.studio-selected b{display:block;font:300 22px var(--serif);margin:5px 0}.studio-selected p{font-size:12px;color:var(--mute);margin-bottom:14px}.studio-selected .btn{font-size:12px;padding:12px}
+.studio-stage[data-stone="calacatta-oro"]{--surface-pattern:repeating-linear-gradient(128deg,transparent 0 36px,#b69c7b66 37px 39px,transparent 42px 90px),linear-gradient(115deg,#f1eee7,#cfc8bd 48%,#e8e2d8)}
+.studio-stage[data-stone="nero-marquina"]{--surface-pattern:repeating-linear-gradient(145deg,transparent 0 44px,#d8d1c7aa 45px 47px,transparent 49px 100px),linear-gradient(115deg,#282725,#111111 55%,#45413c)}
+.studio-stage[data-stone="travertino-navona"]{--surface-pattern:repeating-linear-gradient(0deg,transparent 0 12px,#a28c6e55 13px 14px,transparent 15px 25px),linear-gradient(110deg,#e0d2bc,#bda98d)}
+.studio-stage[data-stone="verde-alpi"]{--surface-pattern:repeating-linear-gradient(135deg,transparent 0 48px,#b5c1a077 49px 51px,transparent 53px 100px),linear-gradient(110deg,#35443c,#15251e 55%,#4c5c4d)}
+.studio-stage[data-stone="arabescato-corchia"]{--surface-pattern:repeating-linear-gradient(145deg,transparent 0 30px,#8b8c8b66 31px 34px,transparent 36px 75px),linear-gradient(110deg,#eeeae2,#c9c9c5 55%,#e2ddd4)}
+.studio-stage[data-stone="onice-miele"]{--surface-pattern:repeating-linear-gradient(120deg,transparent 0 50px,#a77d4b55 51px 53px,transparent 55px 100px),linear-gradient(110deg,#e5d0ae,#b99a70 55%,#efe0c6)}
+@media(max-width:900px){.studio-shell{grid-template-columns:1fr}.studio-stage{min-height:420px}.studio-controls{padding:22px}}
+@media(max-width:600px){.studio-stage{min-height:330px;padding:14px}.studio-caption{left:15px;bottom:14px}.studio-caption b{font-size:20px}.studio-controls{padding:18px}.studio-stones{grid-template-columns:1fr 1fr}}
