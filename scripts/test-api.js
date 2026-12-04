@@ -1,0 +1,142 @@
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const root = path.resolve(__dirname, '..');
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umg-api-test-'));
+const adminToken = 'test-admin-token-that-is-long-enough';
+const inventoryToken = 'test-inventory-token-that-is-long-enough';
+let server, base;
+
+async function freePort() {
+  return await new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const port = s.address().port;
+      s.close(err => err ? reject(err) : resolve(port));
+    });
+  });
+}
+async function waitReady(url, child) {
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null) throw new Error('Test server exited before ready');
+    try {
+      const r = await fetch(url + '/api/healthz');
+      if (r.ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('Test server did not become ready');
+}
+const adminHeaders = { 'x-admin-token': adminToken, 'content-type': 'application/json' };
+
+before(async () => {
+  const port = await freePort();
+  base = 'http://127.0.0.1:' + port;
+  server = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), DATA_DIR: dataDir,
+      ADMIN_TOKEN: adminToken, INVENTORY_SYNC_TOKEN: inventoryToken,
+      BOOKING_NOTIFY_EMAIL: '', BOOKING_NOTIFY_PHONE: '' },
+    stdio: 'ignore'
+  });
+  await waitReady(base, server);
+});
+
+after(() => {
+  if (server && server.exitCode === null) server.kill('SIGTERM');
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+test('health and public catalog are available', async () => {
+  const health = await fetch(base + '/api/healthz');
+  assert.equal(health.status, 200);
+  assert.equal((await health.json()).ok, true);
+  const catalog = await fetch(base + '/api/catalog');
+  assert.equal(catalog.status, 200);
+  assert.ok((await catalog.json()).projects.length > 0);
+});
+
+test('admin endpoints reject missing token and accept valid token', async () => {
+  assert.equal((await fetch(base + '/api/admin/appointments')).status, 401);
+  const r = await fetch(base + '/api/admin/appointments', { headers: adminHeaders });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), []);
+});
+
+test('appointment validation, slot holds, status updates and release work', async () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 2);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  const date = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  const slots = await (await fetch(base + '/api/availability?date=' + date)).json();
+  assert.ok(slots.slots.some(x => x.available), 'weekday should have an available appointment slot');
+  const time = slots.slots.find(x => x.available).time;
+  const body = { name: 'API Test Customer', email: 'test@example.com', phone: '+12125550123',
+    project: 'countertops', date, time, message: 'Automated test only' };
+  assert.equal((await fetch(base + '/api/appointments', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({...body,email:'bad'}) })).status, 400);
+  const created = await fetch(base + '/api/appointments', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body) });
+  assert.equal(created.status, 201);
+  const booking = await created.json();
+  assert.equal(booking.status, 'pending');
+  const duplicate = await fetch(base + '/api/appointments', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body) });
+  assert.equal(duplicate.status, 409);
+  const adminList = await fetch(base + '/api/admin/appointments', { headers:adminHeaders });
+  assert.equal((await adminList.json()).length, 1);
+  const confirmed = await fetch(base + '/api/admin/appointments/' + booking.id, { method:'PATCH', headers:adminHeaders, body:JSON.stringify({status:'confirmed'}) });
+  assert.equal(confirmed.status, 200);
+  const declined = await fetch(base + '/api/admin/appointments/' + booking.id, { method:'PATCH', headers:adminHeaders, body:JSON.stringify({status:'declined'}) });
+  assert.equal(declined.status, 200);
+  const afterDecline = await fetch(base + '/api/availability?date=' + date);
+  assert.equal((await afterDecline.json()).slots.find(x => x.time === time).available, true);
+});
+
+test('inventory sync requires token and updates public stock', async () => {
+  const payload = { items: [{ id:'test-slab-1', name:'Test marble slab', quantity:2, unit:'slab', imageUrl:'' }] };
+  const denied = await fetch(base + '/api/inventory/sync', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(payload) });
+  assert.equal(denied.status, 401);
+  const synced = await fetch(base + '/api/inventory/sync', { method:'POST', headers:{'content-type':'application/json','x-inventory-token':inventoryToken}, body:JSON.stringify(payload) });
+  assert.equal(synced.status, 200);
+  assert.equal((await synced.json()).count, 1);
+  const stock = await (await fetch(base + '/api/inventory')).json();
+  assert.equal(stock.items[0].name, 'Test marble slab');
+  assert.equal(stock.items[0].quantity, 2);
+});
+
+test('analytics tracking writes valid stats for the admin dashboard', async () => {
+  const tracked = await fetch(base + '/api/track', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({type:'room',id:'kitchen'}) });
+  assert.equal(tracked.status, 204);
+  const stats = await fetch(base + '/api/admin/stats', { headers:adminHeaders });
+  assert.equal((await stats.json()).room.kitchen, 1);
+});
+
+test('notification recipient settings are admin-protected and require real provider verification', async () => {
+  assert.equal((await fetch(base + '/api/admin/notification-status')).status, 401);
+  const status = await fetch(base + '/api/admin/notification-status', { headers: adminHeaders });
+  assert.equal(status.status, 200);
+  const settings = await status.json();
+  assert.equal(settings.staffEmail, false);
+  assert.equal(settings.staffPhone, false);
+  const badEmail = await fetch(base + '/api/admin/notification-recipient/email/request', { method:'POST', headers:adminHeaders, body:JSON.stringify({email:'not-an-email'}) });
+  assert.equal(badEmail.status, 400);
+  const emailNoSender = await fetch(base + '/api/admin/notification-recipient/email/request', { method:'POST', headers:adminHeaders, body:JSON.stringify({email:'staff@example.com'}) });
+  assert.equal(emailNoSender.status, 503);
+  const phoneNoSender = await fetch(base + '/api/admin/notification-recipient/phone/request', { method:'POST', headers:adminHeaders, body:JSON.stringify({phone:'+12125550123'}) });
+  assert.equal(phoneNoSender.status, 503);
+  const invalidVerify = await fetch(base + '/api/admin/notification-recipient/email/verify', { method:'POST', headers:adminHeaders, body:JSON.stringify({code:'123456'}) });
+  assert.equal(invalidVerify.status, 400);
+});
+
+test('quote endpoint validates input and stores a valid request', async () => {
+  const bad = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'Test',email:'bad'}) });
+  assert.equal(bad.status, 400);
+  const good = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',project:'countertops',message:'Automated test only'}) });
+  assert.equal(good.status, 201);
+  const list = await fetch(base + '/api/admin/quotes', { headers:adminHeaders });
+  assert.equal((await list.json()).length, 1);
+});
