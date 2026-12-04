@@ -25,7 +25,7 @@ function stoneCanvas(spec, size = 768, seed = 7){
   const g = c.getContext('2d', { alpha:false }); const r = rng(seed);
   g.fillStyle = spec.base; g.fillRect(0,0,size,size);
   // Large, soft mineral clouds give each slab depth before the veins are drawn.
-  for(let i=0;i<150;i++){
+  for(let i=0;i<90;i++){
     const x=r()*size,y=r()*size,rx=28+r()*260,ry=18+r()*190;
     g.save();g.translate(x,y);g.rotate((r()-.5)*1.7);g.scale(1,ry/rx);
     const gr=g.createRadialGradient(0,0,0,0,0,rx);
@@ -101,11 +101,11 @@ function floorShadow(group,x,z,w,d,opacity=.4){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat);
   mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.026,z);mesh.renderOrder=1;group.add(mesh);return mesh;
 }
-function floorCanvas(size=512){
+function floorCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
   g.fillStyle='#c9b99e';g.fillRect(0,0,size,size);
   const r=rng(4817);
-  for(let i=0;i<18000;i++){const v=145+Math.floor(r()*65);g.fillStyle='rgba('+v+','+(v-7)+','+(v-18)+','+(.012+r()*.025)+')';g.fillRect(r()*size,r()*size,1+r()*2,1+r()*2);}
+  for(let i=0;i<7000;i++){const v=145+Math.floor(r()*65);g.fillStyle='rgba('+v+','+(v-7)+','+(v-18)+','+(.012+r()*.025)+')';g.fillRect(r()*size,r()*size,1+r()*2,1+r()*2);}
   g.strokeStyle='rgba(72,59,43,.16)';g.lineWidth=2;
   for(let i=1;i<3;i++){const q=size*i/3;g.beginPath();g.moveTo(q,0);g.lineTo(q,size);g.moveTo(0,q);g.lineTo(size,q);g.stroke();}
   g.strokeStyle='rgba(255,248,232,.18)';g.lineWidth=1;
@@ -114,9 +114,9 @@ function floorCanvas(size=512){
 }
 
 /* ---------- state ---------- */
-let catalog = null, renderer, scene, camera, started = false, running = false;
+let catalog = null, renderer, scene, camera, started = false, running = false, firstFrameLogged = false;
 const rooms = {};           // id -> { group, stands, doors, products, lights, hotspots[] }
-let current = null, standIdx = 0, moving = false;
+let current = null, standIdx = 0, moving = false, releaseFadeAfterRender = false;
 let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, fov = 68;
 let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
 let stoneFinish='polished';
@@ -166,8 +166,8 @@ function makeMaterials(){
   mats.upholstery = new THREE.MeshStandardMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
   mats.rug = new THREE.MeshStandardMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
   mats.leather = new THREE.MeshPhysicalMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
-  const sofaMap=tex(textileCanvas('#8c7865'),3.1,2.1);
-  mats.sofa = new THREE.MeshPhysicalMaterial({color:0x927d69,map:sofaMap,roughness:.88,clearcoat:.055,clearcoatRoughness:.82,bumpMap:sofaMap,bumpScale:.018});
+  const sofaMap=tex(textileCanvas('#b5a38e'),3.1,2.1);
+  mats.sofa = new THREE.MeshStandardMaterial({color:0xb5a38e,map:sofaMap,roughness:.96,bumpMap:sofaMap,bumpScale:.01});
   mats.ceramic = new THREE.MeshPhysicalMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
   mats.blackGlass = new THREE.MeshPhysicalMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
@@ -181,30 +181,15 @@ function makeMaterials(){
   const contactTexture=new THREE.CanvasTexture(contactShadowCanvas());contactTexture.colorSpace=THREE.SRGBColorSpace;
   mats.contactShadow=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
   for (const [id, spec] of Object.entries(STONES)){
-    const cv = stoneCanvas(spec, 512, id.length * 97 + id.charCodeAt(0));
+    const cv = stoneCanvas(spec, 256, id.length * 97 + id.charCodeAt(0));
     stoneCanvases[id] = cv;
-    const isOnyx = false;
     const colorMap = tex(cv);
-    // A restrained, non-colour-space height map keeps the polished slab from looking embossed.
-    const reliefCanvas = document.createElement('canvas'); reliefCanvas.width = reliefCanvas.height = cv.width;
-    const rg = reliefCanvas.getContext('2d'); rg.drawImage(cv,0,0);
-    const relief = rg.getImageData(0,0,cv.width,cv.height);
-    for(let i=0;i<relief.data.length;i+=4){
-      const l=relief.data[i]*.30+relief.data[i+1]*.59+relief.data[i+2]*.11;
-      const grain=(Math.sin(i*.00071)+Math.sin(i*.000113))*.8;
-      const h=Math.max(0,Math.min(255,128+(l-128)*.24+grain));
-      relief.data[i]=relief.data[i+1]=relief.data[i+2]=h;relief.data[i+3]=255;
-    }
-    rg.putImageData(relief,0,0);
-    const bump = new THREE.CanvasTexture(reliefCanvas); bump.wrapS=bump.wrapT=THREE.RepeatWrapping; bump.anisotropy=8;
-    const roughMap=new THREE.CanvasTexture(roughnessCanvas(spec.rough,cv.width));roughMap.wrapS=roughMap.wrapT=THREE.RepeatWrapping;roughMap.anisotropy=8;
+    // One shared slab texture keeps the stone detailed without expensive layered
+    // clearcoat/roughness shaders that stall slower browsers on first render.
     const polished=spec.rough<.3;
-    mats[id] = new THREE.MeshPhysicalMaterial({
-      map:colorMap,bumpMap:bump,bumpScale:spec.rough>.4?.012:.006,roughnessMap:roughMap,
-      roughness:spec.rough,metalness:0,
-      clearcoat:polished?.34:.08,clearcoatRoughness:polished?.14:.62,
-      envMapIntensity:polished?1.55:.78,
-      emissive:isOnyx?0xffa83a:0x000000,emissiveMap:isOnyx?colorMap:null,emissiveIntensity:isOnyx?.45:0
+    mats[id] = new THREE.MeshStandardMaterial({
+      map:colorMap,bumpMap:colorMap,bumpScale:spec.rough>.4?.009:.004,
+      roughness:spec.rough,metalness:0,envMapIntensity:polished?1.35:.78
     });
     mats[id].userData.stoneId=id;
     // Floor uses quiet large-format stone tile so the room does not compete with the slabs.
@@ -221,27 +206,27 @@ function softBox(group,w,h,d,mat,x,y,z,r=.035){
 function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
   return stoneSurface(softBox(group,w,h,d,mats[id],x,y,z,r),target);
 }
-function plasterCanvas(size=512){
+function plasterCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(2147);
   g.fillStyle='#e8e0d3';g.fillRect(0,0,size,size);
-  for(let i=0;i<9000;i++){const v=Math.floor(205+r()*42),a=.025+r()*.055;g.fillStyle='rgba('+v+','+(v-3)+','+(v-10)+','+a+')';g.fillRect(r()*size,r()*size,1+r()*3,1+r()*3);}
+  for(let i=0;i<4500;i++){const v=Math.floor(205+r()*42),a=.025+r()*.055;g.fillStyle='rgba('+v+','+(v-3)+','+(v-10)+','+a+')';g.fillRect(r()*size,r()*size,1+r()*3,1+r()*3);}
   for(let i=0;i<48;i++){const x=r()*size,y=r()*size,rad=20+r()*100,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(255,255,255,.08)');gr.addColorStop(1,'rgba(110,91,66,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
   return c;
 }
-function textileCanvas(base,size=512){
+function textileCanvas(base,size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(base.charCodeAt(1)*127+512);
   g.fillStyle=base;g.fillRect(0,0,size,size);
   for(let i=0;i<size;i+=3){g.strokeStyle='rgba(255,255,255,.055)';g.lineWidth=1;g.beginPath();g.moveTo(i,0);g.lineTo(i,size);g.stroke();g.strokeStyle='rgba(25,20,16,.045)';g.beginPath();g.moveTo(0,i);g.lineTo(size,i);g.stroke();}
-  for(let i=0;i<18000;i++){const a=.015+r()*.045;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,15,12,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
+  for(let i=0;i<4500;i++){const a=.015+r()*.045;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,15,12,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
   return c;
 }
-function rugCanvas(size=512){
+function rugCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(712);
   g.fillStyle='#74695e';g.fillRect(0,0,size,size);
   // Fine wool weave and a restrained double border like a hand-finished interior rug.
   for(let y=0;y<size;y+=3){g.strokeStyle='rgba(245,237,222,.045)';g.lineWidth=1;g.beginPath();g.moveTo(0,y);g.lineTo(size,y);g.stroke();}
   for(let x=0;x<size;x+=4){g.strokeStyle='rgba(38,31,24,.035)';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,size);g.stroke();}
-  for(let i=0;i<26000;i++){const a=.012+r()*.055;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,16,12,'+a+')';g.fillRect(r()*size,r()*size,1+r()*1.4,1);}
+  for(let i=0;i<7000;i++){const a=.012+r()*.055;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,16,12,'+a+')';g.fillRect(r()*size,r()*size,1+r()*1.4,1);}
   g.strokeStyle='rgba(226,211,187,.34)';g.lineWidth=3;g.strokeRect(17,17,size-34,size-34);
   g.strokeStyle='rgba(47,38,30,.2)';g.lineWidth=1;g.strokeRect(25,25,size-50,size-50);
   return c;
@@ -252,14 +237,14 @@ function roughnessCanvas(roughness,size=512){
   for(let i=0;i<Math.floor(size*size*.42);i++){const v=Math.max(0,Math.min(255,base+(r()-.5)*30));g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(r()*size,r()*size,1,1);}
   return c;
 }
-function leatherCanvas(size=512){
+function leatherCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(3301);
   g.fillStyle='#49382d';g.fillRect(0,0,size,size);
   for(let i=0;i<110;i++){const x=r()*size,y=r()*size,rad=12+r()*65,gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(206,169,132,.10)');gr.addColorStop(1,'rgba(8,5,3,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
-  for(let i=0;i<18000;i++){const a=.025+r()*.07;g.fillStyle=r()>.5?'rgba(225,193,157,'+a+')':'rgba(5,4,3,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
+  for(let i=0;i<4500;i++){const a=.025+r()*.07;g.fillStyle=r()>.5?'rgba(225,193,157,'+a+')':'rgba(5,4,3,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
   return c;
 }
-function woodCanvas(size=512){
+function woodCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');const r=rng(9182);
   g.fillStyle='#5a3b27';g.fillRect(0,0,size,size);
   for(let i=0;i<115;i++){
@@ -351,6 +336,7 @@ function addHotspots(room, key){
   });
 }
 function registerRoom(key, group, def){
+  group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   group.position.x = OFFSET[key]; group.visible = false; scene.add(group);
   rooms[key] = { group, rings:[], sprites:[], ...def };
   addHotspots(group, key);
@@ -712,43 +698,55 @@ function buildLiving(){
     const pillow=softBox(sofaGroup,.56,.38,.2,accentMat,x,y,z,.14);
     pillow.rotation.z=rot;
   }
-  sofaGroup.position.set(2.05,0,-2.27);sofaGroup.rotation.y=Math.PI;sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
+  // Set the sectional against the right side and turn it inward; the fireplace's
+  // full central sightline stays open from the entrance and the main camera.
+  sofaGroup.position.set(3.2,0,-.72);sofaGroup.rotation.y=-1.0;sofaGroup.scale.set(.74,.92,.84);g.add(sofaGroup);
   // A generous, low-pile wool rug anchors the seating group and visually separates it
   // from the hard stone floor. Soft contact shadows keep every piece grounded.
-  const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(9.7,5.45),mats.rug);
-  livingRug.rotation.x=-Math.PI/2;livingRug.position.set(1.25,.035,-1.35);g.add(livingRug);
-  floorShadow(g,2.05,-.55,4.9,2.15,.34);
-  floorShadow(g,1.15,-2.25,2.8,1.55,.28);
-  // The stone coffee table stays procedural so its slab remains live-swappable from the stone panel.
-  softBox(g,2.25,.18,1.12,mats.dark,1.15,.48,-2.25,.16);
-  softStoneBox(g,2.34,.12,1.2,'nero-marquina',1.15,.61,-2.25,'living',.1);
-  for(const x of [.42,1.88]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,-2.25);g.add(leg);}
-  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,.92+i*.12,.73,-2.3+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
-  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(1.75,.76,-2.2);g.add(bowl);
+  const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(10.6,5.35),mats.rug);
+  livingRug.rotation.x=-Math.PI/2;livingRug.position.set(0,.035,-.92);g.add(livingRug);
+  floorShadow(g,3.2,-.72,1.65,3.55,.34);
+  floorShadow(g,-4.6,-.72,1.35,3.15,.28);
+  // The low oval table sits in the centre of the conversation zone, not in the fireplace view.
+  softBox(g,2.25,.18,1.12,mats.dark,.05,.48,-.92,.16);
+  softStoneBox(g,2.34,.12,1.2,'nero-marquina',.05,.61,-.92,'living',.1);
+  for(const x of [-.68,.78]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,-.92);g.add(leg);}
+  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-.18+i*.12,.73,-.97+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(.65,.76,-.87);g.add(bowl);
   // Keep the fireplace's central sightline open: the two lounge chairs sit wide
   // at the edges of the rug, angled inward toward the conversation area.
-  const chairPlacements=[[-5.05,1.85],[3.15,1.85]];
+  const chairPlacements=[[-4.55,-2.05],[-4.65,.78]];
   for(const [chairIndex,[x,z]] of chairPlacements.entries()){
-    const chair=new THREE.Group();chair.name='fallback-lounge-chair-'+chairIndex;
-    softBox(chair,1.22,.18,1.04,mats.walnut,0,.25,0,.075);softBox(chair,1.08,.22,.9,mats.sofa,0,.48,0,.12);
-    softBox(chair,1.06,.76,.25,mats.sofa,0,.88,-.36,.16);
-    for(const sx of [-.52,.52]){
-      softBox(chair,.19,.5,.94,mats.sofa,sx,.66,-.015,.085);softBox(chair,.2,.055,.84,mats.fabric,sx,.94,-.015,.045);
-      for(const sz of [-.34,.34]){const foot=new THREE.Mesh(new THREE.CylinderGeometry(.028,.035,.22,14),mats.brass);foot.position.set(sx*.88,.11,sz);chair.add(foot);}
+    const chair=new THREE.Group();chair.name='sculpted-barrel-lounge-chair-'+chairIndex;
+    softBox(chair,1.24,.16,1.02,mats.walnut,0,.24,0,.09);
+    softBox(chair,1.12,.2,.94,mats.sofa,0,.49,.04,.18);
+    softBox(chair,1.02,.15,.84,mats.fabric,0,.61,.06,.16);
+    // Continuous upholstered horseshoe back and arms: a softer designer barrel-chair silhouette.
+    const wrapCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.58,.72,-.04),new THREE.Vector3(-.58,.94,-.25),
+      new THREE.Vector3(-.42,1.08,-.48),new THREE.Vector3(0,1.12,-.56),
+      new THREE.Vector3(.42,1.08,-.48),new THREE.Vector3(.58,.94,-.25),
+      new THREE.Vector3(.58,.72,-.04)
+    ]);
+    chair.add(new THREE.Mesh(new THREE.TubeGeometry(wrapCurve,56,.13,16,false),mats.sofa));
+    softBox(chair,.86,.42,.14,mats.fabric,0,.91,-.39,.1);
+    for(const sx of [-.53,.53])softBox(chair,.2,.27,.68,mats.sofa,sx,.68,.1,.09);
+    for(const sx of [-.48,.48])for(const sz of [-.34,.34]){
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.2,16),mats.brass);
+      foot.position.set(sx,.1,sz);chair.add(foot);
     }
-    const seam=new THREE.Mesh(new THREE.TorusGeometry(.43,.007,6,40),mats.fabric);seam.scale.set(1.14,.28,.72);seam.position.set(0,.595,.015);chair.add(seam);
-    const dx=-.95-x,dz=1.02-z;chair.rotation.y=Math.atan2(-dx,-dz);chair.position.set(x,0,z);g.add(chair);
+    const dx=.05-x,dz=-.92-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);g.add(chair);
     floorShadow(g,x,z,.98,1.18,.3);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
-  softBox(g,.72,.48,.7,mats.walnut,-4.65,.28,-.35,.08);
-  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-4.65,.75,-.35);g.add(vase);
-  const lampTable=softBox(g,.82,.12,.68,mats.walnut,2.65,.52,-.35,.06);
-  const sideLampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);sideLampStem.position.set(2.65,.79,-.35);g.add(sideLampStem);
-  const sideLampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);sideLampShade.position.set(2.65,1.15,-.35);g.add(sideLampShade);
-  const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(2.65,1.12,-.35);g.add(lampGlow);
-  const planter=new THREE.Mesh(new THREE.CylinderGeometry(.3,.23,.55,32),new THREE.MeshStandardMaterial({color:0x71685c,roughness:.82}));planter.position.set(6,.28,-1.6);g.add(planter);
-  const foliage=new THREE.Group();foliage.position.set(6,.52,-1.6);g.add(foliage);
+  softBox(g,.72,.48,.7,mats.walnut,-6.55,.28,-.92,.08);
+  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-6.55,.75,-.92);g.add(vase);
+  const lampTable=softBox(g,.82,.12,.68,mats.walnut,6.45,.52,-2.95,.06);
+  const sideLampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);sideLampStem.position.set(6.45,.79,-2.95);g.add(sideLampStem);
+  const sideLampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);sideLampShade.position.set(6.45,1.15,-2.95);g.add(sideLampShade);
+  const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(6.45,1.12,-2.95);g.add(lampGlow);
+  const planter=new THREE.Mesh(new THREE.CylinderGeometry(.3,.23,.55,32),new THREE.MeshStandardMaterial({color:0x71685c,roughness:.82}));planter.position.set(6.55,.28,3.25);g.add(planter);
+  const foliage=new THREE.Group();foliage.position.set(6.55,.52,3.25);g.add(foliage);
   const leafMatA=new THREE.MeshStandardMaterial({color:0x53664a,roughness:.88,side:THREE.DoubleSide});const leafMatB=new THREE.MeshStandardMaterial({color:0x788567,roughness:.9,side:THREE.DoubleSide});
   for(let i=0;i<13;i++){const a=i*2.399,reach=.35+(i%4)*.1,height=.65+(i%5)*.18;const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),i%2?leafMatA:leafMatB);leaf.scale.set(.11,height*.52,.045);leaf.position.set(Math.cos(a)*reach,height*.55,Math.sin(a)*reach);leaf.rotation.z=Math.cos(a)*-.72;leaf.rotation.x=Math.sin(a)*.72;leaf.rotation.y=a;foliage.add(leaf);}
   // Tall bronze-framed glazing with a layered city silhouette and soft daylight.
@@ -788,9 +786,9 @@ function buildLiving(){
   for(const x of [-5.5,2.8])box(g,.025,3.35,.04,mats.brass,x,2.02,-5.55);
   box(g,4.0,.12,.62,mats['travertino-navona'],-1.28,.08,-5.12);
   // Decorative floor lamp with a linen shade beside the sectional.
-  const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.8,16),mats.brass);lampStem.position.set(5.25,.95,.15);g.add(lampStem);
-  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.07,32),mats.dark);lampBase.position.set(5.25,.05,.15);g.add(lampBase);
-  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.42,32,1,true),mats.fabric);shade.position.set(5.25,1.92,.15);g.add(shade);
+  const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,1.8,16),mats.brass);lampStem.position.set(6.55,.95,-4.05);g.add(lampStem);
+  const lampBase=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.07,32),mats.dark);lampBase.position.set(6.55,.05,-4.05);g.add(lampBase);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.42,32,1,true),mats.fabric);shade.position.set(6.55,1.92,-4.05);g.add(shade);
   const d=door(g,'left',-3.6,'The Slab Gallery','gallery');
   registerRoom('living',g,{stands:[[0,5.8],[-4.5,.8],[4.3,.8]],doors:[d],products:[{id:'arabescato-corchia',pos:[-1.28,2.05,-5.35]},{id:'nero-marquina',pos:[-.72,.75,.18]},{id:'calacatta-oro',pos:[-2.82,2.05,-5.35]}],lights:[[-4.2,3.4,-1.8],[3.8,3.4,-1.8],[-.8,3.4,3.6],[-.8,3.4,-4.2]]});
 }
@@ -935,10 +933,8 @@ function setStoneFinish(finish){
     const spec=STONES[material?.userData?.stoneId];if(!spec)continue;
     const honed=stoneFinish==='honed';
     material.roughness=honed?Math.max(.52,spec.rough):spec.rough;
-    material.clearcoat=honed?.045:(spec.rough<.3?.38:.08);
-    material.clearcoatRoughness=honed?.72:(spec.rough<.3?.13:.62);
-    material.envMapIntensity=honed?.72:(spec.rough<.3?1.55:.78);
-    material.needsUpdate=true;
+    material.envMapIntensity=honed?.72:(spec.rough<.3?1.35:.78);
+
   }
   document.querySelectorAll('#sr-wrap [data-finish]').forEach(b=>{const active=b.dataset.finish===stoneFinish;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
 }
@@ -954,33 +950,42 @@ function setLightingMode(mode){
   document.querySelectorAll('[data-light]').forEach(b=>b.classList.toggle('on',b.dataset.light===lightingMode));
   document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===lightingMode)));
 }
+const ROOM_ORDER=['gallery','kitchen','spa','living'];
+const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
   if(key==='living')loadLivingAssets();
-  if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
+
   const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
   camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
-  camera.fov = key === 'living' ? (mobile ? 78 : 59) : (mobile ? 64 : fov);
+  camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
   targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.12 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
-  const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
-  $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${Object.keys(rooms).length}`;
+  const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
+  $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
   rooms[key].rings.forEach((r, i) => r.visible = i !== standIdx);
   if (!silent) track('room', key);
 }
 function changeRoom(key){
-  if (moving || key === current || !rooms[key]) return;
+  if (moving || key === current || (!rooms[key] && !roomBuilders[key])) return;
   moving = true; closePanel();
   $('fade').classList.add('on');
   // Keep the transition short: swap the already-built room between two animation frames.
   // Briefly cover the scene swap so the transition reads as a deliberate camera cut,
   // not a stalled frame while the new room becomes visible.
   setTimeout(()=>{
-    showRoom(key);
-    requestAnimationFrame(()=>{ $('fade').classList.remove('on'); moving=false; });
+    try{
+      if(!rooms[key])roomBuilders[key]?.();
+      showRoom(key);
+      releaseFadeAfterRender=true;
+    }catch(error){
+      console.error('Room could not be prepared:',key,error);
+      $('roomBlurb').textContent='This room could not be prepared. Please try again.';
+      releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
+    }
   },90);
 }
 function moveTo(index){
@@ -1067,6 +1072,8 @@ function frame(){
   animatedFireLights.forEach((l,i)=>{if(l.parent?.visible)l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
   r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
   renderer.render(scene, camera);
+  if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
+  if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
   requestAnimationFrame(frame);
 }
 function resize(){ if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -1074,53 +1081,47 @@ addEventListener('resize', resize);
 
 function boot(){
   const mobile = matchMedia('(max-width: 760px)').matches;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:!mobile, powerPreference:'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
   // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.15));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? .9 : 1));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
-  renderer.shadowMap.enabled=!mobile;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  // Architecture is static while a room is open; refresh its shadow atlas only on room changes.
-  renderer.shadowMap.autoUpdate=false;
+  // Static contact-shadow decals are used instead of expensive real-time shadow maps.
+  renderer.shadowMap.enabled=false;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
   const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
   scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
   hemiLightRef=new THREE.HemisphereLight(0xfff4e6, 0x51483c, .58);scene.add(hemiLightRef);
   const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);
-  keyLight.castShadow=!mobile;
-  if(!mobile){
-    keyLight.shadow.mapSize.set(1024,1024);
-    keyLight.shadow.autoUpdate=false;
-    keyLight.shadow.camera.left=-10;keyLight.shadow.camera.right=10;
-    keyLight.shadow.camera.top=7;keyLight.shadow.camera.bottom=-7;
-    keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=22;
-    keyLight.shadow.bias=-.0002;keyLight.shadow.normalBias=.03;
-  }
+  keyLight.castShadow=false;
   scene.add(keyLight);
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
-  for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
-  makeMaterials(); setStoneFinish('polished'); buildGallery(); buildKitchen(); buildSpa(); buildLiving();
-  if(!mobile){
-    // Only structural and furniture-sized meshes cast shadows; tiny trim and decorative details do not.
-    scene.traverse(o=>{
-      if(!o.isMesh)return;
-      const type=o.geometry?.type;
-      const structural=type==='BoxGeometry'||type==='RoundedBoxGeometry'||type==='LatheGeometry';
-      o.castShadow=structural;
-      o.receiveShadow=type==='PlaneGeometry'||structural;
-    });
-  }
+  for (let i = 0; i < 2; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
+  makeMaterials(); setStoneFinish('polished');
+  // Build only the first room on open. The other detailed interiors are created
+  // the first time they are selected, preventing one long frozen startup on Safari.
+  buildGallery();
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
   showRoom('gallery', true); setLightingMode('day'); started = true; return true;
 }
 export function openShowroom(cat){
   catalog = cat; $('wrap').classList.add('open'); document.body.classList.add('lock');
-  if (!started && !boot()) return;
-  resize(); showRoom('gallery'); running = true; clock.getDelta(); requestAnimationFrame(frame);
+  if(started){resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);return;}
+  const loader=$('loading');loader?.classList.add('show');
+  // Give Safari two paint frames to show a real loading state before GPU and
+  // texture setup begins; the browser no longer appears to ignore the click.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    try{
+      if(!boot()){loader?.classList.remove('show');return;}
+      resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);
+    }catch(error){
+      console.error('Showroom startup failed:',error);
+      $('nogl').classList.add('show');loader?.classList.remove('show');
+    }
+  }));
 }
 export function closeShowroom(){ running = false; closePanel(); $('wrap').classList.remove('open'); document.body.classList.remove('lock'); }
 export function askAboutStone(){ return activeStone; }
