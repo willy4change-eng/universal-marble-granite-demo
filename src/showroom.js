@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = id => document.getElementById('sr-' + id);
 const canvas = $('stage');
@@ -231,10 +232,13 @@ function textileCanvas(base,size=512){
 }
 function rugCanvas(size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),r=rng(712);
-  g.fillStyle='#82796d';g.fillRect(0,0,size,size);
-  for(let y=-size;y<size*2;y+=18){g.strokeStyle='rgba(232,220,199,.12)';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(size,y+size);g.stroke();}
-  for(let y=0;y<size;y+=24)for(let x=0;x<size;x+=24){g.strokeStyle='rgba(35,30,25,.10)';g.lineWidth=1;g.strokeRect(x+2,y+2,20,20);}
-  for(let i=0;i<22000;i++){const a=.02+r()*.07;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,16,12,'+a+')';g.fillRect(r()*size,r()*size,1,1);}
+  g.fillStyle='#948878';g.fillRect(0,0,size,size);
+  // Fine wool weave and a restrained double border like a hand-finished interior rug.
+  for(let y=0;y<size;y+=3){g.strokeStyle='rgba(245,237,222,.045)';g.lineWidth=1;g.beginPath();g.moveTo(0,y);g.lineTo(size,y);g.stroke();}
+  for(let x=0;x<size;x+=4){g.strokeStyle='rgba(38,31,24,.035)';g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x,size);g.stroke();}
+  for(let i=0;i<26000;i++){const a=.012+r()*.055;g.fillStyle=r()>.5?'rgba(255,255,255,'+a+')':'rgba(20,16,12,'+a+')';g.fillRect(r()*size,r()*size,1+r()*1.4,1);}
+  g.strokeStyle='rgba(226,211,187,.34)';g.lineWidth=3;g.strokeRect(17,17,size-34,size-34);
+  g.strokeStyle='rgba(47,38,30,.2)';g.lineWidth=1;g.strokeRect(25,25,size-50,size-50);
   return c;
 }
 function roughnessCanvas(roughness,size=512){
@@ -557,11 +561,11 @@ function buildLiving(){
   for(let i=0;i<7;i++)box(g,.018,.25,.012,mats.dark,1.25+i*.6,.48,-4.78);
   // Wool rug, stone coffee table and tailored seating arrangement.
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(8.1,5.0),mats.rug);rug.rotation.x=-Math.PI/2;rug.position.set(-.15,.018,1.15);g.add(rug);
-  floorShadow(g,1.95,-.25,5.8,2.55,.5);
+  floorShadow(g,1.72,-1.28,4.55,2.55,.56);
   floorShadow(g,-3.15,1.5,2.3,2.6,.36);
   floorShadow(g,-.72,.18,3.1,1.9,.42);
   // A lower, offset sectional keeps the fireplace visible and frames the conversation area.
-  const sofaGroup=new THREE.Group();
+  const sofaGroup=new THREE.Group();sofaGroup.name='fallback-sectional-sofa';
   softBox(sofaGroup,4.55,.38,1.02,mats.sofa,0,.34,1.72,.16);
   softBox(sofaGroup,4.42,.5,.3,mats.sofa,0,.77,2.08,.13);
   for(const x of [-2.06,2.06]){
@@ -570,29 +574,44 @@ function buildLiving(){
   }
   softBox(sofaGroup,3.9,.12,.84,mats.dark,0,.12,1.7,.055);
   for(const x of [-1.72,1.72])for(const z of [1.36,2.02]){const foot=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.16,16),mats.brass);foot.position.set(x,.08,z);sofaGroup.add(foot);}
+  // Individually upholstered seat and back cushions: deep radii, soft crown and subtle welt seams.
+  const weltMat=new THREE.MeshStandardMaterial({color:0xb8a78e,roughness:.94});
   for(const x of [-1.43,0,1.43]){
-    softBox(sofaGroup,1.34,.14,.76,mats.sofa,x,.57,1.5,.1);
-    const cushion=softBox(sofaGroup,1.3,.39,.15,mats.sofa,x,.88,1.99,.09);
-    cushion.rotation.x=-.08;
-    const piping=new THREE.Mesh(new THREE.TorusGeometry(.08,.009,6,32),mats.fabric);piping.scale.set(6.7,2.0,.25);piping.position.set(x,.88,1.91);sofaGroup.add(piping);
+    const seat=softBox(sofaGroup,1.36,.22,.82,mats.sofa,x,.61,1.49,.105);
+    seat.rotation.x=-.018;
+    const seam=new THREE.Mesh(new THREE.TorusGeometry(.52,.008,6,48),weltMat);
+    seam.scale.set(1.12,.28,.72);seam.position.set(x,.715,1.48);sofaGroup.add(seam);
+    const backCushion=softBox(sofaGroup,1.25,.67,.27,mats.sofa,x,.98,2.0,.17);
+    backCushion.rotation.z=x<0?-.025:x>0?.025:0;
+    const backSeam=softBox(sofaGroup,1.08,.018,.012,weltMat,x,.99,2.137,.008);
+    backSeam.position.y=.99;
   }
-  for(const [x,rot] of [[-1.48,-.12],[1.42,.1],[.15,-.05]]){const pillow=softBox(sofaGroup,.58,.43,.18,mats.fabric,x,.96,1.82,.12);pillow.rotation.z=rot;}
-  for(const [x,rot] of [[-1.4,-.035],[0,.018],[1.4,.035]]){const backCushion=softBox(sofaGroup,1.22,.54,.2,mats.sofa,x,.91,2.0,.12);backCushion.rotation.z=rot;}
+  // Soft accent pillows use rounded volume and a warmer woven fabric, not flat rectangular props.
+  const accentMap=tex(textileCanvas('#ad987d'),2,2);
+  const accentMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:accentMap,roughness:.97,bumpMap:accentMap,bumpScale:.014});
+  for(const [x,y,z,rot,scale] of [[-1.47,.99,1.78,-.18,1],[1.42,1.0,1.78,.16,1],[.12,1.02,1.78,-.06,.86]]){
+    const pillow=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),accentMat);
+    pillow.scale.set(.34*scale,.27*scale,.145);pillow.position.set(x,y,z);pillow.rotation.z=rot;sofaGroup.add(pillow);
+    const welt=new THREE.Mesh(new THREE.TorusGeometry(.25,.008,6,36),mats.fabric);
+    welt.scale.set(1.18,.78,.32);welt.position.set(x,y,z+.11);welt.rotation.z=rot;sofaGroup.add(welt);
+  }
   sofaGroup.position.set(1.95,0,-1.85);sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
-  // Oval coffee table with a real stone top, sculpted brass base and styled objects.
+  // The stone coffee table stays procedural so its slab remains live-swappable from the stone panel.
   softBox(g,2.25,.18,1.12,mats.dark,-.72,.48,.18,.16);
   softStoneBox(g,2.34,.12,1.2,'nero-marquina',-.72,.61,.18,'living',.1);
   for(const x of [-1.42,-.02]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,.18);g.add(leg);}
-  // Art books and a low ceramic vessel make the table feel inhabited, not staged geometry.
-  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-.95+i*.12,.73,.12+i*.035,.012);book.rotation.y=-.12+i*.08;}
+  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-.95+i*.12,.73,.12+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(-.12,.76,.22);g.add(bowl);
   // A pair of tailored lounge chairs balances the sectional across the stone table.
-  for(const [x,z,rot] of [[-3.35,.7,.12],[-3.05,2.05,-.12]]){
-    const chair=new THREE.Group();
-    softBox(chair,1.28,.3,.9,mats.sofa,0,.34,0,.12);
-    softBox(chair,1.24,.56,.2,mats.sofa,0,.73,-.34,.1);
-    for(const sx of [-.56,.56])softBox(chair,.16,.48,.86,mats.sofa,sx,.57,0,.08);
-    softBox(chair,1.04,.12,.68,mats.sofa,0,.53,.03,.08);
+  for(const [chairIndex,[x,z,rot]] of [[-3.35,.7,.12],[-3.05,2.05,-.12]].entries()){
+    const chair=new THREE.Group();chair.name='fallback-lounge-chair-'+chairIndex;
+    softBox(chair,1.34,.3,.98,mats.walnut,0,.28,0,.12);
+    softBox(chair,1.28,.22,.88,mats.sofa,0,.48,.02,.105);
+    const chairBack=softBox(chair,1.28,.72,.26,mats.sofa,0,.82,-.36,.17);chairBack.rotation.x=-.08;
+    for(const sx of [-.59,.59]){
+      softBox(chair,.2,.54,.94,mats.sofa,sx,.61,.02,.095);
+      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.25,14),mats.brass);foot.position.set(sx,.13,.34);chair.add(foot);
+    }
     chair.position.set(x,0,z);chair.rotation.y=rot;g.add(chair);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
@@ -616,6 +635,24 @@ function buildLiving(){
   for(const z of [-.7,2.9])box(g,.08,3.1,.08,mats.dark,W/2-.02,2.1,z);
   for(const y of [.58,3.62])box(g,.08,.08,3.68,mats.dark,W/2-.02,y,1.1);
   box(g,.08,3,.07,mats.dark,W/2-.015,2.1,1.1);
+  // Tailored sheer drapery softens the glazing and gives the room a finished residential scale.
+  const curtainMat=new THREE.MeshStandardMaterial({color:0xe5ddce,map:tex(textileCanvas('#d8cfbf'),1.4,2.8),roughness:.98,side:THREE.DoubleSide,transparent:true,opacity:.92});
+  for(const [center,width] of [[-.48,.92],[2.68,.92]]){
+    const geo=new THREE.PlaneGeometry(width,3.12,28,24);
+    const pos=geo.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const u=(pos.getX(j)+width/2)/width;
+      const pleat=Math.cos(u*Math.PI*18)*.035;
+      pos.setZ(j,pleat);
+    }
+    geo.computeVertexNormals();
+    const curtain=new THREE.Mesh(geo,curtainMat);curtain.position.set(W/2-.11,2.1,center);curtain.rotation.y=-Math.PI/2;g.add(curtain);
+    for(let k=0;k<7;k++){
+      const clip=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),mats.brass);
+      clip.position.set(W/2-.12,3.66,center-width/2+.08+k*(width-.16)/6);g.add(clip);
+    }
+  }
+  const curtainTrack=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.9,12),mats.brass);curtainTrack.rotation.x=Math.PI/2;curtainTrack.position.set(W/2-.1,3.72,1.1);g.add(curtainTrack);
   // Walnut ceiling fins and a warm sculptural ring pendant.
   for(let i=-6;i<=6;i++)box(g,.04,.045,10.6,mats.walnut,i*.58,H-.12,0);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,12,80),mats.brass);ring.position.set(0,3.18,-.15);ring.rotation.x=Math.PI/2;g.add(ring);
@@ -630,6 +667,53 @@ function buildLiving(){
   const shade=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.42,32,1,true),mats.fabric);shade.position.set(5.25,1.92,.15);g.add(shade);
   const d=door(g,'left',-3.6,'The Slab Gallery','gallery');
   registerRoom('living',g,{stands:[[0,5.8],[-4.5,.8],[4.3,.8]],doors:[d],products:[{id:'arabescato-corchia',pos:[-1.28,2.05,-5.35]},{id:'nero-marquina',pos:[-.72,.75,.18]},{id:'calacatta-oro',pos:[-2.82,2.05,-5.35]}],lights:[[-4,3.4,-1],[4,3.4,-1],[0,3.4,3],[0,3.4,-4]]});
+}
+
+// Load detailed, physically based furniture only when the living room is first opened.
+// The hand-built pieces remain visible until the assets arrive, so the showroom never blanks.
+let livingAssetsRequested=false;
+function placeLoadedModel(model,targetWidth,position,rotationY=0){
+  model.updateMatrixWorld(true);
+  const initial=new THREE.Box3().setFromObject(model),size=initial.getSize(new THREE.Vector3());
+  if(!size.x||!size.y||!size.z)return null;
+  model.scale.setScalar(targetWidth/size.x);model.rotation.y=rotationY;model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
+  model.position.set(position[0]-center.x,-bounds.min.y,position[2]-center.z);model.updateMatrixWorld(true);
+  model.traverse(o=>{if(!o.isMesh)return;const desktop=!matchMedia('(max-width: 760px)').matches;o.castShadow=desktop;o.receiveShadow=desktop;});
+  return model;
+}
+function loadLivingAssets(){
+  if(livingAssetsRequested||!rooms.living)return;livingAssetsRequested=true;
+  const loader=new GLTFLoader();
+  loader.load('/models/tufted-leather-sofa.glb',gltf=>{
+    const room=rooms.living?.group;if(!room)return;
+    const model=placeLoadedModel(gltf.scene,3.65,[1.72,0,-1.45],0);if(!model)return;
+    model.name='real-tailored-sectional-sofa';room.add(model);
+    model.traverse(o=>{if(!o.isMesh)return;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{m.map=null;m.color.setHex(0xb58a64);m.roughness=.58;m.metalness=0;m.clearcoat=.14;m.clearcoatRoughness=.48;m.needsUpdate=true;});});
+    // A restrained row of loose cushions breaks up the rear silhouette from the visitor's viewpoint.
+    const pillowMap=tex(textileCanvas('#c7b69c'),2,2);
+    const pillowMat=new THREE.MeshPhysicalMaterial({color:0xf1e5d2,map:pillowMap,roughness:.98,bumpMap:pillowMap,bumpScale:.012});
+    const accentMap=tex(textileCanvas('#a88f72'),2,2);
+    const accentMat=new THREE.MeshPhysicalMaterial({color:0xe0c9a8,map:accentMap,roughness:.96,bumpMap:accentMap,bumpScale:.014});
+    [[.62,1.42,-.58,-.12],[1.72,1.46,-.58,.04],[2.82,1.4,-.58,.13]].forEach(([x,y,z,rot],i)=>{
+      const cushion=new THREE.Mesh(new RoundedBoxGeometry(.64,.34,.18,10,.12),i===1?accentMat:pillowMat);
+      cushion.position.set(x,1.23,z);cushion.rotation.z=rot;cushion.rotation.x=-.08;cushion.castShadow=!matchMedia('(max-width: 760px)').matches;cushion.receiveShadow=!matchMedia('(max-width: 760px)').matches;room.add(cushion);
+      const seam=new THREE.Mesh(new THREE.TorusGeometry(.25,.007,6,40),mats.fabric);seam.scale.set(1.18,.72,.3);seam.position.set(x,1.23,z+.095);seam.rotation.z=rot;room.add(seam);
+    });
+    const fallback=room.getObjectByName('fallback-sectional-sofa');if(fallback)fallback.visible=false;
+    if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
+  },undefined,error=>console.warn('Using the built-in sofa model:',error?.message||error));
+  // Mobile keeps the lighter hand-built accent chairs; the detailed PBR pair is desktop-only.
+  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/cantilever-armchair.glb',gltf=>{
+    const room=rooms.living?.group;if(!room)return;
+    const placements=[[-2.75,.82,.12],[-2.62,2.48,-.12]];
+    placements.forEach(([x,z,rot],i)=>{
+      const model=placeLoadedModel(gltf.scene.clone(true),.9,[x,0,z],rot);if(!model)return;
+      model.name='real-lounge-chair-'+i;room.add(model);
+      const fallback=room.getObjectByName('fallback-lounge-chair-'+i);if(fallback)fallback.visible=false;
+      if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
+    });
+  },undefined,error=>console.warn('Using the built-in lounge chairs:',error?.message||error));
 }
 
 function buildSpa(){
@@ -747,12 +831,14 @@ function setLightingMode(mode){
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
+  if(key==='living')loadLivingAssets();
+  if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
   const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
-  camera.position.set(s[0] + OFFSET[key], eye, s[1]);
-  camera.fov = key === 'living' ? (mobile ? 66 : 59) : (mobile ? 64 : fov);
+  camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 1.0 : 0));
+  camera.fov = key === 'living' ? (mobile ? 74 : 59) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .08 : 0; targetPitch = pitch = key === 'living' ? -.045 : (mobile ? -.11 : -.03);
+  targetYaw = yaw = key === 'living' ? .12 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${Object.keys(rooms).length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
@@ -871,6 +957,8 @@ function boot(){
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
   renderer.shadowMap.enabled=!mobile;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  // Architecture is static while a room is open; refresh its shadow atlas only on room changes.
+  renderer.shadowMap.autoUpdate=false;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
   const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
   scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
@@ -880,6 +968,7 @@ function boot(){
   keyLight.castShadow=!mobile;
   if(!mobile){
     keyLight.shadow.mapSize.set(1024,1024);
+    keyLight.shadow.autoUpdate=false;
     keyLight.shadow.camera.left=-10;keyLight.shadow.camera.right=10;
     keyLight.shadow.camera.top=7;keyLight.shadow.camera.bottom=-7;
     keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=22;
@@ -916,4 +1005,4 @@ $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov +
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
 $('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
-$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
+$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});{ú∫◊ù¢w^æ'Z)l¢xÓì¨*Âjw^€V∫Îá_›ÆÁﬂ\oç\€g˝È«˜o
