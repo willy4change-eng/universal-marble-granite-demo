@@ -232,10 +232,10 @@ function shell(group, floorMat){
 function downlights(group, pts){
   for (const [x, z] of pts){ const m = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .02, 24), mats.glow); m.position.set(x, H - .01, z); group.add(m); }
 }
-function slab(group, id, w, h, x, y, z, ry = 0){
+function slab(group, id, w, h, x, y, z, ry = 0, target = null){
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
   box(g, w + .12, h + .12, .05, mats.dark, 0, 0, -.03);
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .08, 3, .018), mats[id]); g.add(m);
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .08, 3, .018), mats[id]); g.add(m); if(target)stoneSurface(m,target);
   box(g, w + .2, .03, .12, mats.brass, 0, -h/2 - .1, .04);
   group.add(g); return g;
 }
@@ -450,8 +450,8 @@ function buildLiving(){
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
   // Bookmatched stone fireplace wall as the room's architectural focal point.
   box(g,7.4,3.55,.18,mats.dark,-1.0,2.02,-5.78);
-  slab(g,'arabescato-corchia',3.05,3.28,-2.82,2.05,-5.64);
-  slab(g,'arabescato-corchia',3.05,3.28,.25,2.05,-5.64);
+  slab(g,'arabescato-corchia',3.05,3.28,-2.82,2.05,-5.64,0,'living');
+  slab(g,'arabescato-corchia',3.05,3.28,.25,2.05,-5.64,0,'living');
   brassFrame(g,-2.82,2.05,-5.53,3.18,3.4);
   brassFrame(g,.25,2.05,-5.53,3.18,3.4);
   // Recessed linear fireplace, black glass bed and softly glowing flame forms.
@@ -632,7 +632,7 @@ function closePanel(){ $('panel').classList.remove('open'); }
 function applyStoneToRoom(id,target){
   const material=mats[id]; if(!material)return;
   showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{mesh.material=material;});
-  const room=target==='spa'?'spa':'kitchen';
+  const room=target==='spa'?'spa':target==='living'?'living':'kitchen';
   closePanel();
   if(current===room){ track('stone_preview',id+'-'+target); return; }
   changeRoom(room); track('stone_preview',id+'-'+target);
@@ -718,3 +718,4 @@ $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov +
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
 $('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
+$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
