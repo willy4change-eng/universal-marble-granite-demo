@@ -713,14 +713,22 @@ function buildLiving(){
     pillow.rotation.z=rot;
   }
   sofaGroup.position.set(-.95,0,-2.27);sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
+  // A generous, low-pile wool rug anchors the seating group and visually separates it
+  // from the hard stone floor. Soft contact shadows keep every piece grounded.
+  const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(9.7,5.45),mats.rug);
+  livingRug.rotation.x=-Math.PI/2;livingRug.position.set(-1,.035,1.05);g.add(livingRug);
+  floorShadow(g,-.95,-.55,4.9,2.15,.34);
+  floorShadow(g,-.95,1.02,2.8,1.55,.28);
   // The stone coffee table stays procedural so its slab remains live-swappable from the stone panel.
   softBox(g,2.25,.18,1.12,mats.dark,-.95,.48,1.02,.16);
   softStoneBox(g,2.34,.12,1.2,'nero-marquina',-.95,.61,1.02,'living',.1);
   for(const x of [-1.68,-.22]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,1.02);g.add(leg);}
   for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-1.18+i*.12,.73,.96+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(-.35,.76,1.1);g.add(bowl);
-  // Two upholstered club chairs turn inward toward the coffee table instead of facing the fireplace in a row.
-  for(const [chairIndex,[x,z]] of [[0,[-3.45,1.85]],[1,[1.55,1.85]]]){
+  // Keep the fireplace's central sightline open: the two lounge chairs sit wide
+  // at the edges of the rug, angled inward toward the conversation area.
+  const chairPlacements=[[-5.05,1.85],[3.15,1.85]];
+  for(const [chairIndex,[x,z]] of chairPlacements.entries()){
     const chair=new THREE.Group();chair.name='fallback-lounge-chair-'+chairIndex;
     softBox(chair,1.22,.18,1.04,mats.walnut,0,.25,0,.075);softBox(chair,1.08,.22,.9,mats.sofa,0,.48,0,.12);
     softBox(chair,1.06,.76,.25,mats.sofa,0,.88,-.36,.16);
@@ -730,6 +738,7 @@ function buildLiving(){
     }
     const seam=new THREE.Mesh(new THREE.TorusGeometry(.43,.007,6,40),mats.fabric);seam.scale.set(1.14,.28,.72);seam.position.set(0,.595,.015);chair.add(seam);
     const dx=-.95-x,dz=1.02-z;chair.rotation.y=Math.atan2(-dx,-dz);chair.position.set(x,0,z);g.add(chair);
+    floorShadow(g,x,z,.98,1.18,.3);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
   softBox(g,.72,.48,.7,mats.walnut,-4.65,.28,-.35,.08);
@@ -800,23 +809,9 @@ function placeLoadedModel(model,targetWidth,position,rotationY=0){
   return model;
 }
 function loadLivingAssets(){
-  if(livingAssetsRequested||!rooms.living)return;livingAssetsRequested=true;
-  const loader=new GLTFLoader();
-  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/oak-leather-armchair.glb',gltf=>{
-    const room=rooms.living?.group;if(!room)return;
-    const placements=[[-3.45,1.85,Math.atan2(-(-.95+3.45),-(1.02-1.85))],[1.55,1.85,Math.atan2(-(-.95-1.55),-(1.02-1.85))]];
-    placements.forEach(([x,z,rot],i)=>{
-      const model=placeLoadedModel(gltf.scene.clone(true),.96,[x,0,z],rot);if(!model)return;
-      model.name='real-oak-leather-lounge-chair-'+i;
-      model.traverse(o=>{if(!o.isMesh)return;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{
-        if(m.name?.includes('pillow')){m.map=mats.leather.map;m.bumpMap=mats.leather.bumpMap;m.bumpScale=.012;m.color.setHex(0xd0ad85);m.roughness=.68;m.metalness=0;m.clearcoat=.12;m.needsUpdate=true;}
-        else if(m.name?.includes('legs')){m.color.setHex(0xd1b18b);m.roughness=.56;m.metalness=.02;m.needsUpdate=true;}
-      });});
-      room.add(model);const fallback=room.getObjectByName('fallback-lounge-chair-'+i);if(fallback)fallback.visible=false;
-    });
-    if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
-  },undefined,error=>console.warn('Using the built-in lounge chairs:',error?.message||error));
-
+  // Living-room seating is deliberately procedural: no delayed model swap,
+  // no chair jump, and the fireplace sightline remains identical on desktop/mobile.
+  livingAssetsRequested=true;
 }
 
 function buildSpa(){
