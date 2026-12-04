@@ -74,6 +74,18 @@ async function init(){
       if (!list.children.length) stamp.textContent='The latest stock feed reports no currently available items.';
     }
   } catch { $('inventory-updated').textContent='Live stock could not be loaded. Please ask the shop to confirm availability.'; }
+  // Interactive surface studio: uses the approved illustrative stone catalogue only.
+  const studio=$('studio-stage'), studioStones=$('studio-stones');
+  if(studio&&studioStones){
+    const roomNames={kitchen:'Warm modern kitchen',bath:'Quiet luxury bathroom',fireplace:'Statement fireplace'};
+    const roomButtons=$('studio-rooms');
+    const selectStone=id=>{const s=catalog.stones.find(x=>x.id===id);if(!s)return;studio.dataset.stone=id;$('studio-selection').textContent=s.name;$('studio-description').textContent=s.blurb;studioStones.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.stoneChoice===id));};
+    catalog.stones.forEach((s,i)=>{const button=document.createElement('button');button.type='button';button.dataset.stoneChoice=s.id;const dot=document.createElement('i');dot.style.setProperty('--swatch',['linear-gradient(135deg,#eee9df,#b59b79)','linear-gradient(135deg,#171717,#77716b)','linear-gradient(135deg,#e0d2bc,#a88e6b)','linear-gradient(135deg,#243b31,#8b9b86)','linear-gradient(135deg,#eee,#999)','linear-gradient(135deg,#e8d5b7,#aa8459)'][i%6]);const label=document.createElement('span');label.textContent=s.name;button.append(dot,label);button.addEventListener('click',()=>selectStone(s.id));studioStones.append(button);});
+    roomButtons?.addEventListener('click',e=>{const b=e.target.closest('[data-room-choice]');if(!b)return;studio.dataset.room=b.dataset.roomChoice;$('studio-room-label').textContent=roomNames[b.dataset.roomChoice];roomButtons.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
+    document.querySelectorAll('[data-finish-choice]').forEach(b=>b.addEventListener('click',()=>{studio.dataset.finish=b.dataset.finishChoice;document.querySelectorAll('[data-finish-choice]').forEach(x=>x.classList.toggle('active',x===b));}));
+    selectStone(catalog.stones[0]?.id);
+    $('studio-ask')?.addEventListener('click',()=>{const s=catalog.stones.find(x=>x.id===studio.dataset.stone);if(s)window.__askStone(s);});
+  }
   // chips
   const chips = $('chips'); catalog.projects.forEach(p => { const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = p.name; c.dataset.id = p.id; chips.appendChild(c); });
   const setProject = id => { $('project').value = id; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.id === id)); };
