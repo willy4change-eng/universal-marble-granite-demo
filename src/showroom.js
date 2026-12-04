@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const $ = id => document.getElementById('sr-' + id);
 const canvas = $('stage');
@@ -99,12 +101,13 @@ function makeMaterials(){
   mats.ceiling = new THREE.MeshStandardMaterial({ color:0xf2ece1, roughness:1 });
   mats.dark    = new THREE.MeshStandardMaterial({ color:0x1c1a17, roughness:.6, metalness:.3 });
   mats.brass   = new THREE.MeshStandardMaterial({ color:0xc9a15a, roughness:.3, metalness:.9 });
-  mats.walnut  = new THREE.MeshStandardMaterial({ color:0x4a3220, roughness:.55 });
+  const woodMap=tex(woodCanvas(),1.2,1.8);
+  mats.walnut  = new THREE.MeshStandardMaterial({ color:0xffffff, map:woodMap, roughness:.48, metalness:0, bumpMap:woodMap, bumpScale:.012 });
   mats.glow    = new THREE.MeshBasicMaterial({ color:0xfff0d0 });
   mats.warmGlow= new THREE.MeshBasicMaterial({ color:0xffd9a0 });
-  mats.glass   = new THREE.MeshStandardMaterial({ color:0xcfe6ea, transparent:true, opacity:.16, roughness:.05, metalness:.1, depthWrite:false });
-  mats.fabric  = new THREE.MeshStandardMaterial({ color:0xcbbfa9, roughness:1 });
-  mats.floor = new THREE.MeshStandardMaterial({ map:tex(floorCanvas()), roughness:.82, metalness:0 });
+  mats.glass   = new THREE.MeshPhysicalMaterial({ color:0xe2e9e8, transparent:true, opacity:.23, roughness:.08, metalness:.04, transmission:.18, thickness:.12, depthWrite:false, envMapIntensity:.8 });
+  mats.fabric  = new THREE.MeshStandardMaterial({ color:0xcbbfa9, roughness:.94 });
+  mats.floor = new THREE.MeshStandardMaterial({ map:tex(floorCanvas()), roughness:.72, metalness:0, bumpMap:tex(floorCanvas()), bumpScale:.012 });
   for (const [id, spec] of Object.entries(STONES)){
     const cv = stoneCanvas(spec, 512, id.length * 97 + id.charCodeAt(0));
     stoneCanvases[id] = cv;
@@ -116,7 +119,8 @@ function makeMaterials(){
     for(let i=0;i<relief.data.length;i+=4){const l=relief.data[i]*.30+relief.data[i+1]*.59+relief.data[i+2]*.11;relief.data[i]=relief.data[i+1]=relief.data[i+2]=l;relief.data[i+3]=255;}
     rg.putImageData(relief,0,0);
     const bump = tex(reliefCanvas);
-    mats[id] = new THREE.MeshStandardMaterial({ map:colorMap, bumpMap:bump, bumpScale:.025, roughness:spec.rough, metalness:.015,
+    mats[id] = new THREE.MeshPhysicalMaterial({ map:colorMap, bumpMap:bump, bumpScale:spec.rough>.4?.035:.012, roughness:spec.rough, metalness:0,
+      clearcoat:spec.rough<.3?.22:.04, clearcoatRoughness:spec.rough<.3?.18:.45, envMapIntensity:spec.rough<.3?1.15:.65,
       emissive:isOnyx?0xffa83a:0x000000, emissiveMap:isOnyx?colorMap:null, emissiveIntensity:isOnyx?.45:0 });
     // Floor uses quiet large-format stone tile so the room does not compete with the slabs.
     mats[id + ':floor'] = mats.floor;
@@ -124,6 +128,24 @@ function makeMaterials(){
 }
 function box(group, w, h, d, mat, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); group.add(m); return m;
+}
+function softBox(group,w,h,d,mat,x,y,z,r=.035){
+  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w*.12,h*.12,d*.12)),mat);
+  m.position.set(x,y,z);group.add(m);return m;
+}
+function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
+  return stoneSurface(softBox(group,w,h,d,mats[id],x,y,z,r),target);
+}
+function woodCanvas(size=512){
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+  g.fillStyle='#49301f';g.fillRect(0,0,size,size);
+  for(let i=0;i<115;i++){
+    const y=(i/115)*size, drift=3+Math.random()*10;
+    g.beginPath();g.moveTo(0,y);
+    for(let x=0;x<=size;x+=32)g.lineTo(x,y+Math.sin(x/49+i*.7)*drift+Math.sin(x/13+i)*1.2);
+    g.strokeStyle=i%5===0?'rgba(205,158,104,.13)':'rgba(12,7,4,.11)';g.lineWidth=i%5===0?2.2:.8;g.stroke();
+  }
+  return c;
 }
 function stoneSurface(mesh, target){ mesh.userData.stoneTarget = target; showroomSurfaces.push(mesh); return mesh; }
 function stoneBox(group,w,h,d,id,x,y,z,target){ return stoneSurface(box(group,w,h,d,mats[id],x,y,z),target); }
@@ -161,7 +183,7 @@ function downlights(group, pts){
 function slab(group, id, w, h, x, y, z, ry = 0){
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry;
   box(g, w + .12, h + .12, .05, mats.dark, 0, 0, -.03);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .08), mats[id]); g.add(m);
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, .08, 3, .018), mats[id]); g.add(m);
   box(g, w + .2, .03, .12, mats.brass, 0, -h/2 - .1, .04);
   group.add(g); return g;
 }
@@ -267,15 +289,17 @@ function buildKitchen(){
   shell(g, mats.floor);
   downlights(g, [[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
   // back run: cabinets, counter, backsplash
-  box(g, 11, .86, .7, mats.walnut, 0, .43, -D/2 + .4);
-  stoneBox(g, 11, .05, .78, 'nero-marquina', 0, .885, -D/2 + .42, 'kitchen');
+  softBox(g,11,.86,.7,mats.walnut,0,.43,-D/2+.4,.045);
+  softStoneBox(g,11,.075,.82,'nero-marquina',0,.89,-D/2+.42,'kitchen',.035);
+  box(g,10.6,.12,.08,mats.dark,0,.12,-D/2+.79);
   const bs = stonePlane(g,11,1.6,'verde-alpi',0,1.75,-D/2 + .04,'kitchen');
   box(g, 11, .03, .04, mats.brass, 0, 2.56, -D/2 + .06);
   for (let i = -2; i <= 2; i++) box(g, 1.7, .9, .4, mats.walnut, i * 2.1, 3.3, -D/2 + .25);
   // island
-  box(g, 4.4, .88, 1.2, mats.walnut, 0, .44, -.6);
-  stoneBox(g,4.6,.06,1.4,'calacatta-oro',0,.91,-.6,'kitchen');
-  stoneBox(g,.06,.88,1.4,'calacatta-oro',-2.3,.44,-.6,'kitchen'); stoneBox(g,.06,.88,1.4,'calacatta-oro',2.3,.44,-.6,'kitchen');
+  softBox(g,4.4,.88,1.2,mats.walnut,0,.44,-.6,.055);
+  softStoneBox(g,4.72,.09,1.48,'calacatta-oro',0,.925,-.6,'kitchen',.045);
+  softStoneBox(g,.1,.88,1.42,'calacatta-oro',-2.29,.44,-.6,'kitchen',.025); softStoneBox(g,.1,.88,1.42,'calacatta-oro',2.29,.44,-.6,'kitchen',.025);
+  box(g,4.12,.1,.08,mats.dark,0,.08,-.6);
   for (const x of [-1.5, 0, 1.5]){
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.2, .18, .06, 32), mats.fabric); st.position.set(x, .72, .55); g.add(st);
     const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 12), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
@@ -286,8 +310,9 @@ function buildKitchen(){
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.08,20),mats.brass);cap.position.set(x,2.84,-.6);g.add(cap);
   }
   // Sink, tap and subtle cabinetry detailing make the kitchen read as a finished space.
-  const basin = new THREE.Mesh(new THREE.BoxGeometry(.92,.025,.5),new THREE.MeshStandardMaterial({color:0x202326,roughness:.22,metalness:.48}));basin.position.set(1.18,.951,-.6);g.add(basin);
-  const basinInner = new THREE.Mesh(new THREE.BoxGeometry(.78,.012,.37),new THREE.MeshStandardMaterial({color:0x101416,roughness:.16,metalness:.35}));basinInner.position.set(1.18,.97,-.6);g.add(basinInner);
+  const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
+  softBox(g,1.02,.035,.6,sinkMat,1.18,.967,-.6,.09);
+  softBox(g,.78,.018,.38,new THREE.MeshStandardMaterial({color:0x111719,roughness:.13,metalness:.32}),1.18,.986,-.6,.08);
   const tapStem = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.48,20),mats.brass);tapStem.position.set(1.18,1.2,-1.27);g.add(tapStem);
   const tapArch = new THREE.Mesh(new THREE.TorusGeometry(.22,.035,12,36,Math.PI),mats.brass);tapArch.rotation.z=Math.PI;tapArch.position.set(1.18,1.42,-1.27);g.add(tapArch);
   const tapSpout = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.24,16),mats.brass);tapSpout.rotation.x=Math.PI/2;tapSpout.position.set(1.18,1.3,-1.04);g.add(tapSpout);
@@ -312,7 +337,11 @@ function buildKitchen(){
   const branch=new THREE.Mesh(new THREE.CylinderGeometry(.008,.012,.72,8),new THREE.MeshStandardMaterial({color:0x71634d}));
   branch.position.set(-1.55,1.67,-.48);branch.rotation.z=-.2;g.add(branch);
   // window wall (left) with glow
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7), new THREE.MeshBasicMaterial({ color:0xdceaf5 })); win.position.set(-W/2 + .05, 2, -1); win.rotation.y = Math.PI/2; g.add(win);
+  const viewCanvas=document.createElement('canvas');viewCanvas.width=512;viewCanvas.height=320;const vg=viewCanvas.getContext('2d');
+  const sky=vg.createLinearGradient(0,0,0,320);sky.addColorStop(0,'#b9c9ce');sky.addColorStop(.55,'#e0d8c5');sky.addColorStop(1,'#6d806d');vg.fillStyle=sky;vg.fillRect(0,0,512,320);
+  for(let i=0;i<34;i++){const x=(i*83)%560-25,y=120+(i*47)%150,rad=22+(i*19)%55;vg.fillStyle=['#657d65','#829071','#526c5a','#a0a083'][i%4];vg.beginPath();vg.arc(x,y,rad,0,Math.PI*2);vg.fill();}
+  const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.7), new THREE.MeshBasicMaterial({ map:exterior })); win.position.set(-W/2 + .05, 2, -1); win.rotation.y = Math.PI/2; g.add(win);
   box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -3.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, 1.5); box(g, .06, 2.8, .06, mats.dark, -W/2 + .06, 2, -1);
   // doors
   const d1 = door(g, 'right', 2.5, 'Vanities & Baths', 'spa');
@@ -336,7 +365,8 @@ function buildSpa(){
   box(g, 3.2, .8, .62, mats.walnut, 4.7, .5, -D/2 + .4);
   stoneBox(g,3.4,.06,.72,'nero-marquina',4.7,.93,-D/2 + .42,'spa');
   const vw = stonePlane(g,3.4,2.5,'verde-alpi',4.7,2.2,-D/2 + .05,'spa');
-  const mir = new THREE.Mesh(new THREE.CircleGeometry(.75, 48), new THREE.MeshBasicMaterial({ color:0xf5f0e6 })); mir.position.set(4.7, 2.15, -D/2 + .07); g.add(mir);
+  const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x536064,metalness:.72,roughness:.16,envMapIntensity:1.25,clearcoat:.4});
+  const mir = new THREE.Mesh(new THREE.CircleGeometry(.75, 64), mirrorMat); mir.position.set(4.7, 2.15, -D/2 + .07); g.add(mir);
   // Backlit vanity mirror with a fine brass halo and integrated basin.
   const mirrorHalo=new THREE.Mesh(new THREE.TorusGeometry(.79,.025,12,64),mats.brass);
   mirrorHalo.position.set(4.7,2.15,-D/2+.09);g.add(mirrorHalo);
@@ -348,8 +378,10 @@ function buildSpa(){
   vanityTap.position.set(4.7,1.14,-5.13);g.add(vanityTap);
   const towel=new THREE.Mesh(new THREE.BoxGeometry(.42,.06,.28),mats.fabric);towel.position.set(5.9,.98,-5.12);g.add(towel);
   // freestanding tub
-  box(g, 2.1, .62, 1.0, mats['arabescato-corchia'], 2.2, .31, 0);
-  box(g, 1.8, .03, .72, new THREE.MeshStandardMaterial({ color:0x20303a, roughness:.05, metalness:.4 }), 2.2, .63, 0);
+  const tubOuter=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.48,.08),new THREE.Vector2(.72,.13),new THREE.Vector2(.91,.3),new THREE.Vector2(1.0,.58),new THREE.Vector2(.98,.68)],64),mats['arabescato-corchia']);
+  tubOuter.scale.z=.58;tubOuter.position.set(2.2,0,0);g.add(tubOuter);
+  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.88,64),new THREE.MeshPhysicalMaterial({color:0x596d70,roughness:.08,metalness:.18,transparent:true,opacity:.72,clearcoat:1}));
+  tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.56;tubWater.position.set(2.2,.59,0);g.add(tubWater);
   const spout = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .8, 12), mats.brass); spout.position.set(3.2, .4, 0); g.add(spout);
   box(g, 3.1, .06, 1.6, mats['travertino-navona'], 2.2, .03, 0);
   // right wall shower glass
@@ -478,13 +510,18 @@ function boot(){
   const mobile = matchMedia('(max-width: 760px)').matches;
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.35 : 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
+  const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
+  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
-  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x51483c, 1.05));
-  const keyLight=new THREE.DirectionalLight(0xffedcf,1.45);keyLight.position.set(-3,7,5);scene.add(keyLight);
-  const fillLight=new THREE.DirectionalLight(0xc8d7e8,.42);fillLight.position.set(5,4,-3);scene.add(fillLight);
-  for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 9, 22, 2); scene.add(l); lightPool.push(l); }
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x51483c, .72));
+  const keyLight=new THREE.DirectionalLight(0xffedcf,2.1);keyLight.position.set(-3,7,5);keyLight.castShadow=true;
+  keyLight.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);keyLight.shadow.camera.left=-11;keyLight.shadow.camera.right=11;keyLight.shadow.camera.top=8;keyLight.shadow.camera.bottom=-8;keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=24;keyLight.shadow.bias=-.00018;keyLight.shadow.normalBias=.025;scene.add(keyLight);
+  const fillLight=new THREE.DirectionalLight(0xc8d7e8,.3);fillLight.position.set(5,4,-3);scene.add(fillLight);
+  for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 7, 22, 2); scene.add(l); lightPool.push(l); }
   makeMaterials(); buildGallery(); buildKitchen(); buildSpa();
+  scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   const nav = $('rooms'); catalog.rooms.forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
   showRoom('gallery', true); started = true; return true;
 }
