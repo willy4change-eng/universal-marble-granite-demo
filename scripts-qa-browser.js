@@ -1,0 +1,46 @@
+const {chromium}=require('playwright');
+const fs=require('fs');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']});
+ const page=await browser.newPage({viewport:{width:1440,height:950}}),errs=[],bad=[];
+ page.on('pageerror',e=>errs.push(e.message));page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});
+ await page.goto('http://127.0.0.1:3004/',{waitUntil:'networkidle'});
+ await page.locator('#skip').click().catch(()=>{});
+ await page.waitForFunction(()=>document.body.classList.contains('ready'),{timeout:10000});
+ const canvas=await page.locator('#bg').evaluate(c=>({w:c.width,h:c.height,webgl:!!(c.getContext('webgl2')||c.getContext('webgl'))}));
+ console.log('HERO_CANVAS',JSON.stringify(canvas));
+ await page.locator('[data-showroom="section"]').click();
+ await page.waitForFunction(()=>document.querySelector('#sr-wrap').classList.contains('open'));
+ const nav=page.locator('#sr-rooms button');console.log('ROOM_BUTTONS',await nav.allTextContents());
+ await nav.filter({hasText:'Kitchen'}).click();
+ await page.waitForFunction(()=>document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'),{timeout:8000});
+ console.log('ROOM_KITCHEN',await page.locator('#sr-roomName').innerText());
+ await nav.filter({hasText:'Vanities'}).click();
+ await page.waitForFunction(()=>/bath|vanit/i.test(document.querySelector('#sr-roomName').textContent),{timeout:8000});
+ console.log('ROOM_SPA',await page.locator('#sr-roomName').innerText());
+ await page.locator('#sr-closeSr').click();
+ await page.locator('#replay').scrollIntoViewIfNeeded();await page.locator('#replay').click();
+ await page.waitForFunction(()=>document.querySelector('#intro').classList.contains('on'));
+ await page.locator('#skip').click();await page.waitForFunction(()=>document.body.classList.contains('ready'));
+ console.log('INTRO_REPLAY_OK');
+ for(const id of ['work','stone','showroom','appointments','visit']){await page.locator('#'+id).scrollIntoViewIfNeeded();await page.waitForTimeout(100)}
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'/tmp/universal-production-desktop.png',fullPage:true});
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await mobile.goto('http://127.0.0.1:3004/',{waitUntil:'networkidle'});await mobile.locator('#skip').click().catch(()=>{});
+ await mobile.waitForFunction(()=>document.body.classList.contains('ready'),{timeout:10000});
+ const ov=await mobile.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+ console.log('MOBILE_WIDTH',JSON.stringify(ov));
+ for(const id of ['work','stone','showroom','appointments','visit']){await mobile.locator('#'+id).scrollIntoViewIfNeeded();await mobile.waitForTimeout(100)}
+ await mobile.evaluate(()=>scrollTo(0,0));await mobile.screenshot({path:'/tmp/universal-production-mobile.png',fullPage:true});await mobile.close();
+ const ops=await browser.newPage();await ops.goto('http://127.0.0.1:3004/operations',{waitUntil:'networkidle'});
+ const token=fs.readFileSync('.env.local','utf8').match(/^ADMIN_TOKEN=(.+)$/m)[1];
+ await ops.locator('#token').fill(token);await ops.locator('#connect').click();await ops.waitForFunction(()=>!document.querySelector('#app').hidden);
+ console.log('OPS_DASHBOARD',await ops.locator('#app').isVisible());
+ console.log('RECIPIENT_SETUP_UI',await ops.locator('#staffEmail').isVisible(),await ops.locator('#staffPhone').isVisible(),await ops.locator('#verifyEmailCode').isVisible(),await ops.locator('#verifyPhoneCode').isVisible());
+ await ops.locator('#staffEmail').fill('qa@example.com');await ops.locator('#requestEmailCode').click();await ops.waitForTimeout(150);console.log('EMAIL_SETUP_GATED',await ops.locator('#emailRecipientMsg').innerText());
+ await ops.locator('#staffPhone').fill('+12125550123');await ops.locator('#requestPhoneCode').click();await ops.waitForTimeout(150);console.log('SMS_SETUP_GATED',await ops.locator('#phoneRecipientMsg').innerText());
+ await ops.locator('#testNotifications').click();await ops.waitForTimeout(300);
+ console.log('NOTIFICATION_TEST_GATED',await ops.locator('#testResult').innerText());
+ console.log('PAGE_ERRORS',JSON.stringify(errs));console.log('HTTP_ERRORS',JSON.stringify(bad));
+ await browser.close();if(errs.length||bad.length)process.exitCode=1;
+})().catch(e=>{console.error(e.stack);process.exitCode=1});
