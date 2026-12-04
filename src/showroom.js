@@ -712,19 +712,19 @@ function buildLiving(){
     const pillow=softBox(sofaGroup,.56,.38,.2,accentMat,x,y,z,.14);
     pillow.rotation.z=rot;
   }
-  sofaGroup.position.set(-.95,0,-2.27);sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
+  sofaGroup.position.set(2.05,0,-2.27);sofaGroup.rotation.y=Math.PI;sofaGroup.scale.set(.9,.92,.92);g.add(sofaGroup);
   // A generous, low-pile wool rug anchors the seating group and visually separates it
   // from the hard stone floor. Soft contact shadows keep every piece grounded.
   const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(9.7,5.45),mats.rug);
-  livingRug.rotation.x=-Math.PI/2;livingRug.position.set(-1,.035,1.05);g.add(livingRug);
-  floorShadow(g,-.95,-.55,4.9,2.15,.34);
-  floorShadow(g,-.95,1.02,2.8,1.55,.28);
+  livingRug.rotation.x=-Math.PI/2;livingRug.position.set(1.25,.035,-1.35);g.add(livingRug);
+  floorShadow(g,2.05,-.55,4.9,2.15,.34);
+  floorShadow(g,1.15,-2.25,2.8,1.55,.28);
   // The stone coffee table stays procedural so its slab remains live-swappable from the stone panel.
-  softBox(g,2.25,.18,1.12,mats.dark,-.95,.48,1.02,.16);
-  softStoneBox(g,2.34,.12,1.2,'nero-marquina',-.95,.61,1.02,'living',.1);
-  for(const x of [-1.68,-.22]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,1.02);g.add(leg);}
-  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-1.18+i*.12,.73,.96+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
-  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(-.35,.76,1.1);g.add(bowl);
+  softBox(g,2.25,.18,1.12,mats.dark,1.15,.48,-2.25,.16);
+  softStoneBox(g,2.34,.12,1.2,'nero-marquina',1.15,.61,-2.25,'living',.1);
+  for(const x of [.42,1.88]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,-2.25);g.add(leg);}
+  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,.92+i*.12,.73,-2.3+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(1.75,.76,-2.2);g.add(bowl);
   // Keep the fireplace's central sightline open: the two lounge chairs sit wide
   // at the edges of the rug, angled inward toward the conversation area.
   const chairPlacements=[[-5.05,1.85],[3.15,1.85]];
