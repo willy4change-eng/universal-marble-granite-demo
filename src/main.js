@@ -263,19 +263,40 @@ if (apptForm) {
   });
   $('a-again').onclick=()=>{$('a-thanks').classList.remove('show');apptForm.classList.remove('hide');apptTime.innerHTML='<option value="">Choose a date first</option>';};
 }
-// Reveal the actual website immediately. Decorative motion must never block content.
-document.body.classList.add('ready');
-document.body.classList.remove('lock');
-const intro = $('intro');
-if (intro) intro.classList.add('off');
-// Start the original animated stone hero now that the intro no longer controls it.
-if (hero) hero.go();
+// Run the original cinematic particle intro, but never let it trap visitors on a blank screen.
+function runIntro(replay = false){
+  let revealed = false, finished = false;
+  const intro = $('intro');
+  let safetyTimer;
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    document.body.classList.add('ready');
+    document.body.classList.remove('lock');
+    hero && hero.go(!!replay);
+  };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(safetyTimer);
+    reveal();
+    if (intro){ intro.classList.remove('on','out'); intro.classList.add('off'); }
+    document.body.classList.remove('lock');
+  };
+  safetyTimer = setTimeout(finish, 8500);
+  try { playIntro({ onReveal: reveal, onDone: finish }); }
+  catch (error) {
+    console.warn('Cinematic intro unavailable; showing the full website.', error);
+    finish();
+  }
+}
 init().catch(error => {
   console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
 });
+runIntro(false);
 $('replay').addEventListener('click', e => {
   e.preventDefault();
   scrollTo({ top:0, behavior:'smooth' });
-  hero && hero.go(true);
+  runIntro(true);
 });
