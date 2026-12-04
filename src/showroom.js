@@ -954,6 +954,34 @@ function buildSpa(){
   const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.36,28),mats.ceramic);bathPlantPot.position.set(-5.9,.18,2.35);g.add(bathPlantPot);
   const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.36,2.35);g.add(bathPlant);const bathLeaf=new THREE.MeshStandardMaterial({color:0x63785a,roughness:.92,side:THREE.DoubleSide});
   for(let i=0;i<9;i++){const a=i*2.399,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bathLeaf);leaf.scale.set(.075,.48,.035);leaf.position.set(Math.cos(a)*.22,.36+(i%3)*.12,Math.sin(a)*.22);leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.y=a;bathPlant.add(leaf);}
+  // Frameless shower door hardware: discreet hinges, a long pull and a true glass edge.
+  const showerDoor=new THREE.Mesh(new THREE.BoxGeometry(.018,2.48,1.08),new THREE.MeshPhysicalMaterial({color:0xdce8e6,transparent:true,opacity:.13,roughness:.08,metalness:0,transmission:.72,thickness:.018}));
+  showerDoor.position.set(6.18,1.28,2.82);g.add(showerDoor);
+  for(const y of [.48,2.15]){
+    const hinge=new THREE.Mesh(new THREE.BoxGeometry(.055,.19,.09),mats.brass);hinge.position.set(6.16,y,2.24);g.add(hinge);
+  }
+  const pullBar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.58,16),mats.brass);pullBar.position.set(5.92,1.42,2.25);g.add(pullBar);
+  for(const y of [1.17,1.67]){const pullMount=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.07,16),mats.brass);pullMount.rotation.x=Math.PI/2;pullMount.position.set(5.92,y,2.25);g.add(pullMount);}
+  // Recessed shower niche styling: warm shelf wash, stone ledges and restrained bath products.
+  const nicheShelfMat=new THREE.MeshStandardMaterial({color:0xc7b49a,roughness:.32,metalness:.08});
+  for(const y of [1.53,1.91]){
+    const shelf=new THREE.Mesh(new THREE.BoxGeometry(.58,.035,.13),nicheShelfMat);shelf.position.set(7.62,y,1.9);g.add(shelf);
+  }
+  const nicheWash=new THREE.PointLight(0xffd39b,.48,1.25,2);nicheWash.position.set(7.58,2.02,1.72);g.add(nicheWash);
+  const bottleMats=[new THREE.MeshStandardMaterial({color:0x8b6040,roughness:.28}),new THREE.MeshStandardMaterial({color:0xd8c9ae,roughness:.32}),new THREE.MeshStandardMaterial({color:0x56675e,roughness:.3})];
+  for(const [x,y,mi,h] of [[7.43,1.72,0,.19],[7.64,1.72,1,.23],[7.82,2.1,2,.2]]){
+    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,h,20),bottleMats[mi]);bottle.position.set(x,y,1.83);g.add(bottle);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,12),mats.brass);cap.position.set(x,y+h/2+.018,1.83);g.add(cap);
+  }
+  // A neatly folded hotel towel on a heated rail and a small robe hook by the shower.
+  const heatedRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.76,14),mats.brass);heatedRail.rotation.x=Math.PI/2;heatedRail.position.set(7.72,1.12,-.15);g.add(heatedRail);
+  const hotelTowel=softBox(g,.23,.075,.46,mats.fabric,7.61,1.03,-.15,.025);
+  const robeHook=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,10,24,Math.PI*1.35),mats.brass);robeHook.position.set(7.72,1.85,-.72);g.add(robeHook);
+  // Soft water rings catch the light without animated or costly particle effects.
+  for(const radius of [.22,.38]){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.006,6,64),new THREE.MeshPhysicalMaterial({color:0xc5d8d4,roughness:.12,metalness:.12,transparent:true,opacity:.36,clearcoat:1}));
+    ring.rotation.x=Math.PI/2;ring.scale.y=.72;ring.position.set(2.2,.557,0);g.add(ring);
+  }
   const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
   const bathMat=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.05),mats.rug);bathMat.rotation.x=-Math.PI/2;bathMat.position.set(4.65,.025,-3.55);g.add(bathMat);
   softStoneBox(g,1.25,.16,.42,'travertino-navona',6.6,.48,2.8,'spa',.045);
