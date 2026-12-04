@@ -142,6 +142,8 @@ test('quote endpoint validates input and stores a valid request', async () => {
   assert.equal(tooMany.status, 400);
   const badPhoto = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{name:'fake.png',type:'image/png',data:'not-an-image'}]}) });
   assert.equal(badPhoto.status, 400);
+  const spoofedPhoto = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{name:'fake.png',type:'image/png',data:'data:image/png;base64,aGVsbG8='}]}) });
+  assert.equal(spoofedPhoto.status, 400);
   const good = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',project:'countertops',message:'Automated test only',attachments}) });
   assert.equal(good.status, 201);
   const list = await fetch(base + '/api/admin/quotes', { headers:adminHeaders });
