@@ -42,7 +42,7 @@ before(async () => {
     cwd: root,
     env: { ...process.env, NODE_ENV: 'test', PORT: String(port), DATA_DIR: dataDir,
       ADMIN_TOKEN: adminToken, INVENTORY_SYNC_TOKEN: inventoryToken,
-      BOOKING_NOTIFY_EMAIL: '', BOOKING_NOTIFY_PHONE: '' },
+      BOOKING_NOTIFY_EMAIL: 'unverified@example.com', BOOKING_NOTIFY_PHONE: '+12125550123' },
     stdio: 'ignore'
   });
   await waitReady(base, server);
