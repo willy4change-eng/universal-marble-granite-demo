@@ -169,6 +169,7 @@
 
 <div id="sr-wrap" aria-label="3D showroom">
   <canvas id="sr-stage"></canvas>
+  <div id="sr-loading" role="status" aria-live="polite"><div><span class="sr-loader-ring"></span><p>Preparing the showroom</p><small>Building the stone gallery…</small></div></div>
   <button class="x" id="sr-closeSr" aria-label="Close showroom">×</button>
   <div class="sr-top"><div class="sr-brand">Virtual showroom</div><nav id="sr-rooms"></nav></div>
   <div class="sr-lighting" role="group" aria-label="Showroom lighting">
@@ -203,6 +204,6 @@
   window.addEventListener('unhandledrejection',function(){window.clearTimeout(safetyTimer);reveal();});
 })();
 </script>
-<script src="/bundle.js?v=performance-07" defer></script>
+<script src="/bundle.js?v=allrooms-luxury-06" defer></script>
 </body>
 </html>
