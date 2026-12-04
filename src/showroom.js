@@ -111,6 +111,8 @@ const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 const mats = {};            // shared materials
 const stoneCanvases = {};
 const showroomSurfaces = []; // individually swappable stone surfaces
+const animatedFlames = [];
+const animatedFireLights = [];
 
 /* ---------- helpers ---------- */
 function track(type, id){ if (window.__track) return window.__track(type, id); fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type, id}), keepalive:true }).catch(()=>{}); }
@@ -497,8 +499,11 @@ function buildLiving(){
   fg.fillStyle=fireGlow;fg.fillRect(0,0,256,256);fg.beginPath();fg.moveTo(128,250);fg.bezierCurveTo(48,210,80,150,112,112);fg.bezierCurveTo(112,76,132,45,154,14);fg.bezierCurveTo(155,83,222,123,181,203);fg.bezierCurveTo(166,234,148,246,128,250);fg.fillStyle='rgba(255,178,74,.82)';fg.fill();
   const fireTex=new THREE.CanvasTexture(fireCanvas);fireTex.colorSpace=THREE.SRGBColorSpace;
   const fireMat=new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-  for(let i=0;i<7;i++){const flame=new THREE.Sprite(fireMat);flame.scale.set(.42+(i%3)*.06,.72+(i%2)*.12,1);flame.position.set(-2.72+i*.48,.69,-5.2);g.add(flame);}
-  const fireLight=new THREE.PointLight(0xff9a4b,2.6,5,2);fireLight.position.set(-1.28,.82,-4.95);g.add(fireLight);
+  for(let i=0;i<7;i++){const flame=new THREE.Sprite(fireMat);const sx=.36+(i%3)*.07,sy=.62+(i%2)*.13;flame.scale.set(sx,sy,1);flame.position.set(-2.72+i*.48,.69,-5.2);flame.userData={baseX:sx,baseY:sy,phase:i*.83};g.add(flame);animatedFlames.push(flame);}
+  // Dark ceramic fire media, charred oak logs and glowing ember points beneath the flames.
+  for(let i=0;i<5;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.62,12),new THREE.MeshStandardMaterial({color:0x211914,roughness:.92}));log.rotation.z=(i%2?-.16:.12);log.position.set(-2.45+i*.58,.29,-5.12);g.add(log);}
+  for(let i=0;i<18;i++){const ember=new THREE.Mesh(new THREE.SphereGeometry(.025+(i%3)*.008,8,6),new THREE.MeshBasicMaterial({color:i%2?0xff6b2d:0xffc06a}));ember.position.set(-2.85+(i*37%100)/100*3.1,.29+(i%3)*.025,-5.08);g.add(ember);}
+  const fireLight=new THREE.PointLight(0xff9a4b,2.6,5,2);fireLight.position.set(-1.28,.82,-4.95);g.add(fireLight);animatedFireLights.push(fireLight);
   // Floating walnut media console and fine brass reveal.
   softBox(g,4.8,.34,.52,mats.walnut,3.1,.48,-5.05,.045);
   box(g,4.45,.035,.04,mats.brass,3.1,.67,-4.78);
@@ -735,6 +740,8 @@ function frame(){
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
   const r = rooms[current], pulse = 1 + Math.sin(t * 2.6) * .09;
   r.sprites.forEach(s => { if (s.userData.kind === 'product'){ const b = s.userData.base * pulse; s.scale.set(b, b, 1); } });
+  animatedFlames.forEach(f=>{const p=t*8+f.userData.phase;f.scale.set(f.userData.baseX*(.91+Math.sin(p)*.12),f.userData.baseY*(.9+Math.sin(p*1.17)*.16),1);f.rotation.z=Math.sin(p*.7)*.09;});
+  animatedFireLights.forEach((l,i)=>{l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
   r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
