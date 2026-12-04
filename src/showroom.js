@@ -39,11 +39,12 @@ function stoneCanvas(spec, size = 768, seed = 7){
     let x=r()*size,y=r()*size,ang=spec.angle+(r()-.5)*.58;
     const steps=22+Math.floor(r()*28),w=spec.vw*(.45+r()*1.15),pts=[[x,y]];
     for(let k=0;k<steps;k++){ang+=(r()-.5)*.42;x+=Math.cos(ang)*size/27;y+=Math.sin(ang)*size/27;pts.push([x,y]);}
-    const path=()=>{g.beginPath();g.moveTo(...pts[0]);for(const q of pts.slice(1))g.lineTo(...q);};
-    path();g.strokeStyle=rgba(spec.vein,.10);g.lineWidth=w*5.5;g.stroke();
-    path();g.strokeStyle=rgba(spec.vein,.25+r()*.25);g.lineWidth=w*1.8;g.stroke();
-    path();g.strokeStyle=rgba(spec.vein,.48+r()*.42);g.lineWidth=Math.max(.55,w*.32);g.stroke();
-    if(i%2===0){const q=pts[Math.floor(pts.length*.35+r()*pts.length*.4)];g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0]+(r()-.5)*size*.18,q[1]+(r()-.5)*size*.2);g.strokeStyle=rgba(spec.vein,.22);g.lineWidth=.65;g.stroke();}
+    const path=()=>{g.beginPath();g.moveTo(...pts[0]);for(let k=1;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;g.quadraticCurveTo(a[0],a[1],mx,my);}g.lineTo(...pts[pts.length-1]);};
+    path();g.strokeStyle=rgba(spec.vein,.075);g.lineWidth=w*7.5;g.stroke();
+    path();g.strokeStyle=rgba(spec.vein,.16+r()*.16);g.lineWidth=w*2.1;g.stroke();
+    path();g.strokeStyle=rgba(spec.vein,.42+r()*.42);g.lineWidth=Math.max(.45,w*.28);g.stroke();
+    // Hairline mineral fractures and occasional delicate branches create a less repeated, more geological pattern.
+    if(i%2===0){const q=pts[Math.floor(pts.length*.3+r()*pts.length*.45)];g.beginPath();g.moveTo(q[0],q[1]);g.quadraticCurveTo(q[0]+(r()-.5)*size*.08,q[1]+(r()-.5)*size*.08,q[0]+(r()-.5)*size*.2,q[1]+(r()-.5)*size*.22);g.strokeStyle=rgba(spec.vein,.17+r()*.15);g.lineWidth=Math.max(.35,w*.22);g.stroke();}
   }
   for(let i=0;i<size*1.1;i++){const x=r()*size,y=r()*size,a=.025+r()*.09;g.fillStyle=rgba(spec.vein,a);g.fillRect(x,y,.5+r()*1.2,.5+r()*1.2);}
   return c;
@@ -137,10 +138,10 @@ function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
   return stoneSurface(softBox(group,w,h,d,mats[id],x,y,z,r),target);
 }
 function woodCanvas(size=512){
-  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');const r=rng(9182);
   g.fillStyle='#49301f';g.fillRect(0,0,size,size);
   for(let i=0;i<115;i++){
-    const y=(i/115)*size, drift=3+Math.random()*10;
+    const y=(i/115)*size, drift=3+r()*10;
     g.beginPath();g.moveTo(0,y);
     for(let x=0;x<=size;x+=32)g.lineTo(x,y+Math.sin(x/49+i*.7)*drift+Math.sin(x/13+i)*1.2);
     g.strokeStyle=i%5===0?'rgba(205,158,104,.13)':'rgba(12,7,4,.11)';g.lineWidth=i%5===0?2.2:.8;g.stroke();
