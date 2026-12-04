@@ -1,6 +1,6 @@
 # Showroom furniture assets
 
-- `tufted-leather-sofa.glb` — Tufted leather sofa, Poly Haven, released CC0. Source: https://www.innerscene.com/tools/library/3d-parts/tufted-leather-sofa-85cd627c
-- `cantilever-armchair.glb` — Cantilever armchair with chrome tube frame and cognac leather seat/back, Innerscene, released CC0. Source: https://www.innerscene.com/tools/library/3d-parts/cantilever-armchair-chrome-tube-with-leather-seat-and-back-bd046409
+- `haven-sofa.glb` — HAVEN 224 oatmeal two-seat sofa, Innerscene, released CC0. Source: https://www.innerscene.com/tools/library/3d-parts/haven-224-oatmeal-two-seat-sofa-40262c27
+- `oak-leather-armchair.glb` — Oak and leather armchair, Poly Haven via Innerscene, released CC0. Source: https://www.innerscene.com/tools/library/3d-parts/oak-and-leather-armchair-346c4879
 
-Both assets are bundled locally. They load only when the visitor opens the living room; the detailed chair pair is desktop-only. Procedural furniture remains as a fallback while models load or if loading fails.
+Both detailed models load only on desktop after the living room opens. Coordinated procedural furniture remains as the lighter fallback and is used on mobile.

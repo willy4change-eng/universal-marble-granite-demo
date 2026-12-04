@@ -365,6 +365,13 @@ function buildGallery(){
     const wash=new THREE.SpotLight(0xffdfb5,14,8,Math.PI/5,.72,1.5);
     wash.position.set(x,3.75,-4.5);wash.target.position.set(x,1.9,-5.7);g.add(wash,wash.target);
   });
+  // Small engraved-look plaques identify each hero slab without turning the gallery into a catalogue wall.
+  [['CALACATTA ORO',-4.6],['NERO MARQUINA',0],['ARABESCATO',4.6]].forEach(([name,x])=>{
+    const plaque=new THREE.Group();plaque.position.set(x,.42,-5.77);
+    box(plaque,1.72,.22,.045,mats.dark,0,0,0);box(plaque,1.68,.012,.012,mats.brass,0,-.095,.03);
+    const c=document.createElement('canvas');c.width=512;c.height=80;const ctx=c.getContext('2d');ctx.fillStyle='#211b15';ctx.fillRect(0,0,512,80);ctx.fillStyle='#e7cf9d';ctx.font='500 30px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,40);
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));label.position.set(0,0,.027);plaque.add(label);g.add(plaque);
+  });
   // Low museum-style display plinths give the material samples a deliberate gallery presence.
   for(const [x,id] of [[-4.6,'calacatta-oro'],[0,'nero-marquina'],[4.6,'arabescato-corchia']]){
     box(g,.78,.12,.72,mats.dark,x,.08,1.05);
@@ -468,6 +475,12 @@ function buildKitchen(){
     const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,20),mats.brass);
     knob.rotation.x=Math.PI/2;knob.position.set(x,.84,-5.105);g.add(knob);
   }
+  // Warm display niches add depth to the cabinetry while keeping the worktop clear.
+  for(const x of [3.15,4.9]){
+    box(g,1.36,.86,.075,mats.dark,x,2.15,-5.48);box(g,1.27,.76,.025,mats.walnut,x,2.15,-5.425);
+    box(g,1.18,.018,.035,mats.brass,x,1.78,-5.39);ledBar(g,1.12,x,2.54,-5.37);
+    for(let i=0;i<2;i++){const vessel=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.28+i*.07,24),i?mats.ceramic:mats.glass);vessel.position.set(x-.28+i*.55,1.96,-5.34);g.add(vessel);}
+  }
   // Sink, tap and subtle cabinetry detailing make the kitchen read as a finished space.
   const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
   softBox(g,1.02,.035,.6,sinkMat,1.18,.967,-.6,.09);
@@ -561,7 +574,7 @@ function buildLiving(){
   for(let i=0;i<7;i++)box(g,.018,.25,.012,mats.dark,1.25+i*.6,.48,-4.78);
   // Wool rug, stone coffee table and tailored seating arrangement.
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(8.1,5.0),mats.rug);rug.rotation.x=-Math.PI/2;rug.position.set(-.15,.018,1.15);g.add(rug);
-  floorShadow(g,1.72,-1.28,4.55,2.55,.56);
+  floorShadow(g,1.55,-1.42,4.35,2.05,.82);
   floorShadow(g,-3.15,1.5,2.3,2.6,.36);
   floorShadow(g,-.72,.18,3.1,1.9,.42);
   // A lower, offset sectional keeps the fireplace visible and frames the conversation area.
@@ -602,17 +615,17 @@ function buildLiving(){
   for(const x of [-1.42,-.02]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,.18);g.add(leg);}
   for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-.95+i*.12,.73,.12+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(-.12,.76,.22);g.add(bowl);
-  // A pair of tailored lounge chairs balances the sectional across the stone table.
-  for(const [chairIndex,[x,z,rot]] of [[-3.35,.7,.12],[-3.05,2.05,-.12]].entries()){
+  // Two upholstered club chairs turn inward toward the coffee table instead of facing the fireplace in a row.
+  for(const [chairIndex,[x,z]] of [[0,[-2.35,.28]],[1,[-2.35,2.05]]]){
     const chair=new THREE.Group();chair.name='fallback-lounge-chair-'+chairIndex;
-    softBox(chair,1.34,.3,.98,mats.walnut,0,.28,0,.12);
-    softBox(chair,1.28,.22,.88,mats.sofa,0,.48,.02,.105);
-    const chairBack=softBox(chair,1.28,.72,.26,mats.sofa,0,.82,-.36,.17);chairBack.rotation.x=-.08;
-    for(const sx of [-.59,.59]){
-      softBox(chair,.2,.54,.94,mats.sofa,sx,.61,.02,.095);
-      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.25,14),mats.brass);foot.position.set(sx,.13,.34);chair.add(foot);
+    softBox(chair,1.22,.18,1.04,mats.walnut,0,.25,0,.075);softBox(chair,1.08,.22,.9,mats.sofa,0,.48,0,.12);
+    softBox(chair,1.06,.76,.25,mats.sofa,0,.88,-.36,.16);
+    for(const sx of [-.52,.52]){
+      softBox(chair,.19,.5,.94,mats.sofa,sx,.66,-.015,.085);softBox(chair,.2,.055,.84,mats.fabric,sx,.94,-.015,.045);
+      for(const sz of [-.34,.34]){const foot=new THREE.Mesh(new THREE.CylinderGeometry(.028,.035,.22,14),mats.brass);foot.position.set(sx*.88,.11,sz);chair.add(foot);}
     }
-    chair.position.set(x,0,z);chair.rotation.y=rot;g.add(chair);
+    const seam=new THREE.Mesh(new THREE.TorusGeometry(.43,.007,6,40),mats.fabric);seam.scale.set(1.14,.28,.72);seam.position.set(0,.595,.015);chair.add(seam);
+    const dx=-.72-x,dz=.18-z;chair.rotation.y=Math.atan2(-dx,-dz);chair.position.set(x,0,z);g.add(chair);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
   softBox(g,.72,.48,.7,mats.walnut,-3.45,.28,1.95,.08);
@@ -685,35 +698,29 @@ function placeLoadedModel(model,targetWidth,position,rotationY=0){
 function loadLivingAssets(){
   if(livingAssetsRequested||!rooms.living)return;livingAssetsRequested=true;
   const loader=new GLTFLoader();
-  loader.load('/models/tufted-leather-sofa.glb',gltf=>{
+  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/haven-sofa.glb',gltf=>{
     const room=rooms.living?.group;if(!room)return;
-    const model=placeLoadedModel(gltf.scene,3.65,[1.72,0,-1.45],0);if(!model)return;
-    model.name='real-tailored-sectional-sofa';room.add(model);
-    model.traverse(o=>{if(!o.isMesh)return;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{m.map=null;m.color.setHex(0xb58a64);m.roughness=.58;m.metalness=0;m.clearcoat=.14;m.clearcoatRoughness=.48;m.needsUpdate=true;});});
-    // A restrained row of loose cushions breaks up the rear silhouette from the visitor's viewpoint.
-    const pillowMap=tex(textileCanvas('#c7b69c'),2,2);
-    const pillowMat=new THREE.MeshPhysicalMaterial({color:0xf1e5d2,map:pillowMap,roughness:.98,bumpMap:pillowMap,bumpScale:.012});
-    const accentMap=tex(textileCanvas('#a88f72'),2,2);
-    const accentMat=new THREE.MeshPhysicalMaterial({color:0xe0c9a8,map:accentMap,roughness:.96,bumpMap:accentMap,bumpScale:.014});
-    [[.62,1.42,-.58,-.12],[1.72,1.46,-.58,.04],[2.82,1.4,-.58,.13]].forEach(([x,y,z,rot],i)=>{
-      const cushion=new THREE.Mesh(new RoundedBoxGeometry(.64,.34,.18,10,.12),i===1?accentMat:pillowMat);
-      cushion.position.set(x,1.23,z);cushion.rotation.z=rot;cushion.rotation.x=-.08;cushion.castShadow=!matchMedia('(max-width: 760px)').matches;cushion.receiveShadow=!matchMedia('(max-width: 760px)').matches;room.add(cushion);
-      const seam=new THREE.Mesh(new THREE.TorusGeometry(.25,.007,6,40),mats.fabric);seam.scale.set(1.18,.72,.3);seam.position.set(x,1.23,z+.095);seam.rotation.z=rot;room.add(seam);
-    });
+    const model=placeLoadedModel(gltf.scene,3.9,[1.55,0,-1.42],Math.PI);if(!model)return;
+    model.position.y-=.12;model.name='real-tailored-sectional-sofa';room.add(model);
+    model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;});
     const fallback=room.getObjectByName('fallback-sectional-sofa');if(fallback)fallback.visible=false;
     if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
   },undefined,error=>console.warn('Using the built-in sofa model:',error?.message||error));
-  // Mobile keeps the lighter hand-built accent chairs; the detailed PBR pair is desktop-only.
-  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/cantilever-armchair.glb',gltf=>{
+  if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/oak-leather-armchair.glb',gltf=>{
     const room=rooms.living?.group;if(!room)return;
-    const placements=[[-2.75,.82,.12],[-2.62,2.48,-.12]];
+    const placements=[[-2.35,.28,-1.5],[-2.35,2.05,-.72]];
     placements.forEach(([x,z,rot],i)=>{
-      const model=placeLoadedModel(gltf.scene.clone(true),.9,[x,0,z],rot);if(!model)return;
-      model.name='real-lounge-chair-'+i;room.add(model);
-      const fallback=room.getObjectByName('fallback-lounge-chair-'+i);if(fallback)fallback.visible=false;
-      if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
+      const model=placeLoadedModel(gltf.scene.clone(true),.96,[x,0,z],rot);if(!model)return;
+      model.name='real-oak-leather-lounge-chair-'+i;
+      model.traverse(o=>{if(!o.isMesh)return;const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{
+        if(m.name?.includes('pillow')){m.map=mats.leather.map;m.bumpMap=mats.leather.bumpMap;m.bumpScale=.012;m.color.setHex(0xd0ad85);m.roughness=.68;m.metalness=0;m.clearcoat=.12;m.needsUpdate=true;}
+        else if(m.name?.includes('legs')){m.color.setHex(0xd1b18b);m.roughness=.56;m.metalness=.02;m.needsUpdate=true;}
+      });});
+      room.add(model);const fallback=room.getObjectByName('fallback-lounge-chair-'+i);if(fallback)fallback.visible=false;
     });
+    if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
   },undefined,error=>console.warn('Using the built-in lounge chairs:',error?.message||error));
+
 }
 
 function buildSpa(){
@@ -728,11 +735,15 @@ function buildSpa(){
   box(g, 3.2, .8, .62, mats.walnut, 4.7, .5, -D/2 + .4);
   stoneBox(g,3.4,.06,.72,'nero-marquina',4.7,.93,-D/2 + .42,'spa');
   const vw = stonePlane(g,3.4,2.5,'verde-alpi',4.7,2.2,-D/2 + .05,'spa');
-  const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x536064,metalness:.72,roughness:.16,envMapIntensity:1.25,clearcoat:.4});
-  const mir = new THREE.Mesh(new THREE.CircleGeometry(.75, 64), mirrorMat); mir.position.set(4.7, 2.15, -D/2 + .07); g.add(mir);
-  // Backlit vanity mirror with a fine brass halo and integrated basin.
-  const mirrorHalo=new THREE.Mesh(new THREE.TorusGeometry(.79,.025,12,64),mats.brass);
-  mirrorHalo.position.set(4.7,2.15,-D/2+.09);g.add(mirrorHalo);
+  const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x849092,metalness:.48,roughness:.13,envMapIntensity:1.35,clearcoat:.65,clearcoatRoughness:.12});
+  // A tall rounded-rectangle mirror feels more like a fitted luxury vanity than a floating circular prop.
+  softBox(g,1.52,1.82,.075,mats.brass,4.7,2.2,-5.79,.22);
+  softBox(g,1.43,1.73,.045,mirrorMat,4.7,2.2,-5.735,.19);
+  for(const x of [3.78,5.62]){
+    softBox(g,.065,.82,.075,mats.brass,x,2.22,-5.7,.03);
+    const sconce=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.42,6,12),mats.warmGlow);sconce.position.set(x,2.22,-5.63);g.add(sconce);
+    const glow=new THREE.PointLight(0xffd5a0,.42,1.8,2);glow.position.set(x,2.22,-5.25);g.add(glow);
+  }
   const basinTop=new THREE.Mesh(new THREE.BoxGeometry(1.08,.025,.42),new THREE.MeshStandardMaterial({color:0x1d2527,roughness:.2,metalness:.35}));
   basinTop.position.set(4.7,.975,-5.42);g.add(basinTop);
   const basinInset=new THREE.Mesh(new THREE.BoxGeometry(.78,.012,.28),new THREE.MeshStandardMaterial({color:0x111719,roughness:.12,metalness:.25}));
@@ -743,10 +754,12 @@ function buildSpa(){
   const vanityGlow=new THREE.PointLight(0xffd8a8,.8,2.8,2);vanityGlow.position.set(4.7,2.15,-5.0);g.add(vanityGlow);
   const towel=new THREE.Mesh(new THREE.BoxGeometry(.42,.06,.28),mats.fabric);towel.position.set(5.9,.98,-5.12);g.add(towel);
   // freestanding tub
-  const tubOuter=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.48,.08),new THREE.Vector2(.72,.13),new THREE.Vector2(.91,.3),new THREE.Vector2(1.0,.58),new THREE.Vector2(.98,.68)],64),mats['arabescato-corchia']);
-  tubOuter.scale.z=.58;tubOuter.position.set(2.2,0,0);g.add(tubOuter);
-  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.88,64),new THREE.MeshPhysicalMaterial({color:0x596d70,roughness:.08,metalness:.18,transparent:true,opacity:.72,clearcoat:1}));
-  tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.56;tubWater.position.set(2.2,.59,0);g.add(tubWater);
+  const tubProfile=[new THREE.Vector2(.42,.10),new THREE.Vector2(.62,.12),new THREE.Vector2(.78,.2),new THREE.Vector2(.9,.38),new THREE.Vector2(.94,.58),new THREE.Vector2(.91,.68),new THREE.Vector2(.84,.7),new THREE.Vector2(.79,.63),new THREE.Vector2(.75,.48),new THREE.Vector2(.64,.28),new THREE.Vector2(.46,.2)];
+  const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,96),new THREE.MeshPhysicalMaterial({color:0xe7e2d9,roughness:.24,clearcoat:.38,clearcoatRoughness:.24}));
+  tubOuter.scale.z=.72;tubOuter.position.set(2.2,0,0);g.add(tubOuter);
+  const tubRim=new THREE.Mesh(new THREE.TorusGeometry(.88,.035,14,96),mats['arabescato-corchia']);tubRim.scale.z=.72;tubRim.rotation.x=Math.PI/2;tubRim.position.set(2.2,.66,0);g.add(tubRim);
+  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,96),new THREE.MeshPhysicalMaterial({color:0x718486,roughness:.1,metalness:.12,transparent:true,opacity:.66,clearcoat:1}));
+  tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.72;tubWater.position.set(2.2,.55,0);g.add(tubWater);
   const spout = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .8, 12), mats.brass); spout.position.set(3.2, .4, 0); g.add(spout);
   box(g, 3.1, .06, 1.6, mats['travertino-navona'], 2.2, .03, 0);
   softBox(g,1.75,.46,.48,mats.dark,6.35,.25,3.72,.06);
@@ -779,6 +792,15 @@ function buildSpa(){
   box(g,.94,.74,.035,mats['travertino-navona'],1.05,2.15,-5.53);
   box(g,.88,.025,.05,mats.brass,1.05,1.82,-5.48);
   const nicheLight=new THREE.PointLight(0xffd5a0,.9,2.4,2);nicheLight.position.set(1.05,2.48,-5.18);g.add(nicheLight);
+  // Bath-side stool, folded linen and a quiet plant add residential scale to the spa.
+  softBox(g,.72,.34,.52,mats.walnut,.15,.28,1.15,.09);softBox(g,.64,.055,.46,mats.fabric,.15,.48,1.15,.055);
+  for(const x of [-.1,.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,14),mats.brass);leg.position.set(x,.14,1.15);g.add(leg);}
+  const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.36,28),mats.ceramic);bathPlantPot.position.set(-5.9,.18,2.35);g.add(bathPlantPot);
+  const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.36,2.35);g.add(bathPlant);const bathLeaf=new THREE.MeshStandardMaterial({color:0x63785a,roughness:.92,side:THREE.DoubleSide});
+  for(let i=0;i<9;i++){const a=i*2.399,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bathLeaf);leaf.scale.set(.075,.48,.035);leaf.position.set(Math.cos(a)*.22,.36+(i%3)*.12,Math.sin(a)*.22);leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.y=a;bathPlant.add(leaf);}
+  const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
+  const bathMat=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.05),mats.rug);bathMat.rotation.x=-Math.PI/2;bathMat.position.set(4.65,.025,-3.55);g.add(bathMat);
+  softStoneBox(g,1.25,.16,.42,'travertino-navona',6.6,.48,2.8,'spa',.045);
   // Large-format floor tile joints and subtle brass inlays.
   for(let x=-6;x<=6;x+=2)box(g,.012,.006,11.5,mats.brass,x,.008,0);
   for(let z=-5;z<=5;z+=2)box(g,15.5,.006,.012,mats.brass,0,.009,z);
@@ -835,8 +857,8 @@ function showRoom(key, silent){
   if(keyLightRef?.shadow)keyLightRef.shadow.needsUpdate=true;
   const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
-  camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 1.0 : 0));
-  camera.fov = key === 'living' ? (mobile ? 74 : 59) : (mobile ? 64 : fov);
+  camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
+  camera.fov = key === 'living' ? (mobile ? 78 : 59) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
   targetYaw = yaw = key === 'living' ? .12 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
