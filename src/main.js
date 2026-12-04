@@ -210,7 +210,15 @@ let hero = null;
 try { hero = initHero($('bg'), { delayIntro:true }); }
 catch (error) { console.warn('Decorative hero animation unavailable; continuing with the website.', error); }
 if (!hero) $('bg').style.display = 'none';
-function startShowroom(from){ if (!catalog) return; track('cta', from); hero && hero.pause(true); openShowroom(catalog); }
+async function startShowroom(from){
+  // A fast visitor can click before the catalog request finishes. Never silently
+  // discard that first click; fetch the small catalog and continue into the room.
+  if(!catalog){
+    try{const r=await fetch('/api/catalog');if(!r.ok)throw new Error('Catalog unavailable');catalog=await r.json();}
+    catch(error){console.error('Showroom catalog could not be loaded:',error);return;}
+  }
+  track('cta',from);hero&&hero.pause(true);openShowroom(catalog);
+}
 document.querySelectorAll('[data-showroom]').forEach(b => b.addEventListener('click', () => startShowroom(b.dataset.showroom)));
 const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.contains('open')) hero && hero.pause(false); }).observe(wrap, { attributes:true, attributeFilter:['class'] });
 window.__askStone = s => { if (!s) return; $('message').value = `I'm interested in a stone like: ${s.name}. `; window.__setProject && window.__setProject('countertops'); track('cta', 'ask-' + s.id); $('quote').scrollIntoView({ behavior:'smooth', block:'center' }); setTimeout(() => $('message').focus(), 700); };
