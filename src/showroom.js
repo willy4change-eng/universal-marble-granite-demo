@@ -616,7 +616,7 @@ function buildLiving(){
   for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-1.18+i*.12,.73,.96+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(-.35,.76,1.1);g.add(bowl);
   // Two upholstered club chairs turn inward toward the coffee table instead of facing the fireplace in a row.
-  for(const [chairIndex,[x,z]] of [[0,[-4.05,.22]],[1,[2.15,1.95]]]){
+  for(const [chairIndex,[x,z]] of [[0,[-3.45,1.85]],[1,[1.55,1.85]]]){
     const chair=new THREE.Group();chair.name='fallback-lounge-chair-'+chairIndex;
     softBox(chair,1.22,.18,1.04,mats.walnut,0,.25,0,.075);softBox(chair,1.08,.22,.9,mats.sofa,0,.48,0,.12);
     softBox(chair,1.06,.76,.25,mats.sofa,0,.88,-.36,.16);
@@ -628,12 +628,12 @@ function buildLiving(){
     const dx=-.95-x,dz=1.02-z;chair.rotation.y=Math.atan2(-dx,-dz);chair.position.set(x,0,z);g.add(chair);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
-  softBox(g,.72,.48,.7,mats.walnut,-3.45,.28,1.95,.08);
-  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-3.45,.75,1.95);g.add(vase);
-  const lampTable=softBox(g,.82,.12,.68,mats.walnut,-4.25,.52,.9,.06);
-  const sideLampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);sideLampStem.position.set(-4.25,.79,.9);g.add(sideLampStem);
-  const sideLampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);sideLampShade.position.set(-4.25,1.15,.9);g.add(sideLampShade);
-  const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(-4.25,1.12,.9);g.add(lampGlow);
+  softBox(g,.72,.48,.7,mats.walnut,-4.65,.28,-.35,.08);
+  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-4.65,.75,-.35);g.add(vase);
+  const lampTable=softBox(g,.82,.12,.68,mats.walnut,2.65,.52,-.35,.06);
+  const sideLampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);sideLampStem.position.set(2.65,.79,-.35);g.add(sideLampStem);
+  const sideLampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);sideLampShade.position.set(2.65,1.15,-.35);g.add(sideLampShade);
+  const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(2.65,1.12,-.35);g.add(lampGlow);
   const planter=new THREE.Mesh(new THREE.CylinderGeometry(.3,.23,.55,32),new THREE.MeshStandardMaterial({color:0x71685c,roughness:.82}));planter.position.set(6,.28,-1.6);g.add(planter);
   const foliage=new THREE.Group();foliage.position.set(6,.52,-1.6);g.add(foliage);
   const leafMatA=new THREE.MeshStandardMaterial({color:0x53664a,roughness:.88,side:THREE.DoubleSide});const leafMatB=new THREE.MeshStandardMaterial({color:0x788567,roughness:.9,side:THREE.DoubleSide});
@@ -700,7 +700,7 @@ function loadLivingAssets(){
   const loader=new GLTFLoader();
   if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/haven-sofa.glb',gltf=>{
     const room=rooms.living?.group;if(!room)return;
-    const model=placeLoadedModel(gltf.scene,3.9,[-.95,0,-1.12],Math.PI);if(!model)return;
+    const model=placeLoadedModel(gltf.scene,4.05,[-.95,0,-1.55],Math.PI);if(!model)return;
     model.position.y-=.12;model.name='real-tailored-sectional-sofa';room.add(model);
     model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;});
     const fallback=room.getObjectByName('fallback-sectional-sofa');if(fallback)fallback.visible=false;
@@ -708,7 +708,7 @@ function loadLivingAssets(){
   },undefined,error=>console.warn('Using the built-in sofa model:',error?.message||error));
   if(!matchMedia('(max-width: 760px)').matches)loader.load('/models/oak-leather-armchair.glb',gltf=>{
     const room=rooms.living?.group;if(!room)return;
-    const placements=[[-4.05,.22,Math.atan2(-(-.95+4.05),-(1.02-.22))],[2.15,1.95,Math.atan2(-(-.95-2.15),-(1.02-1.95))]];
+    const placements=[[-3.45,1.85,Math.atan2(-(-.95+3.45),-(1.02-1.85))],[1.55,1.85,Math.atan2(-(-.95-1.55),-(1.02-1.85))]];
     placements.forEach(([x,z,rot],i)=>{
       const model=placeLoadedModel(gltf.scene.clone(true),.96,[x,0,z],rot);if(!model)return;
       model.name='real-oak-leather-lounge-chair-'+i;
