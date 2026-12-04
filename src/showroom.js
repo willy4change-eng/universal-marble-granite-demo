@@ -21,32 +21,66 @@ function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n>>1
 function stoneCanvas(spec, size = 768, seed = 7){
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d', { alpha:false }); const r = rng(seed);
-  g.fillStyle = spec.base; g.fillRect(0, 0, size, size);
-  // Broad mineral movement: overlapping translucent clouds rather than flat colour.
-  for (let i = 0; i < 105; i++){
-    const x = r()*size, y = r()*size, rx = 35 + r()*210, ry = 24 + r()*170;
-    g.save(); g.translate(x,y); g.rotate((r()-.5)*1.4); g.scale(1, ry/rx);
-    const gr = g.createRadialGradient(0,0,0,0,0,rx);
-    gr.addColorStop(0, rgba(spec.cloud,.05+r()*.13)); gr.addColorStop(.72,rgba(spec.cloud,.025)); gr.addColorStop(1,rgba(spec.cloud,0));
-    g.fillStyle=gr; g.beginPath(); g.arc(0,0,rx,0,Math.PI*2); g.fill(); g.restore();
+  g.fillStyle = spec.base; g.fillRect(0,0,size,size);
+  // Large, soft mineral clouds give each slab depth before the veins are drawn.
+  for(let i=0;i<150;i++){
+    const x=r()*size,y=r()*size,rx=28+r()*260,ry=18+r()*190;
+    g.save();g.translate(x,y);g.rotate((r()-.5)*1.7);g.scale(1,ry/rx);
+    const gr=g.createRadialGradient(0,0,0,0,0,rx);
+    gr.addColorStop(0,rgba(spec.cloud,.035+r()*.12));
+    gr.addColorStop(.58,rgba(spec.cloud,.025+r()*.045));
+    gr.addColorStop(1,rgba(spec.cloud,0));
+    g.fillStyle=gr;g.beginPath();g.arc(0,0,rx,0,Math.PI*2);g.fill();g.restore();
   }
-  const image=g.getImageData(0,0,size,size), px=image.data;
-  for(let i=0;i<px.length;i+=4){const n=(r()-.5)*9;px[i]=Math.max(0,Math.min(255,px[i]+n));px[i+1]=Math.max(0,Math.min(255,px[i+1]+n));px[i+2]=Math.max(0,Math.min(255,px[i+2]+n));}
+  // Fine mineral grain: restrained multi-scale noise, not a flat computer gradient.
+  const image=g.getImageData(0,0,size,size),px=image.data;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=(y*size+x)*4;
+    const n=(r()-.5)*5.5 + Math.sin(x*.035+y*.019)*.75 + Math.sin(x*.009-y*.013)*.9;
+    px[i]=Math.max(0,Math.min(255,px[i]+n));
+    px[i+1]=Math.max(0,Math.min(255,px[i+1]+n));
+    px[i+2]=Math.max(0,Math.min(255,px[i+2]+n));
+  }
   g.putImageData(image,0,0);
-  g.lineCap='round'; g.lineJoin='round';
-  const primary=Math.max(8,Math.round(spec.veins*.72));
+  g.lineCap='round';g.lineJoin='round';
+  const drawVein=(pts,w,alpha)=>{
+    const path=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length-1;k++){const a=pts[k],b=pts[k+1];g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}g.lineTo(pts[pts.length-1][0],pts[pts.length-1][1]);};
+    path();g.strokeStyle=rgba(spec.vein,alpha*.17);g.lineWidth=w*7.2;g.stroke();
+    path();g.strokeStyle=rgba(spec.vein,alpha*.42);g.lineWidth=w*2.2;g.stroke();
+    path();g.strokeStyle=rgba(spec.vein,alpha);g.lineWidth=Math.max(.38,w*.3);g.stroke();
+    // A fine highlight/shadow pair gives the mineral fracture a little depth.
+    g.save();g.translate(-.7,-.55);path();g.strokeStyle='rgba(255,255,255,.11)';g.lineWidth=Math.max(.35,w*.16);g.stroke();g.restore();
+  };
+  const primary=Math.max(7,Math.round(spec.veins*.55));
   for(let i=0;i<primary;i++){
-    let x=r()*size,y=r()*size,ang=spec.angle+(r()-.5)*.58;
-    const steps=22+Math.floor(r()*28),w=spec.vw*(.45+r()*1.15),pts=[[x,y]];
-    for(let k=0;k<steps;k++){ang+=(r()-.5)*.42;x+=Math.cos(ang)*size/27;y+=Math.sin(ang)*size/27;pts.push([x,y]);}
-    const path=()=>{g.beginPath();g.moveTo(...pts[0]);for(let k=1;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;g.quadraticCurveTo(a[0],a[1],mx,my);}g.lineTo(...pts[pts.length-1]);};
-    path();g.strokeStyle=rgba(spec.vein,.075);g.lineWidth=w*7.5;g.stroke();
-    path();g.strokeStyle=rgba(spec.vein,.16+r()*.16);g.lineWidth=w*2.1;g.stroke();
-    path();g.strokeStyle=rgba(spec.vein,.42+r()*.42);g.lineWidth=Math.max(.45,w*.28);g.stroke();
-    // Hairline mineral fractures and occasional delicate branches create a less repeated, more geological pattern.
-    if(i%2===0){const q=pts[Math.floor(pts.length*.3+r()*pts.length*.45)];g.beginPath();g.moveTo(q[0],q[1]);g.quadraticCurveTo(q[0]+(r()-.5)*size*.08,q[1]+(r()-.5)*size*.08,q[0]+(r()-.5)*size*.2,q[1]+(r()-.5)*size*.22);g.strokeStyle=rgba(spec.vein,.17+r()*.15);g.lineWidth=Math.max(.35,w*.22);g.stroke();}
+    let x=r()*size,y=r()*size,ang=spec.angle+(r()-.5)*.52;
+    const steps=24+Math.floor(r()*30),w=spec.vw*(.48+r()*1.1),pts=[[x,y]];
+    for(let k=0;k<steps;k++){
+      ang+=(r()-.5)*.34;
+      x+=Math.cos(ang)*size/31;y+=Math.sin(ang)*size/31;
+      pts.push([x,y]);
+    }
+    drawVein(pts,w,.42+r()*.5);
+    // Fine offshoots follow the geological direction instead of appearing as random scratches.
+    if(i%2===0){
+      const at=Math.floor(pts.length*(.28+r()*.48)),p=pts[at],branch=[];
+      let bx=p[0],by=p[1],ba=ang+(r()-.5)*1.05;
+      branch.push([bx,by]);
+      for(let k=0;k<8+Math.floor(r()*8);k++){ba+=(r()-.5)*.42;bx+=Math.cos(ba)*size/58;by+=Math.sin(ba)*size/58;branch.push([bx,by]);}
+      drawVein(branch,w*.28,.24+r()*.25);
+    }
   }
-  for(let i=0;i<size*1.1;i++){const x=r()*size,y=r()*size,a=.025+r()*.09;g.fillStyle=rgba(spec.vein,a);g.fillRect(x,y,.5+r()*1.2,.5+r()*1.2);}
+  // Sparse hairline mineral threads and natural flecks finish the slab without over-patterning it.
+  for(let i=0;i<Math.round(spec.veins*1.7);i++){
+    let x=r()*size,y=r()*size,a=spec.angle+(r()-.5)*.9;
+    g.beginPath();g.moveTo(x,y);
+    for(let k=0;k<10;k++){a+=(r()-.5)*.48;x+=Math.cos(a)*size/105;y+=Math.sin(a)*size/105;g.lineTo(x,y);}
+    g.strokeStyle=rgba(spec.vein,.08+r()*.18);g.lineWidth=.35+r()*.55;g.stroke();
+  }
+  for(let i=0;i<size*1.3;i++){
+    const x=r()*size,y=r()*size,a=.018+r()*.055;
+    g.fillStyle=rgba(spec.vein,a);g.fillRect(x,y,.4+r()*.9,.4+r()*.9);
+  }
   return c;
 }
 function tex(canvas, rx = 1, ry = 1){
@@ -114,15 +148,26 @@ function makeMaterials(){
     stoneCanvases[id] = cv;
     const isOnyx = false;
     const colorMap = tex(cv);
+    // A restrained, non-colour-space height map keeps the polished slab from looking embossed.
     const reliefCanvas = document.createElement('canvas'); reliefCanvas.width = reliefCanvas.height = cv.width;
     const rg = reliefCanvas.getContext('2d'); rg.drawImage(cv,0,0);
     const relief = rg.getImageData(0,0,cv.width,cv.height);
-    for(let i=0;i<relief.data.length;i+=4){const l=relief.data[i]*.30+relief.data[i+1]*.59+relief.data[i+2]*.11;relief.data[i]=relief.data[i+1]=relief.data[i+2]=l;relief.data[i+3]=255;}
+    for(let i=0;i<relief.data.length;i+=4){
+      const l=relief.data[i]*.30+relief.data[i+1]*.59+relief.data[i+2]*.11;
+      const grain=(Math.sin(i*.00071)+Math.sin(i*.000113))*.8;
+      const h=Math.max(0,Math.min(255,128+(l-128)*.24+grain));
+      relief.data[i]=relief.data[i+1]=relief.data[i+2]=h;relief.data[i+3]=255;
+    }
     rg.putImageData(relief,0,0);
-    const bump = tex(reliefCanvas);
-    mats[id] = new THREE.MeshPhysicalMaterial({ map:colorMap, bumpMap:bump, bumpScale:spec.rough>.4?.035:.012, roughness:spec.rough, metalness:0,
-      clearcoat:spec.rough<.3?.22:.04, clearcoatRoughness:spec.rough<.3?.18:.45, envMapIntensity:spec.rough<.3?1.15:.65,
-      emissive:isOnyx?0xffa83a:0x000000, emissiveMap:isOnyx?colorMap:null, emissiveIntensity:isOnyx?.45:0 });
+    const bump = new THREE.CanvasTexture(reliefCanvas); bump.wrapS=bump.wrapT=THREE.RepeatWrapping; bump.anisotropy=8;
+    const polished=spec.rough<.3;
+    mats[id] = new THREE.MeshPhysicalMaterial({
+      map:colorMap,bumpMap:bump,bumpScale:spec.rough>.4?.012:.006,
+      roughness:spec.rough,metalness:0,
+      clearcoat:polished?.34:.08,clearcoatRoughness:polished?.14:.62,
+      envMapIntensity:polished?1.35:.72,
+      emissive:isOnyx?0xffa83a:0x000000,emissiveMap:isOnyx?colorMap:null,emissiveIntensity:isOnyx?.45:0
+    });
     // Floor uses quiet large-format stone tile so the room does not compete with the slabs.
     mats[id + ':floor'] = mats.floor;
   }
@@ -514,10 +559,10 @@ function boot(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
   const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
-  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=1.02;studio.dispose();pmrem.dispose();
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
-  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x51483c, .72));
-  const keyLight=new THREE.DirectionalLight(0xffedcf,2.1);keyLight.position.set(-3,7,5);keyLight.castShadow=true;
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x51483c, .88));
+  const keyLight=new THREE.DirectionalLight(0xffedcf,2.35);keyLight.position.set(-3,7,5);keyLight.castShadow=true;
   keyLight.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);keyLight.shadow.camera.left=-11;keyLight.shadow.camera.right=11;keyLight.shadow.camera.top=8;keyLight.shadow.camera.bottom=-8;keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=24;keyLight.shadow.bias=-.00018;keyLight.shadow.normalBias=.025;scene.add(keyLight);
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.3);fillLight.position.set(5,4,-3);scene.add(fillLight);
   for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 7, 22, 2); scene.add(l); lightPool.push(l); }
