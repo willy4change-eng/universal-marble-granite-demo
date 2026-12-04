@@ -169,7 +169,7 @@ async function init(){
       img.src=nextUrl;
     });
     rvCanvas.addEventListener('pointerdown',e=>{
-      if(!roomImage)return;e.preventDefault();undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>12)undoStack.shift();updateUndo();
+      if(!roomImage)return;e.preventDefault();undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>6)undoStack.shift();updateUndo();
       drawing=true;lastPoint=pointFromEvent(e);rvCanvas.setPointerCapture(e.pointerId);paint(lastPoint,lastPoint);
     });
     rvCanvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pointFromEvent(e);paint(lastPoint,p);lastPoint=p;});
@@ -177,7 +177,7 @@ async function init(){
     const setMode=mode=>{brushMode=mode;$('rv-brush').classList.toggle('active',mode==='paint');$('rv-erase').classList.toggle('active',mode==='erase');};
     $('rv-brush').addEventListener('click',()=>setMode('paint'));$('rv-erase').addEventListener('click',()=>setMode('erase'));
     $('rv-undo').addEventListener('click',()=>{const prev=undoStack.pop();if(prev)maskCtx.putImageData(prev,0,0);updateUndo();renderRoom();});
-    $('rv-clear').addEventListener('click',()=>{if(!roomImage)return;undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>12)undoStack.shift();maskCtx.clearRect(0,0,mask.width,mask.height);updateUndo();renderRoom();});
+    $('rv-clear').addEventListener('click',()=>{if(!roomImage)return;undoStack.push(maskCtx.getImageData(0,0,mask.width,mask.height));if(undoStack.length>6)undoStack.shift();maskCtx.clearRect(0,0,mask.width,mask.height);updateUndo();renderRoom();});
     $('rv-size').addEventListener('input',e=>$('rv-size-value').textContent=e.target.value);
     $('rv-download').addEventListener('click',()=>{
       if(!roomImage)return;renderRoom();const a=document.createElement('a');a.download='my-stone-room-preview.png';a.href=rvCanvas.toDataURL('image/png');a.click();
