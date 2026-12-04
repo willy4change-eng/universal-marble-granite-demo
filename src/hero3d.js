@@ -29,7 +29,7 @@ export function initHero(canvas, opts = {}){
   const own = new Uint8Array(N), idx = new Uint32Array(N); let nA = 0, nB = 0;
   for (let i = 0; i < N; i++){ own[i] = Math.random() < .24 ? 1 : 0; idx[i] = own[i] ? nB++ : nA++; }
   const stone = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ map: darkMarble(), roughness:.22, metalness:.15 }), nA);
-  const glowMat = new THREE.MeshBasicMaterial({ color:0xffffff });
+  const glowMat = new THREE.MeshBasicMaterial({ color:0xffffff, toneMapped:false });
   const glow = new THREE.InstancedMesh(geo, glowMat, nB);
   const group = new THREE.Group(); group.add(stone, glow); scene.add(group);
   const pal = [[1.9, .8, .22], [1.9, 1.35, .6], [1.6, .45, .16], [2.1, 1.05, .35]], c = new THREE.Color();
@@ -81,7 +81,7 @@ export function initHero(canvas, opts = {}){
       dummy.updateMatrix(); (own[i] ? glow : stone).setMatrixAt(idx[i], dummy.matrix);
     }
     stone.instanceMatrix.needsUpdate = true; glow.instanceMatrix.needsUpdate = true;
-    glowMat.color.setScalar(.88 + Math.sin(time * 1.6) * .12);
+    glowMat.color.setScalar(1.08 + Math.sin(time * 1.6) * .2);
     const g0 = GROUP_POS[a], g1 = GROUP_POS[a + 1], gl = smooth(f);
     group.position.set(g0[0] + (g1[0] - g0[0]) * gl, g0[1] + (g1[1] - g0[1]) * gl, g0[2] + (g1[2] - g0[2]) * gl);
     const slab = (a === 0 ? f : a === 1 ? 1 - f : 0);
