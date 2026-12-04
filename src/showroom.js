@@ -107,6 +107,7 @@ const rooms = {};           // id -> { group, stands, doors, products, lights, h
 let current = null, standIdx = 0, moving = false;
 let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, fov = 68;
 let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
+let stoneFinish='polished';
 const clickables = [];      // meshes/sprites for raycast
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 const mats = {};            // shared materials
@@ -682,6 +683,19 @@ function setRoomLights(key){
   const r = rooms[key];
   lightPool.forEach((l, i) => { const p = r.lights[i % r.lights.length]; l.position.set(p[0] + OFFSET[key], Math.min(p[1], 2.9), p[2]); });
 }
+function setStoneFinish(finish){
+  stoneFinish=finish==='honed'?'honed':'polished';
+  for(const [id,spec] of Object.entries(STONES)){
+    const material=mats[id];if(!material)continue;
+    const honed=stoneFinish==='honed';
+    material.roughness=honed?Math.max(.52,spec.rough):spec.rough;
+    material.clearcoat=honed?.045:(spec.rough<.3?.38:.08);
+    material.clearcoatRoughness=honed?.72:(spec.rough<.3?.13:.62);
+    material.envMapIntensity=honed?.72:(spec.rough<.3?1.55:.78);
+    material.needsUpdate=true;
+  }
+  document.querySelectorAll('[data-finish]').forEach(b=>{const active=b.dataset.finish===stoneFinish;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
+}
 function setLightingMode(mode){
   lightingMode=mode==='evening'?'evening':'day';
   const evening=lightingMode==='evening';
@@ -731,6 +745,7 @@ function moveTo(index){
 let activeStone = null;
 function openPanel(id){
   const p = catalog.stones.find(x => x.id === id); if (!p) return;
+  document.querySelectorAll('[data-finish]').forEach(b=>b.classList.toggle('on',b.dataset.finish===stoneFinish));
   activeStone = p; track('stone', id);
   $('pType').textContent = p.type; $('pName').textContent = p.name; $('pBlurb').textContent = p.blurb;
   $('pUse').textContent = p.use; $('pCare').textContent = p.care;
@@ -816,7 +831,7 @@ function boot(){
   keyLight.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);keyLight.shadow.camera.left=-11;keyLight.shadow.camera.right=11;keyLight.shadow.camera.top=8;keyLight.shadow.camera.bottom=-8;keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=24;keyLight.shadow.bias=-.00018;keyLight.shadow.normalBias=.025;scene.add(keyLight);
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
   for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
-  makeMaterials(); buildGallery(); buildKitchen(); buildSpa(); buildLiving();
+  makeMaterials(); setStoneFinish('polished'); buildGallery(); buildKitchen(); buildSpa(); buildLiving();
   scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
   showRoom('gallery', true); setLightingMode('day'); started = true; return true;
@@ -829,6 +844,7 @@ export function openShowroom(cat){
 export function closeShowroom(){ running = false; closePanel(); $('wrap').classList.remove('open'); document.body.classList.remove('lock'); }
 export function askAboutStone(){ return activeStone; }
 document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setLightingMode(b.dataset.light)));
+document.querySelectorAll('[data-finish]').forEach(b=>b.addEventListener('click',()=>setStoneFinish(b.dataset.finish)));
 $('closeSr').onclick = closeShowroom; $('closePanel').onclick = closePanel;
 $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov + 8);
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
