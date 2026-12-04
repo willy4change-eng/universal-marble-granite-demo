@@ -458,10 +458,13 @@ function buildLiving(){
   box(g,3.35,1.12,.25,mats.blackGlass,-1.28,.78,-5.42);
   box(g,3.62,.12,.42,mats['nero-marquina'],-1.28,.17,-5.26);
   box(g,3.62,.075,.42,mats['nero-marquina'],-1.28,1.39,-5.26);
-  for(let i=0;i<7;i++){
-    const flame=new THREE.Mesh(new THREE.ConeGeometry(.12+(i%3)*.025,.48+(i%3)*.12,16),new THREE.MeshBasicMaterial({color:i%2?0xff8a37:0xffc16b,transparent:true,opacity:.82}));
-    flame.position.set(-2.72+i*.48,.62+(i%2)*.05,-5.25);g.add(flame);
-  }
+  const fireCanvas=document.createElement('canvas');fireCanvas.width=fireCanvas.height=256;const fg=fireCanvas.getContext('2d');
+  const fireGlow=fg.createRadialGradient(128,164,8,128,142,128);fireGlow.addColorStop(0,'rgba(255,245,196,.98)');fireGlow.addColorStop(.24,'rgba(255,178,75,.94)');fireGlow.addColorStop(.58,'rgba(255,94,28,.72)');fireGlow.addColorStop(1,'rgba(255,62,12,0)');
+  fg.fillStyle=fireGlow;fg.fillRect(0,0,256,256);fg.beginPath();fg.moveTo(128,250);fg.bezierCurveTo(48,210,80,150,112,112);fg.bezierCurveTo(112,76,132,45,154,14);fg.bezierCurveTo(155,83,222,123,181,203);fg.bezierCurveTo(166,234,148,246,128,250);fg.fillStyle='rgba(255,178,74,.82)';fg.fill();
+  const fireTex=new THREE.CanvasTexture(fireCanvas);fireTex.colorSpace=THREE.SRGBColorSpace;
+  const fireMat=new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+  for(let i=0;i<7;i++){const flame=new THREE.Sprite(fireMat);flame.scale.set(.42+(i%3)*.06,.72+(i%2)*.12,1);flame.position.set(-2.72+i*.48,.69,-5.2);g.add(flame);}
+  const fireLight=new THREE.PointLight(0xff9a4b,2.6,5,2);fireLight.position.set(-1.28,.82,-4.95);g.add(fireLight);
   // Floating walnut media console and fine brass reveal.
   softBox(g,4.8,.34,.52,mats.walnut,3.1,.48,-5.05,.045);
   box(g,4.45,.035,.04,mats.brass,3.1,.67,-4.78);
@@ -585,8 +588,9 @@ function setRoomLights(key){
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
-  const s = rooms[key].stands[0]; camera.position.set(s[0] + OFFSET[key], EYE, s[1]);
-  targetYaw = yaw = 0; targetPitch = pitch = matchMedia('(max-width: 760px)').matches ? -.11 : -.03;
+  const s = rooms[key].stands[0], eye = key === 'living' ? 2.08 : EYE;
+  camera.position.set(s[0] + OFFSET[key], eye, s[1]);
+  targetYaw = yaw = 0; targetPitch = pitch = key === 'living' ? -.105 : (matchMedia('(max-width: 760px)').matches ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = Object.keys(rooms).indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${Object.keys(rooms).length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
