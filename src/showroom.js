@@ -866,7 +866,22 @@ function buildSpa(){
   const towelRail=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.0,16),mats.brass);
   towelRail.rotation.z=Math.PI/2;towelRail.position.set(6.45,1.04,-4.98);g.add(towelRail);
   const foldedTowel=softBox(g,.4,.08,.26,mats.fabric,6.1,1.0,-5.08,.025);
-  const vanityGlow=new THREE.PointLight(0xffd8a8,.9,3.2,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
+  const vanityGlow=new THREE.PointLight(0xffd8a8,1.15,3.8,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
+  // A concealed warm halo behind the mirror and a fine illuminated reveal around the onyx.
+  const mirrorHalo=new THREE.MeshBasicMaterial({color:0xffd59a,toneMapped:false});
+  for(const [x,y,w,h] of [[4.65,3.1,3.65,.025],[4.65,1.26,3.65,.025],[2.78,2.18,.025,1.84],[6.52,2.18,.025,1.84]]){
+    const strip=new THREE.Mesh(new THREE.BoxGeometry(w,h,.018),mirrorHalo);strip.position.set(x,y,-5.825);g.add(strip);
+  }
+  for(const x of [-5.34,.94]){
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.026,2.92,.025),mirrorHalo);reveal.position.set(x,1.92,-5.82);g.add(reveal);
+    const wash=new THREE.PointLight(0xffc982,.72,2.5,2);wash.position.set(x,2.05,-5.5);g.add(wash);
+  }
+  // Slim vertical stone ribs make the backlit honey-onyx wall feel architectural, not flat.
+  for(let i=0;i<13;i++){
+    const x=-5.05+i*.47;
+    const rib=new THREE.Mesh(new THREE.BoxGeometry(.018,2.82,.035),new THREE.MeshStandardMaterial({color:0x8f7657,roughness:.5,metalness:.12}));
+    rib.position.set(x,1.92,-5.78);g.add(rib);
+  }
 
   // Wall-hung sculptural WC in its own quiet bay, with a concealed cistern and flush plate.
   const wcPorcelain=new THREE.MeshPhysicalMaterial({color:0xeeeae2,roughness:.2,clearcoat:.78,clearcoatRoughness:.13});
@@ -885,7 +900,17 @@ function buildSpa(){
   const tubRim=new THREE.Mesh(new THREE.TorusGeometry(.88,.035,14,96),mats['arabescato-corchia']);tubRim.scale.z=.72;tubRim.rotation.x=Math.PI/2;tubRim.position.set(2.2,.66,0);g.add(tubRim);
   const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,96),new THREE.MeshPhysicalMaterial({color:0x718486,roughness:.1,metalness:.12,transparent:true,opacity:.66,clearcoat:1}));
   tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.72;tubWater.position.set(2.2,.55,0);g.add(tubWater);
-  const spout = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .8, 12), mats.brass); spout.position.set(3.2, .4, 0); g.add(spout);
+  // Sculptural floor-mounted tub filler with a curved reach, hand control and weighted base.
+  const fillerBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.055,32),mats.brass);fillerBase.position.set(3.28,.04,.28);g.add(fillerBase);
+  const fillerStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.92,24),mats.brass);fillerStem.position.set(3.28,.5,.28);g.add(fillerStem);
+  const fillerReach=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.42,20),mats.brass);fillerReach.rotation.z=Math.PI/2;fillerReach.position.set(3.07,.91,.28);g.add(fillerReach);
+  const fillerNozzle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.026,.12,20),mats.brass);fillerNozzle.position.set(2.87,.85,.28);g.add(fillerNozzle);
+  const fillerHandle=new THREE.Mesh(new THREE.SphereGeometry(.065,20,14),mats.brass);fillerHandle.position.set(3.28,.79,.42);g.add(fillerHandle);
+  // A restrained walnut bath caddy and small spa accessories complete the tub vignette.
+  softBox(g,1.08,.055,.22,mats.walnut,2.2,.73,0,.025);
+  const bathBottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.19,20),mats.ceramic);bathBottle.position.set(2.48,.85,0);g.add(bathBottle);
+  const bathCandle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.09,20),mats.warmGlow);bathCandle.position.set(1.95,.81,0);g.add(bathCandle);
+  const tubGlow=new THREE.PointLight(0xffd7a2,.65,3.2,2);tubGlow.position.set(2.2,1.25,-.05);g.add(tubGlow);
   box(g, 3.1, .06, 1.6, mats['travertino-navona'], 2.2, .03, 0);
   softBox(g,1.75,.46,.48,mats.dark,6.35,.25,3.72,.06);
   softStoneBox(g,1.82,.075,.54,'travertino-navona',6.35,.51,3.72,'spa',.035);
@@ -896,6 +921,12 @@ function buildSpa(){
   box(g,.05,2.65,.05,mats.brass,W/2-1.6,1.3,2.2);
   const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.025,48),mats.steel);
   showerHead.position.set(5.5,2.62,3.3);g.add(showerHead);
+  const rainFace=new THREE.Mesh(new THREE.CircleGeometry(.172,48),new THREE.MeshStandardMaterial({color:0xd7d4ce,roughness:.28,metalness:.72}));
+  rainFace.rotation.x=-Math.PI/2;rainFace.position.set(5.5,2.603,3.3);g.add(rainFace);
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+    const jet=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),mats.dark);
+    jet.position.set(5.5+(col-1.5)*.075,2.596,3.3+(row-1.5)*.075);g.add(jet);
+  }
   const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
   showerArm.rotation.z=Math.PI/2;showerArm.position.set(5.28,2.62,3.3);g.add(showerArm);
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
