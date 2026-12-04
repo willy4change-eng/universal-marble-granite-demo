@@ -1005,4 +1005,4 @@ $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov +
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
 $('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
-$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});{œº×¢w^¾'Z)l¢xî“¬*åjw^ÛVºë‡_Ý®çß\o\ÛgýéÇ÷o
+$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
