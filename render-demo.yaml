@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: universal-marble-granite-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /tmp/universal-marble-granite-demo-data
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: INVENTORY_SYNC_TOKEN
+        generateValue: true
+      - key: INVENTORY_SOURCE_NAME
+        value: Demo catalog — live supplier feed not connected
+      - key: APPOINTMENT_SLOT_MINUTES
+        value: "60"
