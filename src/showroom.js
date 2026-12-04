@@ -546,8 +546,8 @@ function buildLiving(){
   softBox(g,.72,.48,.7,mats.walnut,-3.45,.28,1.95,.08);
   const vase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,.42,28),mats.ceramic);vase.position.set(-3.45,.75,1.95);g.add(vase);
   const lampTable=softBox(g,.82,.12,.68,mats.walnut,-4.25,.52,.9,.06);
-  const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);lampStem.position.set(-4.25,.79,.9);g.add(lampStem);
-  const lampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);lampShade.position.set(-4.25,1.15,.9);g.add(lampShade);
+  const sideLampStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.42,16),mats.brass);sideLampStem.position.set(-4.25,.79,.9);g.add(sideLampStem);
+  const sideLampShade=new THREE.Mesh(new THREE.CylinderGeometry(.16,.27,.3,32,1,true),mats.fabric);sideLampShade.position.set(-4.25,1.15,.9);g.add(sideLampShade);
   const lampGlow=new THREE.PointLight(0xffd5a0,1.15,3,2);lampGlow.position.set(-4.25,1.12,.9);g.add(lampGlow);
   const planter=new THREE.Mesh(new THREE.CylinderGeometry(.3,.23,.55,32),mats.dark);planter.position.set(6,.28,-1.6);g.add(planter);
   for(let i=0;i<9;i++){const leaf=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.65,4,8),new THREE.MeshStandardMaterial({color:i%2?0x52684c:0x71805b,roughness:.9}));leaf.position.set(6+Math.sin(i*2.4)*.38,.82+(i%3)*.16,-1.6+Math.cos(i*2.4)*.32);leaf.rotation.z=Math.sin(i*2.4)*.7;leaf.rotation.x=Math.cos(i*2.4)*.5;g.add(leaf);}
