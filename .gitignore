@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+backups/
+*.db
+*.sqlite
+*.sqlite3
+coverage/
+# Local operational records may contain customer data; only the public demo catalog is committed.
+data/*
+!data/catalog.json
+# The paid production blueprint is deliberately excluded from this free demo repository.
+/render.yaml
