@@ -701,7 +701,7 @@ function setStoneFinish(finish){
     material.envMapIntensity=honed?.72:(spec.rough<.3?1.55:.78);
     material.needsUpdate=true;
   }
-  document.querySelectorAll('[data-finish]').forEach(b=>{const active=b.dataset.finish===stoneFinish;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
+  document.querySelectorAll('#sr-wrap [data-finish]').forEach(b=>{const active=b.dataset.finish===stoneFinish;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
 }
 function setLightingMode(mode){
   lightingMode=mode==='evening'?'evening':'day';
@@ -752,7 +752,7 @@ function moveTo(index){
 let activeStone = null;
 function openPanel(id){
   const p = catalog.stones.find(x => x.id === id); if (!p) return;
-  document.querySelectorAll('[data-finish]').forEach(b=>b.classList.toggle('on',b.dataset.finish===stoneFinish));
+  document.querySelectorAll('#sr-wrap [data-finish]').forEach(b=>b.classList.toggle('on',b.dataset.finish===stoneFinish));
   activeStone = p; track('stone', id);
   $('pType').textContent = p.type; $('pName').textContent = p.name; $('pBlurb').textContent = p.blurb;
   $('pUse').textContent = p.use; $('pCare').textContent = p.care;
@@ -851,7 +851,7 @@ export function openShowroom(cat){
 export function closeShowroom(){ running = false; closePanel(); $('wrap').classList.remove('open'); document.body.classList.remove('lock'); }
 export function askAboutStone(){ return activeStone; }
 document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setLightingMode(b.dataset.light)));
-document.querySelectorAll('[data-finish]').forEach(b=>b.addEventListener('click',()=>setStoneFinish(b.dataset.finish)));
+document.querySelectorAll('#sr-wrap button[data-finish]').forEach(b=>b.addEventListener('click',()=>setStoneFinish(b.dataset.finish)));
 $('closeSr').onclick = closeShowroom; $('closePanel').onclick = closePanel;
 $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov + 8);
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
