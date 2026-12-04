@@ -136,7 +136,8 @@ test('quote endpoint validates input and stores a valid request', async () => {
   const bad = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'Test',email:'bad'}) });
   assert.equal(bad.status, 400);
   // Three maximum-size (1 MB) photos produce a JSON payload larger than the old 4 MB parser limit.
-  const photoData = 'data:image/png;base64,' + Buffer.alloc(1024 * 1024).toString('base64');
+  const pngBytes = Buffer.alloc(1024 * 1024); Buffer.from([137,80,78,71,13,10,26,10]).copy(pngBytes);
+  const photoData = 'data:image/png;base64,' + pngBytes.toString('base64');
   const attachments = Array.from({length:3}, (_, i) => ({name:'test-' + i + '.png',type:'image/png',data:photoData}));
   const tooMany = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{}, {}, {}, {}]}) });
   assert.equal(tooMany.status, 400);
