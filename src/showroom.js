@@ -142,6 +142,8 @@ function makeMaterials(){
   mats.warmGlow= new THREE.MeshBasicMaterial({ color:0xffd9a0 });
   mats.glass   = new THREE.MeshPhysicalMaterial({ color:0xe2e9e8, transparent:true, opacity:.23, roughness:.08, metalness:.04, transmission:.18, thickness:.12, depthWrite:false, envMapIntensity:.8 });
   mats.fabric  = new THREE.MeshStandardMaterial({ color:0xcbbfa9, roughness:.94 });
+  mats.blackGlass = new THREE.MeshPhysicalMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
+  mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
   mats.floor = new THREE.MeshStandardMaterial({ map:tex(floorCanvas()), roughness:.72, metalness:0, bumpMap:tex(floorCanvas()), bumpScale:.012 });
   for (const [id, spec] of Object.entries(STONES)){
     const cv = stoneCanvas(spec, 512, id.length * 97 + id.charCodeAt(0));
@@ -355,6 +357,19 @@ function buildKitchen(){
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(.105, 24, 16), mats.warmGlow); bulb.position.set(x, 2.6, -.6); g.add(bulb);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.08,20),mats.brass);cap.position.set(x,2.84,-.6);g.add(cap);
   }
+  // Integrated induction hob and flush oven add believable kitchen scale and function.
+  softBox(g,1.48,.025,.76,mats.blackGlass,-2.55,.946,-5.43,.035);
+  for(const [x,z] of [[-2.88,-5.25],[-2.22,-5.25],[-2.88,-5.62],[-2.22,-5.62]]){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.19,.009,8,48),new THREE.MeshBasicMaterial({color:0x8d9695}));
+    ring.rotation.x=-Math.PI/2;ring.position.set(x,.963,z);g.add(ring);
+  }
+  softBox(g,1.18,.58,.075,mats.blackGlass,-4.45,.48,-5.17,.035);
+  box(g,1.08,.035,.025,mats.steel,-4.45,.79,-5.12);
+  box(g,.42,.025,.025,mats.steel,-4.45,.71,-5.11);
+  for(const x of [-4.82,-4.45,-4.08]){
+    const knob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,20),mats.brass);
+    knob.rotation.x=Math.PI/2;knob.position.set(x,.84,-5.105);g.add(knob);
+  }
   // Sink, tap and subtle cabinetry detailing make the kitchen read as a finished space.
   const sinkMat=new THREE.MeshPhysicalMaterial({color:0x252a2b,roughness:.16,metalness:.42,clearcoat:.55});
   softBox(g,1.02,.035,.6,sinkMat,1.18,.967,-.6,.09);
@@ -430,9 +445,17 @@ function buildSpa(){
   tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.56;tubWater.position.set(2.2,.59,0);g.add(tubWater);
   const spout = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .8, 12), mats.brass); spout.position.set(3.2, .4, 0); g.add(spout);
   box(g, 3.1, .06, 1.6, mats['travertino-navona'], 2.2, .03, 0);
-  // right wall shower glass
-  box(g, .04, 2.6, 2.4, mats.glass, W/2 - 1.6, 1.3, 3.4); box(g, 1.6, 2.6, .04, mats.glass, W/2 - .8, 1.3, 2.2);
-  box(g, .05, 2.65, .05, mats.brass, W/2 - 1.6, 1.3, 2.2);
+  // Walk-in shower details: slim brass hardware, rainfall head and a recessed stone niche.
+  box(g,.04,2.6,2.4,mats.glass,W/2-1.6,1.3,3.4);
+  box(g,1.6,2.6,.04,mats.glass,W/2-.8,1.3,2.2);
+  box(g,.05,2.65,.05,mats.brass,W/2-1.6,1.3,2.2);
+  const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.025,48),mats.steel);
+  showerHead.position.set(5.5,2.62,3.3);g.add(showerHead);
+  const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
+  showerArm.rotation.z=Math.PI/2;showerArm.position.set(5.28,2.62,3.3);g.add(showerArm);
+  box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
+  box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
+  box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
   // candles
   for (const [x, z] of [[.8, .9], [1.1, 1.0], [3.5, -.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 12), mats.warmGlow); c.position.set(x, .05, z); g.add(c); }
   const d = door(g, 'left', 3.5, 'Kitchen Countertops', 'kitchen');
