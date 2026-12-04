@@ -72,6 +72,7 @@ const clickables = [];      // meshes/sprites for raycast
 const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 const mats = {};            // shared materials
 const stoneCanvases = {};
+const showroomSurfaces = []; // individually swappable stone surfaces
 
 /* ---------- helpers ---------- */
 function track(type, id){ if (window.__track) return window.__track(type, id); fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type, id}), keepalive:true }).catch(()=>{}); }
@@ -124,6 +125,9 @@ function makeMaterials(){
 function box(group, w, h, d, mat, x, y, z){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); group.add(m); return m;
 }
+function stoneSurface(mesh, target){ mesh.userData.stoneTarget = target; showroomSurfaces.push(mesh); return mesh; }
+function stoneBox(group,w,h,d,id,x,y,z,target){ return stoneSurface(box(group,w,h,d,mats[id],x,y,z),target); }
+function stonePlane(group,w,h,id,x,y,z,target,rotationY=0){ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mats[id]);m.position.set(x,y,z);m.rotation.y=rotationY;group.add(m);return stoneSurface(m,target); }
 function shell(group, floorMat){
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorMat); floor.rotation.x = -Math.PI/2; group.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), mats.ceiling); ceil.rotation.x = Math.PI/2; ceil.position.y = H; group.add(ceil);
@@ -240,14 +244,14 @@ function buildKitchen(){
   downlights(g, [[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
   // back run: cabinets, counter, backsplash
   box(g, 11, .86, .7, mats.walnut, 0, .43, -D/2 + .4);
-  box(g, 11, .05, .78, mats['nero-marquina'], 0, .885, -D/2 + .42);
-  const bs = new THREE.Mesh(new THREE.PlaneGeometry(11, 1.6), mats['verde-alpi']); bs.position.set(0, 1.75, -D/2 + .04); g.add(bs);
+  stoneBox(g, 11, .05, .78, 'nero-marquina', 0, .885, -D/2 + .42, 'kitchen');
+  const bs = stonePlane(g,11,1.6,'verde-alpi',0,1.75,-D/2 + .04,'kitchen');
   box(g, 11, .03, .04, mats.brass, 0, 2.56, -D/2 + .06);
   for (let i = -2; i <= 2; i++) box(g, 1.7, .9, .4, mats.walnut, i * 2.1, 3.3, -D/2 + .25);
   // island
   box(g, 4.4, .88, 1.2, mats.walnut, 0, .44, -.6);
-  box(g, 4.6, .06, 1.4, mats['calacatta-oro'], 0, .91, -.6);
-  box(g, .06, .88, 1.4, mats['calacatta-oro'], -2.3, .44, -.6); box(g, .06, .88, 1.4, mats['calacatta-oro'], 2.3, .44, -.6);
+  stoneBox(g,4.6,.06,1.4,'calacatta-oro',0,.91,-.6,'kitchen');
+  stoneBox(g,.06,.88,1.4,'calacatta-oro',-2.3,.44,-.6,'kitchen'); stoneBox(g,.06,.88,1.4,'calacatta-oro',2.3,.44,-.6,'kitchen');
   for (const x of [-1.5, 0, 1.5]){
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.19, .17, .05, 24), mats.fabric); st.position.set(x, .72, .55); g.add(st);
     const lg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .7, 8), mats.brass); lg.position.set(x, .36, .55); g.add(lg);
@@ -277,8 +281,8 @@ function buildSpa(){
   box(g, 6.5, .06, .06, mats.brass, -2.2, .3, -D/2 + .1);
   // vanity on right of back wall
   box(g, 3.2, .8, .62, mats.walnut, 4.7, .5, -D/2 + .4);
-  box(g, 3.4, .06, .72, mats['nero-marquina'], 4.7, .93, -D/2 + .42);
-  const vw = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.5), mats['verde-alpi']); vw.position.set(4.7, 2.2, -D/2 + .05); g.add(vw);
+  stoneBox(g,3.4,.06,.72,'nero-marquina',4.7,.93,-D/2 + .42,'spa');
+  const vw = stonePlane(g,3.4,2.5,'verde-alpi',4.7,2.2,-D/2 + .05,'spa');
   const mir = new THREE.Mesh(new THREE.CircleGeometry(.75, 48), new THREE.MeshBasicMaterial({ color:0xf5f0e6 })); mir.position.set(4.7, 2.15, -D/2 + .07); g.add(mir);
   // freestanding tub
   box(g, 2.1, .62, 1.0, mats['arabescato-corchia'], 2.2, .31, 0);
@@ -349,6 +353,14 @@ function openPanel(id){
   $('panel').classList.add('open');
 }
 function closePanel(){ $('panel').classList.remove('open'); }
+function applyStoneToRoom(id,target){
+  const material=mats[id]; if(!material)return;
+  showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{mesh.material=material;});
+  const room=target==='spa'?'spa':'kitchen';
+  closePanel();
+  if(current===room){ track('stone_preview',id+'-'+target); return; }
+  changeRoom(room); track('stone_preview',id+'-'+target);
+}
 
 /* ---------- input ---------- */
 let dragging = false, lastX = 0, lastY = 0, moved = 0;
@@ -423,3 +435,5 @@ export function askAboutStone(){ return activeStone; }
 $('closeSr').onclick = closeShowroom; $('closePanel').onclick = closePanel;
 $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov + 8);
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
+$('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
+$('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
