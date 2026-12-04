@@ -24,7 +24,7 @@ for (const [f, d] of [[QUOTES, []], [STATS, {room:{},stone:{},cta:{}}], [BOOKING
 const app = express();
 app.disable('x-powered-by');
 app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Referrer-Policy','strict-origin-when-cross-origin');res.set('X-Frame-Options','DENY');res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');next();});
-app.use(express.json({limit:'40kb'}));
+app.use(express.json({limit:'4mb'}));
 const hits = new Map();
 const limit = (max, ms) => (req,res,next) => { const k=req.ip+req.path, now=Date.now(); const a=(hits.get(k)||[]).filter(t=>now-t<ms); if(hits.size>5000)for(const [key,v] of hits)if(!v.length||now-v[v.length-1]>120000)hits.delete(key); if(a.length>=max)return res.status(429).json({error:'Too many requests. Please try again shortly.'});a.push(now);hits.set(k,a);next(); };
 function admin(req,res,next){res.set('Cache-Control','no-store');const a=Buffer.from(req.get('x-admin-token')||''),b=Buffer.from(ADMIN_TOKEN);if(a.length===b.length&&crypto.timingSafeEqual(a,b))return next();res.status(401).json({error:'Unauthorized'});}
@@ -79,7 +79,7 @@ app.get('/api/healthz',(req,res)=>res.json({ok:true,service:'universal-marble-gr
 app.get('/api/catalog',(req,res)=>res.json(catalog));
 app.get('/api/availability',limit(60,60000),(req,res)=>{const date=clean(req.query.date,10);if(!dateKey(date))return res.status(400).json({error:'Choose a valid date.'});const all=readJson(BOOKINGS,[]);res.json({date,slotMinutes,slots:slotList(date).map(time=>({time,available:available(date,time)}))});});
 app.post('/api/quotes',limit(5,60000),(req,res)=>{
- const b=req.body||{},q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800)};
+ const b=req.body||{},q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800),attachments:Array.isArray(b.attachments)?b.attachments.slice(0,3).map(x=>({name:clean(x.name,100),type:clean(x.type,40),data:typeof x.data==='string'&&x.data.length<=1400000&&/^data:image\/(jpeg|png|webp);base64,/.test(x.data)?x.data:''})).filter(x=>x.data):[]};
  if(q.name.length<2)return res.status(400).json({error:'Please enter your name.'});
  if(!validEmail(q.email))return res.status(400).json({error:'Please enter a valid email.'});
  if(q.project&&!catalog.projects.some(p=>p.id===q.project))return res.status(400).json({error:'Unknown project type.'});
