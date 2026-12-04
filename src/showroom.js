@@ -540,8 +540,8 @@ function buildKitchen(){
 
   // Three hand-blown glass and brass pendants cast warm pools across the marble.
   for(const x of [-1.48,0,1.48]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.0,8),mats.dark);
-    cord.position.set(x,3.66,-.62);g.add(cord);
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.91,8),mats.dark);
+    cord.position.set(x,3.705,-.62);g.add(cord);
     const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),mats.kitchenHardware);
     canopy.position.set(x,4.16,-.62);g.add(canopy);
     const globe=new THREE.Mesh(new THREE.SphereGeometry(.25,32,24),new THREE.MeshPhysicalMaterial({color:0xf6ead3,transparent:true,opacity:.22,roughness:.08,metalness:.05,transmission:.18,thickness:.12,depthWrite:false}));
@@ -706,16 +706,20 @@ function buildLiving(){
   const livingRug=new THREE.Mesh(new THREE.PlaneGeometry(10.6,5.35),mats.rug);
   livingRug.rotation.x=-Math.PI/2;livingRug.position.set(0,.035,-.92);g.add(livingRug);
   floorShadow(g,3.2,-.72,1.65,3.55,.34);
-  floorShadow(g,-4.6,-.72,1.35,3.15,.28);
-  // The low oval table sits in the centre of the conversation zone, not in the fireplace view.
-  softBox(g,2.25,.18,1.12,mats.dark,.05,.48,-.92,.16);
-  softStoneBox(g,2.34,.12,1.2,'nero-marquina',.05,.61,-.92,'living',.1);
-  for(const x of [-.68,.78]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.42,20),mats.brass);leg.position.set(x,.25,-.92);g.add(leg);}
-  for(let i=0;i<3;i++){const book=softBox(g,.48,.055,.32,i===1?mats.fabric:mats.dark,-.18+i*.12,.73,-.97+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
-  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.18,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(.65,.76,-.87);g.add(bowl);
+  floorShadow(g,-3.7,-.45,1.35,3.15,.28);
+  // A low sculptural stone coffee table is centred between the seating pieces.
+  // Its centre follows the sectional's real transformed footprint, not the room origin.
+  const tableX=-.95,tableZ=-.28;
+  softBox(g,2.05,.18,1.08,mats.dark,tableX,.48,tableZ,.2);
+  softStoneBox(g,2.18,.12,1.16,'nero-marquina',tableX,.61,tableZ,'living',.14);
+  for(const x of [tableX-.66,tableX+.66])for(const z of [tableZ-.29,tableZ+.29]){
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.032,.052,.42,20),mats.brass);leg.position.set(x,.25,z);g.add(leg);
+  }
+  for(let i=0;i<3;i++){const book=softBox(g,.46,.045,.3,i===1?mats.fabric:mats.dark,tableX-.28+i*.12,.71,tableZ-.04+i*.035,.012);book.rotation.y=-.12+i*.08;g.add(book);}
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.16,32,20,0,Math.PI*2,0,Math.PI/2),mats.ceramic);bowl.position.set(tableX+.58,.74,tableZ+.08);g.add(bowl);
   // Keep the fireplace's central sightline open: the two lounge chairs sit wide
   // at the edges of the rug, angled inward toward the conversation area.
-  const chairPlacements=[[-4.55,-2.05],[-4.65,.78]];
+  const chairPlacements=[[-3.65,-1.85],[-3.75,.95]];
   for(const [chairIndex,[x,z]] of chairPlacements.entries()){
     const chair=new THREE.Group();chair.name='sculpted-barrel-lounge-chair-'+chairIndex;
     softBox(chair,1.24,.16,1.02,mats.walnut,0,.24,0,.09);
@@ -735,7 +739,7 @@ function buildLiving(){
       const foot=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.2,16),mats.brass);
       foot.position.set(sx,.1,sz);chair.add(foot);
     }
-    const dx=.05-x,dz=-.92-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);g.add(chair);
+    const dx=tableX-x,dz=tableZ-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);g.add(chair);
     floorShadow(g,x,z,.98,1.18,.3);
   }
   // Side table, ceramic vase and a sculptural indoor plant.
@@ -777,9 +781,16 @@ function buildLiving(){
     }
   }
   const curtainTrack=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,3.9,12),mats.brass);curtainTrack.rotation.x=Math.PI/2;curtainTrack.position.set(W/2-.1,3.72,1.1);g.add(curtainTrack);
-  // Walnut ceiling fins and a warm sculptural ring pendant.
+  // Walnut ceiling fins and a suspended brass ring pendant. Fine drop cables
+  // physically connect the fitting to the ceiling so it never reads as floating.
   for(let i=-6;i<=6;i++)box(g,.04,.045,10.6,mats.walnut,i*.58,H-.12,0);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.025,12,80),mats.brass);ring.position.set(0,3.18,-.15);ring.rotation.x=Math.PI/2;g.add(ring);
+  for(const [x,z] of [[-.68,-.15],[.68,-.15],[0,-.83]]){
+    const drop=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.96,10),mats.kitchenHardware);
+    drop.position.set(x,3.68,z);g.add(drop);
+    const anchor=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.035,20),mats.kitchenHardware);
+    anchor.position.set(x,4.15,z);g.add(anchor);
+  }
   for(let i=0;i<6;i++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),mats.warmGlow);const a=i*Math.PI/3;bulb.position.set(Math.cos(a)*.62,3.15,-.15+Math.sin(a)*.62);g.add(bulb);}
   // Fluted walnut reveals, bronze trims and a stone hearth give the fireplace wall depth.
   for(const x of [-5.45,2.9])for(let i=0;i<9;i++)box(g,.035,3.15,.055,mats.walnut,x+i*.12,2.02,-5.62);
@@ -952,6 +963,24 @@ function setLightingMode(mode){
 }
 const ROOM_ORDER=['gallery','kitchen','spa','living'];
 const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
+let roomWarmupStarted=false;
+function warmRoomsInBackground(){
+  if(roomWarmupStarted)return;roomWarmupStarted=true;
+  const queue=['kitchen','spa','living'];
+  const next=()=>{
+    const key=queue.shift();if(!key)return;
+    if(rooms[key]){scheduleNext();return;}
+    const build=()=>{
+      if(rooms[key]){scheduleNext();return;}
+      try{roomBuilders[key]?.();}catch(error){console.warn('Background room preparation deferred:',key,error);}
+      scheduleNext();
+    };
+    if('requestIdleCallback' in window)window.requestIdleCallback(build,{timeout:1800});
+    else window.setTimeout(build,1100);
+  };
+  const scheduleNext=()=>window.setTimeout(next,850);
+  window.setTimeout(next,900);
+}
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
@@ -1074,6 +1103,7 @@ function frame(){
   renderer.render(scene, camera);
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
+  if(!roomWarmupStarted)warmRoomsInBackground();
   requestAnimationFrame(frame);
 }
 function resize(){ if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
