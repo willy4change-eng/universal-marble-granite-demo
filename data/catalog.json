@@ -1,0 +1,129 @@
+{
+  "business": {
+    "name": "Universal Marble & Granite",
+    "short": "Universal",
+    "address": "38-17 10th St, Long Island City, NY 11101",
+    "phone": "(718) 937-6444",
+    "phoneTel": "+17189376444",
+    "fax": "(718) 937-6407",
+    "email": "universal@nymarbleandgranite.com",
+    "website": "https://www.nymarbleandgranite.com",
+    "hoursText": "Mon\u2013Fri 7:00am\u20135:00pm \u00b7 Sat by appointment \u00b7 Sun closed",
+    "hours": {
+      "1": [
+        7,
+        17
+      ],
+      "2": [
+        7,
+        17
+      ],
+      "3": [
+        7,
+        17
+      ],
+      "4": [
+        7,
+        17
+      ],
+      "5": [
+        7,
+        17
+      ]
+    },
+    "note": "After-hours appointments available",
+    "instagram": "https://instagram.com/universalmarblegranite",
+    "estimates": "All estimates are free",
+    "altEmail": "UniversalMG@aol.com",
+    "officialSite": "https://www.nymarbleandgranite.com"
+  },
+  "projects": [
+    {
+      "id": "countertops",
+      "name": "Countertops",
+      "text": "Custom marble and granite countertops, fabricated in Long Island City."
+    },
+    {
+      "id": "vanities",
+      "name": "Vanities",
+      "text": "Natural stone vanity tops for bathroom remodels, big and small."
+    },
+    {
+      "id": "fireplaces",
+      "name": "Fireplaces",
+      "text": "Stone surrounds that give a fireplace new life."
+    },
+    {
+      "id": "other",
+      "name": "Something else",
+      "text": "Tell the team about your project."
+    }
+  ],
+  "rooms": [
+    {
+      "id": "gallery",
+      "name": "The Slab Gallery",
+      "blurb": "Illustrative slabs, lit like art."
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen Countertops",
+      "blurb": "Islands, backsplashes and counters at scale."
+    },
+    {
+      "id": "spa",
+      "name": "Vanities & Baths",
+      "blurb": "Vanity tops, walls and floors for bathroom remodels."
+    }
+  ],
+  "stones": [
+    {
+      "id": "calacatta-oro",
+      "name": "Classic white marble",
+      "type": "Marble",
+      "blurb": "Bright white ground with soft gold veining. A statement for kitchens and feature walls.",
+      "use": "Countertops, islands",
+      "care": "Seal regularly"
+    },
+    {
+      "id": "nero-marquina",
+      "name": "Black marble, white veins",
+      "type": "Marble",
+      "blurb": "Deep black with crisp white veins. Dramatic for vanities and bar tops.",
+      "use": "Vanities, accents",
+      "care": "Seal regularly"
+    },
+    {
+      "id": "travertino-navona",
+      "name": "Travertine",
+      "type": "Natural stone",
+      "blurb": "Warm, soft beige with linear grain. Timeless for floors and bath walls.",
+      "use": "Floors, bath walls",
+      "care": "Seal, filled finish"
+    },
+    {
+      "id": "verde-alpi",
+      "name": "Deep green stone",
+      "type": "Natural stone",
+      "blurb": "Forest green with pale veining. A jewel for vanities and fireplace surrounds.",
+      "use": "Backsplashes, fireplaces",
+      "care": "Seal regularly"
+    },
+    {
+      "id": "arabescato-corchia",
+      "name": "Grey-veined marble",
+      "type": "Marble",
+      "blurb": "Cloud-grey swirls on a bright base. Calm and gallery-like.",
+      "use": "Countertops, walls",
+      "care": "Seal regularly"
+    },
+    {
+      "id": "onice-miele",
+      "name": "Warm limestone",
+      "type": "Natural stone",
+      "blurb": "Soft honey tones with gentle movement. Warm and understated.",
+      "use": "Walls, fireplaces",
+      "care": "Seal regularly"
+    }
+  ]
+}
