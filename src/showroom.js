@@ -915,6 +915,14 @@ function buildSpa(){
   softBox(g,1.75,.46,.48,mats.dark,6.35,.25,3.72,.06);
   softStoneBox(g,1.82,.075,.54,'travertino-navona',6.35,.51,3.72,'spa',.035);
   for(const x of [5.7,6.35,7.0])box(g,.018,.26,.018,mats.brass,x,.2,3.46);
+  // A full-height bookmatched-look stone lining gives the shower a true slab finish.
+  const showerSlab=stonePlane(g,2.55,2.92,'travertino-navona',7.965,1.62,3.28,'spa',Math.PI/2);
+  showerSlab.material=showerSlab.material.clone();
+  showerSlab.material.roughness=.34;
+  for(const z of [1.98,4.58]){
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.025,2.96,.025),mats.brass);
+    reveal.position.set(7.94,1.62,z);g.add(reveal);
+  }
   // Walk-in shower details: slim brass hardware, rainfall head and a recessed stone niche.
   box(g,.04,2.6,2.4,mats.glass,W/2-1.6,1.3,3.4);
   box(g,1.6,2.6,.04,mats.glass,W/2-.8,1.3,2.2);
@@ -937,12 +945,8 @@ function buildSpa(){
   const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.42,1.92,2.72);g.add(handRail);
   const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
   const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
-  // Floating vanity joinery: inset drawer lines, slim pulls and a warm recessed toe-kick.
-  for(const x of [3.55,4.7,5.85]){
-    box(g,1.02,.27,.025,mats.walnut,x,.53,-5.17);
-    box(g,.34,.018,.025,mats.brass,x,.57,-5.135);
-  }
-  box(g,3.0,.055,.42,mats.dark,4.7,.08,-5.0);
+  // A recessed shadow gap beneath the floating vanity keeps the cabinetry visually grounded.
+  box(g,3.72,.035,.34,mats.dark,4.65,.075,-5.04);
   // Keep the vanity towel rail and folded linen as the single intentional towel detail.
   box(g,1.05,.86,.07,mats.dark,1.05,2.15,-5.58);
   box(g,.94,.74,.035,mats['travertino-navona'],1.05,2.15,-5.53);
@@ -985,9 +989,14 @@ function buildSpa(){
   const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
   const bathMat=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.05),mats.rug);bathMat.rotation.x=-Math.PI/2;bathMat.position.set(4.65,.025,-3.55);g.add(bathMat);
   softStoneBox(g,1.25,.16,.42,'travertino-navona',6.6,.48,2.8,'spa',.045);
-  // Large-format floor tile joints and subtle brass inlays.
-  for(let x=-6;x<=6;x+=2)box(g,.012,.006,11.5,mats.brass,x,.008,0);
-  for(let z=-5;z<=5;z+=2)box(g,15.5,.006,.012,mats.brass,0,.009,z);
+  // Large-format stone floor with restrained warm-grey grout; brass is kept
+  // to the architectural perimeter instead of turning the whole floor into a grid.
+  const floorJoint=new THREE.MeshStandardMaterial({color:0x8d8170,roughness:.94});
+  for(let x=-6;x<=6;x+=3)box(g,.009,.003,11.5,floorJoint,x,.008,0);
+  for(let z=-4.5;z<=4.5;z+=3)box(g,15.5,.003,.009,floorJoint,0,.008,z);
+  for(const [w,d,x,z] of [[15.2,.018,0,-5.72],[15.2,.018,0,5.72],[.018,11.4,-7.62,0],[.018,11.4,7.62,0]]){
+    box(g,w,.008,d,mats.brass,x,.012,z);
+  }
   // Architectural walnut ceiling battens with warm concealed light.
   for(let x=-6;x<=6;x+=.62)box(g,.035,.045,10.8,mats.walnut,x,H-.12,0);
   // candles
