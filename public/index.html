@@ -184,6 +184,20 @@
   <div id="sr-fade"></div>
   <div id="sr-nogl"><div><h3>3D isn&rsquo;t available on this device</h3><p>Your browser couldn&rsquo;t start WebGL. Call (718) 937-6444 to visit the shop.</p></div></div>
 </div>
+<script>
+/* Fail-safe: never leave the customer behind a blank cinematic intro if an asset or script stalls. */
+(function(){
+  var reveal=function(){
+    document.body.classList.add('ready');
+    var intro=document.getElementById('intro');
+    if(intro){intro.classList.remove('on','out');intro.classList.add('off');}
+    document.body.classList.remove('lock');
+  };
+  window.setTimeout(reveal,7500);
+  window.addEventListener('error',function(){reveal();});
+  window.addEventListener('unhandledrejection',function(){reveal();});
+})();
+</script>
 <script src="/bundle.js" defer></script>
 </body>
 </html>
