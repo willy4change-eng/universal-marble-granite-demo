@@ -154,8 +154,8 @@ function makeMaterials(){
   mats.upholstery = new THREE.MeshStandardMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
   mats.rug = new THREE.MeshStandardMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
   mats.leather = new THREE.MeshPhysicalMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
-  const sofaMap=tex(textileCanvas('#d9cdbd'),3.1,2.1);
-  mats.sofa = new THREE.MeshPhysicalMaterial({color:0xffffff,map:sofaMap,roughness:.94,clearcoat:.025,clearcoatRoughness:.9,bumpMap:sofaMap,bumpScale:.014});
+  const sofaMap=tex(textileCanvas('#c9b99f'),3.1,2.1);
+  mats.sofa = new THREE.MeshPhysicalMaterial({color:0xeee2cf,map:sofaMap,roughness:.94,clearcoat:.025,clearcoatRoughness:.9,bumpMap:sofaMap,bumpScale:.014});
   mats.ceramic = new THREE.MeshPhysicalMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
   mats.blackGlass = new THREE.MeshPhysicalMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
@@ -239,7 +239,7 @@ function leatherCanvas(size=512){
 }
 function woodCanvas(size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');const r=rng(9182);
-  g.fillStyle='#49301f';g.fillRect(0,0,size,size);
+  g.fillStyle='#5a3b27';g.fillRect(0,0,size,size);
   for(let i=0;i<115;i++){
     const y=(i/115)*size, drift=3+r()*10;
     g.beginPath();g.moveTo(0,y);
@@ -852,18 +852,37 @@ function boot(){
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1 : 1.25));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
-  // The four fully modelled rooms were generating a costly dynamic shadow map on every frame.
-  // Environment lighting and the scene's material detail provide the soft luxury look at a lower GPU cost.
-  renderer.shadowMap.enabled=false;
+  // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
+  renderer.shadowMap.enabled=!mobile;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
   const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
   scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
   hemiLightRef=new THREE.HemisphereLight(0xfff4e6, 0x51483c, .58);scene.add(hemiLightRef);
-  const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);scene.add(keyLight);
+  const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);
+  keyLight.castShadow=!mobile;
+  if(!mobile){
+    keyLight.shadow.mapSize.set(1024,1024);
+    keyLight.shadow.camera.left=-10;keyLight.shadow.camera.right=10;
+    keyLight.shadow.camera.top=7;keyLight.shadow.camera.bottom=-7;
+    keyLight.shadow.camera.near=.5;keyLight.shadow.camera.far=22;
+    keyLight.shadow.bias=-.0002;keyLight.shadow.normalBias=.03;
+  }
+  scene.add(keyLight);
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
   for (let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
   makeMaterials(); setStoneFinish('polished'); buildGallery(); buildKitchen(); buildSpa(); buildLiving();
+  if(!mobile){
+    // Only structural and furniture-sized meshes cast shadows; tiny trim and decorative details do not.
+    scene.traverse(o=>{
+      if(!o.isMesh)return;
+      const type=o.geometry?.type;
+      const structural=type==='BoxGeometry'||type==='RoundedBoxGeometry'||type==='LatheGeometry';
+      o.castShadow=structural;
+      o.receiveShadow=type==='PlaneGeometry'||structural;
+    });
+  }
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
   showRoom('gallery', true); setLightingMode('day'); started = true; return true;
 }
