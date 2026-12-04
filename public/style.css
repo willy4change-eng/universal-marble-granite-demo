@@ -298,3 +298,24 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
   #sr-panel{width:100vw}
   .pb{padding:20px 19px 30px}
 }
+
+
+/* Architectural showroom lighting switch */
+#sr-wrap .sr-lighting{
+  position:absolute;z-index:5;top:calc(78px + env(safe-area-inset-top));right:22px;
+  display:flex;align-items:center;gap:5px;padding:5px;
+  border:1px solid rgba(220,184,112,.22);border-radius:999px;
+  background:rgba(13,12,10,.76);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(0,0,0,.2)
+}
+#sr-wrap .sr-lighting span{padding:0 7px;color:#b9a98f;font:700 8px var(--sans);letter-spacing:.18em}
+#sr-wrap .sr-lighting button{border:0;border-radius:999px;background:transparent;color:#d5c9b7;padding:8px 12px;font:600 10px var(--sans);letter-spacing:.04em;cursor:pointer;transition:background .2s,color .2s}
+#sr-wrap .sr-lighting button.on{background:linear-gradient(135deg,#e5c58c,#bd8748);color:#1b140c}
+#sr-wrap .sr-lighting button:focus-visible{outline:2px solid #e5c58c;outline-offset:2px}
+@media(max-width:860px){#sr-wrap .sr-lighting{top:calc(72px + env(safe-area-inset-top));right:16px}}
+@media(max-width:600px){
+  #sr-wrap .sr-lighting{top:calc(65px + env(safe-area-inset-top));right:10px;padding:3px;gap:2px}
+  #sr-wrap .sr-lighting span{font-size:7px;padding:0 4px}
+  #sr-wrap .sr-lighting button{font-size:9px;padding:7px 9px}
+  #sr-wrap .sr-hint{display:none}
+}
