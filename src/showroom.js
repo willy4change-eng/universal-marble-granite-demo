@@ -783,16 +783,72 @@ function buildKitchen(){
   }
   box(g,.08,.055,3.15,mats.dark,7.0,.08,-4.12);
 
-  // Tall glazing on the left opens the room visually; a soft skyline is kept as a background.
-  const viewCanvas=document.createElement('canvas');viewCanvas.width=1024;viewCanvas.height=640;
-  const vg=viewCanvas.getContext('2d'),sky=vg.createLinearGradient(0,0,0,640);
-  sky.addColorStop(0,'#9aafb4');sky.addColorStop(.5,'#e8d9c4');sky.addColorStop(1,'#8d9388');
-  vg.fillStyle=sky;vg.fillRect(0,0,1024,640);
-  const sun=vg.createRadialGradient(690,160,8,690,160,230);
-  sun.addColorStop(0,'rgba(255,246,221,.9)');sun.addColorStop(1,'rgba(255,246,221,0)');
-  vg.fillStyle=sun;vg.fillRect(400,0,550,440);
-  const skyline=(base,seed,color)=>{let x=-20,n=0;while(x<1050){const w=36+((seed*37+n*29)%82),h=100+((seed*61+n*47)%280);vg.fillStyle=color;vg.fillRect(x,base-h,w,h);vg.fillStyle='rgba(247,226,190,.4)';for(let yy=base-h+18;yy<base-10;yy+=24)for(let xx=x+8;xx<x+w-5;xx+=17)if((xx+yy+n)%3)vg.fillRect(xx,yy,6,9);x+=w+5;n++;}};
-  skyline(500,2,'#879294');skyline(555,5,'#5f7275');skyline(600,8,'#3d5053');
+  // Tall glazing opens onto a layered, detailed city view rather than a flat block skyline.
+  // The canvas is deliberately high-resolution and lightweight: one texture, no extra scene meshes.
+  const viewCanvas=document.createElement('canvas');viewCanvas.width=1536;viewCanvas.height=864;
+  const vg=viewCanvas.getContext('2d');
+  const sky=vg.createLinearGradient(0,0,0,864);
+  sky.addColorStop(0,'#78949f');sky.addColorStop(.34,'#b7c3bd');sky.addColorStop(.62,'#e4d7c3');sky.addColorStop(1,'#a9a99a');
+  vg.fillStyle=sky;vg.fillRect(0,0,1536,864);
+  // Soft cloud veils and warm late-morning light give the distance atmospheric depth.
+  for(let i=0;i<8;i++){
+    const x=90+i*205,y=100+(i%3)*62;
+    const cloud=vg.createRadialGradient(x,y,8,x,y,190);
+    cloud.addColorStop(0,'rgba(255,248,229,.22)');cloud.addColorStop(1,'rgba(255,248,229,0)');
+    vg.fillStyle=cloud;vg.fillRect(x-190,y-100,380,200);
+  }
+  const sun=vg.createRadialGradient(1120,190,12,1120,190,390);
+  sun.addColorStop(0,'rgba(255,244,213,.62)');sun.addColorStop(1,'rgba(255,244,213,0)');
+  vg.fillStyle=sun;vg.fillRect(700,0,800,620);
+  // Distant skyline softened by haze.
+  const drawDistant=(base,seed,color)=>{
+    let x=-30,n=0;
+    while(x<1580){
+      const w=42+((seed*37+n*29)%88),h=90+((seed*61+n*47)%260);
+      vg.fillStyle=color;vg.fillRect(x,base-h,w,h);
+      vg.fillStyle='rgba(244,231,207,.32)';
+      for(let yy=base-h+16;yy<base-8;yy+=22)for(let xx=x+7;xx<x+w-4;xx+=15)if((xx+yy+n)%4)vg.fillRect(xx,yy,5,7);
+      x+=w+7;n++;
+    }
+  };
+  drawDistant(575,3,'rgba(113,132,132,.42)');
+  drawDistant(625,7,'rgba(91,111,113,.58)');
+  // Mid-ground buildings have separate sunlit and shaded facades, roof plant and setbacks.
+  let bx=-55,bi=0;
+  while(bx<1600){
+    const w=82+((bi*47+31)%94),h=190+((bi*83+97)%310),top=650-h;
+    const baseHue=190+((bi*13)%18);
+    const facade=vg.createLinearGradient(bx,top,bx+w,top);
+    facade.addColorStop(0,`hsl(${baseHue},13%,${42+(bi%3)*4}%)`);
+    facade.addColorStop(.18,`hsl(${baseHue},15%,${57+(bi%2)*3}%)`);
+    facade.addColorStop(1,`hsl(${baseHue},12%,${34+(bi%4)*3}%)`);
+    vg.fillStyle=facade;vg.fillRect(bx,top,w,h);
+    vg.fillStyle='rgba(238,224,196,.55)';vg.fillRect(bx,top,w,5);
+    vg.fillStyle='rgba(42,58,61,.24)';vg.fillRect(bx+w-7,top+8,7,h-8);
+    // Recessed window grid, alternating reflections and warm interiors.
+    const cols=Math.max(3,Math.floor(w/15)),rows=Math.floor((h-24)/24);
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const wx=bx+8+col*((w-16)/cols),wy=top+15+row*24,ww=Math.max(4,(w-23)/cols*.58);
+      vg.fillStyle=((row*7+col*11+bi)%9===0)?'rgba(245,211,153,.7)':'rgba(37,65,76,.62)';
+      vg.fillRect(wx,wy,ww,13);
+      vg.fillStyle='rgba(238,243,232,.28)';vg.fillRect(wx+1,wy+1,Math.max(1,ww-2),2);
+    }
+    // Rooftop parapet and occasional mechanical penthouse.
+    vg.fillStyle='rgba(52,65,66,.5)';vg.fillRect(bx-3,top-5,w+6,6);
+    if(bi%3===0){vg.fillStyle='rgba(74,83,80,.58)';vg.fillRect(bx+w*.58,top-22,w*.2,17);}
+    bx+=w+12;bi++;
+  }
+  // A low band of mature street trees softens the building bases.
+  for(let i=0;i<48;i++){
+    const x=i*34-20,r=15+(i*17%19),y=650+(i%4)*9;
+    vg.fillStyle=['#526b60','#647766','#71816d'][i%3];
+    vg.beginPath();vg.arc(x,y,r,0,Math.PI*2);vg.fill();
+  }
+  // Atmospheric foreground haze and a subtle interior-glass reflection.
+  const haze=vg.createLinearGradient(0,570,0,864);
+  haze.addColorStop(0,'rgba(228,218,195,0)');haze.addColorStop(1,'rgba(222,211,188,.56)');
+  vg.fillStyle=haze;vg.fillRect(0,570,1536,294);
+  vg.fillStyle='rgba(255,250,235,.055)';vg.beginPath();vg.moveTo(80,0);vg.lineTo(255,0);vg.lineTo(820,864);vg.lineTo(690,864);vg.closePath();vg.fill();
   const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;exterior.anisotropy=8;
   const win=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshBasicMaterial({map:exterior}));
   win.position.set(-W/2+.05,2,-1);win.rotation.y=Math.PI/2;g.add(win);
@@ -800,9 +856,6 @@ function buildKitchen(){
   for(const y of [.66,3.34])box(g,.085,.085,5.08,mats.dark,-W/2+.02,y,-1);
   box(g,.09,2.68,.07,mats.dark,-W/2+.015,2,-1);
   box(g,.2,.075,5.16,mats.kitchenHardware,-W/2+.1,.62,-1);
-
-  // A full, natural Kentia palm softens the stone-and-ivory kitchen.
-  addKentiaPlanter(g,6,-2.15,.86,.58,.28,.34,0xbab1a3);
 
   const d1=door(g,'right',2.5,'Vanities & Baths','spa');
   const d2=door(g,'left',4.0,'Slab Gallery','gallery');
