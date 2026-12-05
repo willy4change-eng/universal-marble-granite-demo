@@ -998,5 +998,3 @@ function buildSpa(){
     reveal.position.set(7.94,1.62,z);g.add(reveal);
   }
   // Walk-in shower details: slim brass hardware, rainfall head and a recessed stone niche.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
