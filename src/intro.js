@@ -27,7 +27,7 @@ export function playIntro({ onReveal, onDone } = {}){
   const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('300 120px Fraunces'), new Promise(r => setTimeout(r, 700))]) : Promise.resolve();
   fontReady.then(() => {
     if (finished) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5), w = innerWidth, h = innerHeight;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
 
@@ -39,7 +39,7 @@ export function playIntro({ onReveal, onDone } = {}){
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
     const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
-    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= 3200) break; step++; }
+    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= (innerWidth < 700 ? 1500 : 2400)) break; step++; }
     const N = pts.length / 2, R = Math.max(w, h);
     const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
     for (let i = 0; i < N; i++){
@@ -49,15 +49,20 @@ export function playIntro({ onReveal, onDone } = {}){
     }
     const sprites = [sprite(255, 140, 50), sprite(255, 205, 130), sprite(255, 245, 225)];
     sub.style.top = (cy + fs * .62) + 'px';
-    const T_CONV = 2.1, T_HOLD = 3.5, T_END = 4.4, t0 = performance.now();
+    const T_CONV = 2.05, T_HOLD = 3.15, T_END = 4.25, t0 = performance.now();
 
     function frame(now){
       if (finished) return; const t = (now - t0) / 1000;
       ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       // ambient glow behind the word
-      const ga = clamp((t - 1.2) / 1.4) * (1 - clamp((t - T_HOLD) / .6)), gr = ctx.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.max(w * .45, 260));
-      gr.addColorStop(0, `rgba(255,130,40,${.2 * ga})`); gr.addColorStop(1, 'rgba(255,130,40,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      const ga = clamp((t - .75) / 1.6) * (1 - clamp((t - T_HOLD) / .75)), gr = ctx.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.max(w * .48, 260));
+      gr.addColorStop(0, `rgba(255,174,94,${.16 * ga})`); gr.addColorStop(.55, `rgba(160,103,54,${.07 * ga})`); gr.addColorStop(1, 'rgba(255,130,40,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      // Fine architectural rules and a quiet light sweep frame the wordmark.
+      const lineAlpha = clamp((t-.55)/.9) * (1-clamp((t-T_HOLD)/.5));
+      ctx.globalAlpha=lineAlpha*.55;ctx.strokeStyle='rgba(226,190,139,.7)';ctx.lineWidth=1;
+      const ruleW=Math.min(w*.42,420), ruleY=cy+fs*.55;
+      ctx.beginPath();ctx.moveTo(w/2-ruleW/2,cy-fs*.62);ctx.lineTo(w/2+ruleW/2,cy-fs*.62);ctx.moveTo(w/2-ruleW/2,ruleY);ctx.lineTo(w/2+ruleW/2,ruleY);ctx.stroke();ctx.globalAlpha=1;
       const sweepX = w * (-.1 + 1.2 * clamp((t - 2.0) / 1.2)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
       if (t > 1.5 && !sub.classList.contains('show')) sub.classList.add('show');
       if (t > T_HOLD) { reveal(); el.classList.add('burst'); }
@@ -67,8 +72,8 @@ export function playIntro({ onReveal, onDone } = {}){
         let x = sx[i] + (tx - sx[i]) * p + Math.cos(sd[i] + t * 3) * sw * 46, y = sy[i] + (ty - sy[i]) * p + Math.sin(sd[i] + t * 3) * sw * 46;
         let a = .25 + .75 * p, s = sz[i];
         if (p >= 1){ x += Math.sin(t * 2.4 + sd[i]) * .6; y += Math.cos(t * 2.1 + sd[i]) * .6; }
-        const d = (tx - sweepX) / 70, boost = Math.exp(-d * d); s *= 1 + boost * 1.6; a = Math.min(1, a + boost * .6);
-        if (bt > 0){ const dx = tx - w / 2, dy = ty - cy, L = Math.hypot(dx, dy) || 1, k = Math.pow(bt, 1.6) * bv[i]; x = tx + dx / L * k * 1.2 + Math.cos(sd[i]) * k * .3; y = ty + dy / L * k * .8 + Math.sin(sd[i]) * k * .3; a *= 1 - bt; s *= 1 + bt * .8; }
+        const d = (tx - sweepX) / 64, boost = Math.exp(-d * d); s *= 1 + boost * 1.25; a = Math.min(1, a + boost * .42);
+        if (bt > 0){ const dx = tx - w / 2, dy = ty - cy, L = Math.hypot(dx, dy) || 1, k = Math.pow(bt, 1.35) * Math.min(42,bv[i]*.09); x = tx + dx / L * k + Math.cos(sd[i]) * k * .12; y = ty + dy / L * k * .7 + Math.sin(sd[i]) * k * .12; a *= 1 - bt; s *= 1 + bt * .22; }
         ctx.globalAlpha = a; ctx.drawImage(sprites[ci[i]], x - s, y - s, s * 2, s * 2);
       }
       ctx.globalAlpha = 1;
