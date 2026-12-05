@@ -692,9 +692,19 @@ function buildKitchen(){
   const tray=softBox(g,.62,.035,.3,mats.kitchenHardware,-1.68,.99,-.52,.025);
   const vase=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,.3,28),mats.ceramic);
   vase.position.set(-1.68,1.16,-.52);g.add(vase);
-  for(let i=0;i<5;i++){
-    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.006,.01,.48,8),new THREE.MeshStandardMaterial({color:0x6e7459}));
-    stem.position.set(-1.68+(i-2)*.055,1.48,-.52);stem.rotation.z=(i-2)*.12;g.add(stem);
+  const herbStemMat=new THREE.MeshStandardMaterial({color:0x65734d,roughness:.92});
+  const herbLeafMats=[new THREE.MeshStandardMaterial({color:0x536b42,roughness:.9,side:THREE.DoubleSide}),new THREE.MeshStandardMaterial({color:0x718354,roughness:.92,side:THREE.DoubleSide})];
+  for(let i=0;i<7;i++){
+    const bx=-1.68+(i-3)*.038,bz=-.52+(i%2)*.035,height=.37+(i%3)*.065,lean=(i-3)*.055;
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.004,.008,height,8),herbStemMat);
+    stem.position.set(bx+lean/2,1.28+height/2,bz);stem.rotation.z=lean;g.add(stem);
+    for(let n=0;n<3;n++)for(const side of [-1,1]){
+      const t=.34+n*.23,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),herbLeafMats[(i+n+(side>0?1:0))%2]);
+      leaf.scale.set(.032,.085,.018);leaf.position.set(bx+lean*t+side*.045,1.28+height*t,bz+(n%2)*.012);
+      leaf.rotation.z=side*(.52+n*.12)+lean;leaf.rotation.x=side*.18;g.add(leaf);
+    }
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),herbLeafMats[i%2]);
+    crown.scale.set(.045,.075,.025);crown.position.set(bx+lean,1.28+height,bz);g.add(crown);
   }
 
   // Tall glazing on the left opens the room visually; a soft skyline is kept as a background.
