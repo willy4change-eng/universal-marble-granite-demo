@@ -166,6 +166,19 @@ app.get('/api/admin/backup',admin,(req,res)=>{
  res.set('Content-Disposition','attachment; filename="universal-marble-granite-backup-'+exportedAt.slice(0,10)+'.json"');
  res.send(JSON.stringify(payload,null,2));
 });
+app.post('/api/admin/restore',admin,limit(2,600000),(req,res)=>{
+ const backup=req.body||{};
+ const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+ const inventoryOk=Array.isArray(backup.inventory)||(plain(backup.inventory)&&Array.isArray(backup.inventory.items));
+ if(backup.format!=='umg-owner-backup'||backup.version!==1||!Array.isArray(backup.quotes)||!Array.isArray(backup.appointments)||!plain(backup.stats)||!inventoryOk||backup.quotes.length>10000||backup.appointments.length>10000||(Array.isArray(backup.inventory)?backup.inventory.length:backup.inventory.items.length)>5000||!backup.quotes.every(plain)||!backup.appointments.every(plain))return res.status(400).json({error:'Backup file is invalid or uses an unsupported format.'});
+ // Restore only the operational data. Verified notification recipients are deliberately
+ // preserved from the current installation so importing a backup cannot silently reroute alerts.
+ const targets=[[QUOTES,backup.quotes],[STATS,backup.stats],[BOOKINGS,backup.appointments],[INVENTORY,backup.inventory]];
+ const previous=targets.map(([file])=>[file,readJson(file,null)]),written=[];
+ try{for(const [file,data] of targets){writeJson(file,data);written.push(file);}}
+ catch(err){for(const [file,data] of previous.reverse()){try{if(data===null)fs.rmSync(file,{force:true});else writeJson(file,data);}catch(rollbackError){console.error('Restore rollback failed:',rollbackError.message);}}console.error('Backup restore failed:',err.message);return res.status(500).json({error:'Restore failed. The previous data was preserved where possible.'});}
+ res.json({ok:true,restored:{quotes:backup.quotes.length,appointments:backup.appointments.length,inventory:Array.isArray(backup.inventory)?backup.inventory.length:backup.inventory.items.length},notificationRecipientsPreserved:true});
+});
 app.get('/api/admin/appointments',admin,(req,res)=>res.json(readJson(BOOKINGS,[]).slice().reverse()));
 app.patch('/api/admin/appointments/:id',admin,(req,res)=>{const status=clean(req.body&&req.body.status,20);if(!['confirmed','declined','completed','cancelled'].includes(status))return res.status(400).json({error:'Invalid appointment status.'});const all=readJson(BOOKINGS,[]),b=all.find(x=>x.id===req.params.id);if(!b)return res.status(404).json({error:'Not found'});const previous=b.status;if(status==='confirmed'&&!available(b.date,b.time,b.id))return res.status(409).json({error:'That slot has already been booked.'});b.status=status;b.updatedAt=new Date().toISOString();writeJson(BOOKINGS,all);if(['confirmed','declined'].includes(status)&&previous!==status)notifyBookingStatus(b).catch(()=>{});res.json(b);});
 app.get('/api/admin/inventory',admin,(req,res)=>res.json(readJson(INVENTORY,[])));
