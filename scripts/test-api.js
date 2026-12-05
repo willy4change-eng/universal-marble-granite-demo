@@ -54,6 +54,14 @@ after(() => {
 });
 
 
+
+test('API blocks cross-origin state-changing requests', async () => {
+  const r = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json','origin':'https://attacker.example'}, body:JSON.stringify({name:'Test User',email:'test@example.com'}) });
+  assert.equal(r.status, 403);
+  const fetchMetadata = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json','sec-fetch-site':'cross-site'}, body:JSON.stringify({name:'Test User',email:'test@example.com'}) });
+  assert.equal(fetchMetadata.status, 403);
+});
+
 test('API rejects non-JSON, malformed, primitive and oversized request bodies safely', async () => {
   const wrongType = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'text/plain'}, body:'name=attacker' });
   assert.equal(wrongType.status, 415);
