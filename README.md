@@ -9,7 +9,7 @@ This repository is intended for a temporary demo deployment only. Do not submit 
 - The current Render preview runs on the free web-service plan. Free instances can spin down when idle, so the first request after inactivity may be delayed.
 - The preview does not have an approved persistent production database or durable file storage. Do not rely on demo inquiries, bookings, uploaded photos, or other records being retained across restarts or deployments.
 - Email and SMS delivery must not be treated as active until the business owner supplies and approves the sender credentials and verifies the intended staff recipients.
-- The admin area is protected by a server-side `ADMIN_TOKEN` environment variable. This is a demo access mechanism, not a separate owner-managed account system. Do not publish or share the token.
+- The admin area is protected by a server-side `ADMIN_TOKEN` environment variable. This is a demo access mechanism, not a separate owner-managed account system. Do not publish or share the token. The owner-only JSON backup export and restore endpoints are available for demo recovery; restore preserves the currently verified notification recipients and is not a substitute for scheduled off-site backups.
 - Sample stone catalogue entries and project imagery are illustrative. Replace them only with business-approved product names, photos, pricing, and inventory information.
 
 ## Verification
