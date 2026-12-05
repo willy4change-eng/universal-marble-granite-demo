@@ -589,6 +589,13 @@ function buildKitchen(){
   mixerArch.rotation.z=Math.PI;mixerArch.position.set(1.05,1.37,-1.14);g.add(mixerArch);
   const mixerSpout=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.19,16),mats.kitchenHardware);
   mixerSpout.rotation.x=Math.PI/2;mixerSpout.position.set(1.05,1.27,-.96);g.add(mixerSpout);
+  // Small, functional-looking sink details: a lever handle and a dark inset drain.
+  const tapLever=new THREE.Mesh(new THREE.CylinderGeometry(.012,.016,.14,12),mats.kitchenHardware);
+  tapLever.position.set(1.25,1.12,-1.13);tapLever.rotation.z=-.72;g.add(tapLever);
+  const drainRing=new THREE.Mesh(new THREE.TorusGeometry(.065,.009,8,32),mats.steel);
+  drainRing.rotation.x=-Math.PI/2;drainRing.position.set(1.05,.998,-.66);g.add(drainRing);
+  const drainCore=new THREE.Mesh(new THREE.CircleGeometry(.043,24),mats.dark);
+  drainCore.rotation.x=-Math.PI/2;drainCore.position.set(1.05,1.001,-.66);g.add(drainCore);
   // Three sculpted counter stools with rounded bucket backs, tailored seats and brass rails.
   for(const [stoolIndex,x] of [-1.48,0,1.48].entries()){
     const stool=new THREE.Group();stool.name='fallback-kitchen-stool-'+stoolIndex;stool.position.set(x,0,.92);
@@ -795,6 +802,15 @@ function buildLiving(){
   // Set the sectional against the right side and turn it inward; the fireplace's
   // full central sightline stays open from the entrance and the main camera.
   sofaGroup.position.set(3.2,0,-.72);sofaGroup.rotation.y=-1.0;sofaGroup.scale.set(.74,.92,.84);g.add(sofaGroup);
+  // A floating, full-width stone hearth gives the fireplace a believable architectural base.
+  softBox(g,4.28,.16,.78,mats.dark,-1.28,.105,-4.72,.065);
+  softStoneBox(g,4.42,.105,.88,'nero-marquina',-1.28,.235,-4.72,'living',.055);
+  box(g,4.12,.018,.022,mats.brass,-1.28,.292,-4.265);
+  const hearthWash=new THREE.Mesh(new THREE.BoxGeometry(3.7,.014,.018),new THREE.MeshBasicMaterial({color:0xffd4a0,toneMapped:false}));
+  hearthWash.position.set(-1.28,.035,-4.255);g.add(hearthWash);
+  const hearthBounce=new THREE.PointLight(0xffc98c,.22,2.2,2);hearthBounce.position.set(-1.28,.13,-4.18);g.add(hearthBounce);
+  // A fine shadow reveal separates the hearth from the floor like a custom stone installation.
+  box(g,3.92,.025,.055,mats.dark,-1.28,.025,-4.25);
   // A quiet double-bound rug edge gives the seating zone a tailored, made-to-measure finish.
   const rugBinding=new THREE.MeshBasicMaterial({color:0xb6a184,transparent:true,opacity:.42});
   for(const [w,d,x,z] of [[10.35,.018,0,-3.56],[10.35,.018,0,1.72],[.018,5.28,-5.16,-.92],[.018,5.28,5.16,-.92]]){
