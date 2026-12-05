@@ -491,12 +491,10 @@ function buildKitchen(){
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
-  // Walnut ceiling fins echo the living-room architecture and run with the room's long axis.
-  for(const x of [-3.35,-2.45,-.72,.72,2.45,3.35]){
-    const fin=new THREE.Mesh(new THREE.BoxGeometry(.055,.065,9.4),mats.walnut);
-    fin.position.set(x,4.075,-.15);g.add(fin);
-    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,9.05),new THREE.MeshBasicMaterial({color:0xd0ad7c,toneMapped:false}));
-    reveal.position.set(x+.04,4.035,-.15);g.add(reveal);
+  // Fine walnut ceiling fins match the living room's restrained architectural rhythm.
+  for(let i=-6;i<=6;i++){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(.04,.045,9.8),mats.walnut);
+    fin.position.set(i*.58,4.08,-.15);g.add(fin);
   }
 
   // A bright, tailored Shaker kitchen: warm ivory cabinetry, bookmatched marble,
