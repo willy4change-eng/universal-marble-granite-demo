@@ -477,24 +477,41 @@ function buildGallery(){
   softStoneBox(g,5.12,.075,1.62,'travertino-navona',0,.795,.15,null,.025);
   box(g,4.82,.018,.035,mats.brass,0,.84,-.63);
   box(g,4.82,.018,.035,mats.brass,0,.84,.93);
-  // Six individual sample boards, each with a real stone face and a slim brass foot.
+  // Six low-profile stone sample trays sit flat on the island so the feature
+  // elevations remain completely visible from the entrance and the room's stands.
   const samples=[
-    ['calacatta-oro',-2.02],['nero-marquina',-1.22],['travertino-navona',-.42],
-    ['verde-alpi',.42],['arabescato-corchia',1.22],['onice-miele',2.02]
+    ['calacatta-oro','CALACATTA ORO',-1.62,-.19],
+    ['nero-marquina','NERO MARQUINA',0,-.19],
+    ['travertino-navona','TRAVERTINE',1.62,-.19],
+    ['verde-alpi','VERDE ALPI',-1.62,.49],
+    ['arabescato-corchia','ARABESCATO',0,.49],
+    ['onice-miele','HONEY ONYX',1.62,.49]
   ];
-  samples.forEach(([id,x],i)=>{
-    const board=new THREE.Group();board.position.set(x,.86,.15);board.rotation.z=(i%2?-.045:.045);
-    box(board,.67,1.02,.075,mats.dark,0,.53,-.035);
-    const face=new THREE.Mesh(new RoundedBoxGeometry(.59,.91,.035,3,.012),mats[id]);
-    face.position.set(0,.53,.018);board.add(face);
-    box(board,.62,.025,.085,mats.brass,0,.045,.02);
-    g.add(board);
+  samples.forEach(([id,name,x,z])=>{
+    const tray=new THREE.Group();tray.position.set(x,.855,z);
+    softBox(tray,1.48,.045,.57,mats.dark,0,0,0,.018);
+    const face=new THREE.Mesh(new RoundedBoxGeometry(1.39,.022,.48,3,.012),mats[id]);
+    face.position.set(0,.031,-.025);tray.add(face);
+    // Hairline brass perimeter makes each sample feel like a removable showroom insert.
+    box(tray,1.42,.012,.014,mats.brass,0,.046,-.267);
+    box(tray,1.42,.012,.014,mats.brass,0,.046,.217);
+    box(tray,.014,.012,.48,mats.brass,-.704,.046,-.025);
+    box(tray,.014,.012,.48,mats.brass,.704,.046,-.025);
+    const tag=document.createElement('canvas');tag.width=384;tag.height=56;
+    const tg=tag.getContext('2d');tg.fillStyle='#211b15';tg.fillRect(0,0,384,56);
+    tg.fillStyle='#e7cf9d';tg.font='500 22px Georgia';tg.textAlign='center';tg.textBaseline='middle';tg.fillText(name,192,28);
+    const tagMesh=new THREE.Mesh(new THREE.PlaneGeometry(.78,.105),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tag),transparent:true,side:THREE.DoubleSide}));
+    tagMesh.rotation.x=-Math.PI/2;tagMesh.position.set(0,.049,.155);tray.add(tagMesh);
+    g.add(tray);
   });
-  // Subtle sample-drawer detailing makes the island read as a crafted stone library.
+  // Refined drawer fronts and continuous brass pulls give the island a bespoke finish.
   for(let i=-2;i<=2;i++){
     box(g,.72,.018,.012,mats.kitchenHardware,i*.86,.48,.997);
-    box(g,.12,.025,.035,mats.brass,i*.86,.48,1.02);
+    box(g,.16,.025,.035,mats.brass,i*.86,.48,1.02);
   }
+  // A discreet recessed toe-kick and end caps visually ground the display island.
+  box(g,4.72,.075,.035,mats.dark,0,.12,1.025);
+  for(const x of [-2.42,2.42])box(g,.035,.5,1.48,mats.brass,x,.39,.15);
 
   // Recessed ceiling rails and warm pin spots create an even, gallery-grade wash.
   for(let i=-6;i<=6;i++){
