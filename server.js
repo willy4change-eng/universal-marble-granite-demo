@@ -201,5 +201,23 @@ app.post('/api/admin/test-notifications',admin,async(req,res)=>{const recipients
 
 app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
-app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(err);res.status(500).json({error:'Server error'});});
-app.listen(PORT,()=>console.log('\n Site → http://localhost:'+PORT+'\n Admin → http://localhost:'+PORT+'/admin\n Admin token: '+(process.env.ADMIN_TOKEN?'provided by environment':'generated for this process')+'\n'));
+app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(JSON.stringify({level:'error',event:'request_error',requestId:req.requestId||null,errorName:err.name||'Error',message:err.message||'Unknown error'}));res.status(500).json({error:'Server error',requestId:req.requestId||null});});
+const httpServer=app.listen(PORT,()=>console.log(JSON.stringify({level:'info',event:'server_started',port:PORT,adminTokenConfigured:!!process.env.ADMIN_TOKEN})));
+httpServer.requestTimeout=15000;
+httpServer.headersTimeout=20000;
+httpServer.keepAliveTimeout=5000;
+let shuttingDown=false;
+function gracefulShutdown(signal){
+  if(shuttingDown)return;
+  shuttingDown=true;
+  console.log(JSON.stringify({level:'info',event:'server_shutdown_started',signal}));
+  const forceTimer=setTimeout(()=>{console.error(JSON.stringify({level:'error',event:'server_shutdown_timeout'}));httpServer.closeAllConnections?.();},10000);
+  forceTimer.unref();
+  httpServer.close(error=>{
+    clearTimeout(forceTimer);
+    if(error){console.error(JSON.stringify({level:'error',event:'server_shutdown_error',message:error.message}));process.exitCode=1;}
+    else console.log(JSON.stringify({level:'info',event:'server_shutdown_complete'}));
+  });
+}
+process.once('SIGTERM',()=>gracefulShutdown('SIGTERM'));
+process.once('SIGINT',()=>gracefulShutdown('SIGINT'));
