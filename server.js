@@ -14,7 +14,7 @@ const STATS = path.join(DATA_DIR, 'stats.json');
 const BOOKINGS = path.join(DATA_DIR, 'bookings.json');
 const INVENTORY = path.join(DATA_DIR, 'inventory.json');
 const NOTIFY_SETTINGS = path.join(DATA_DIR, 'notification-settings.json');
-if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_TOKEN) throw new Error('ADMIN_TOKEN must be configured in production.');
+if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.length < 32)) throw new Error('ADMIN_TOKEN must be configured in production and contain at least 32 characters.');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || crypto.randomBytes(32).toString('hex');
 const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return d; throw e; } };
@@ -23,11 +23,36 @@ for (const [f, d] of [[QUOTES, []], [STATS, {room:{},stone:{},cta:{}}], [BOOKING
 
 const app = express();
 app.disable('x-powered-by');
-app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Referrer-Policy','strict-origin-when-cross-origin');res.set('X-Frame-Options','DENY');res.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');next();});
+// Render terminates TLS at its edge proxy; trust only the directly connected proxy hop.
+app.set('trust proxy', 1);
+app.use((req,res,next)=>{
+  res.set({
+    'X-Content-Type-Options':'nosniff',
+    'Referrer-Policy':'strict-origin-when-cross-origin',
+    'X-Frame-Options':'DENY',
+    'X-Permitted-Cross-Domain-Policies':'none',
+    'X-DNS-Prefetch-Control':'off',
+    'Cross-Origin-Resource-Policy':'same-origin',
+    'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+    'Content-Security-Policy':"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self'; worker-src 'self' blob:"
+  });
+  if(req.secure)res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  next();
+});
 app.use(express.json({limit:'5mb'}));
 const hits = new Map();
 const limit = (max, ms) => (req,res,next) => { const k=req.ip+req.path, now=Date.now(); const a=(hits.get(k)||[]).filter(t=>now-t<ms); if(hits.size>5000)for(const [key,v] of hits)if(!v.length||now-v[v.length-1]>120000)hits.delete(key); if(a.length>=max)return res.status(429).json({error:'Too many requests. Please try again shortly.'});a.push(now);hits.set(k,a);next(); };
+const adminAttempts = new Map();
+function adminThrottle(req,res,next){
+  const key=req.ip||req.socket.remoteAddress||'unknown',now=Date.now(),windowMs=60000;
+  const recent=(adminAttempts.get(key)||[]).filter(ts=>now-ts<windowMs);
+  if(recent.length>=30)return res.status(429).json({error:'Too many admin requests. Please wait one minute and try again.'});
+  recent.push(now);adminAttempts.set(key,recent);
+  if(adminAttempts.size>5000)for(const [ip,times] of adminAttempts)if(!times.length||now-times[times.length-1]>windowMs)adminAttempts.delete(ip);
+  next();
+}
 function admin(req,res,next){res.set('Cache-Control','no-store');const a=Buffer.from(req.get('x-admin-token')||''),b=Buffer.from(ADMIN_TOKEN);if(a.length===b.length&&crypto.timingSafeEqual(a,b))return next();res.status(401).json({error:'Unauthorized'});}
+app.use('/api/admin',adminThrottle,admin);
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const clean = (v,n=1000)=>String(v||'').trim().slice(0,n);
 const emailTransport = () => {
@@ -125,7 +150,7 @@ app.post('/api/track',limit(120,60000),(req,res)=>{const {type,id}=req.body||{};
 app.get('/api/inventory',(req,res)=>{res.set('Cache-Control','no-store');const data=readJson(INVENTORY,[]);res.json({source:data.source||process.env.INVENTORY_SOURCE_NAME||'not-connected',updatedAt:data.updatedAt||null,items:Array.isArray(data)?data:(data.items||[])});});
 app.post('/api/inventory/sync',limit(30,60000),(req,res)=>{
  const expected=process.env.INVENTORY_SYNC_TOKEN||'';const supplied=req.get('x-inventory-token')||'';
- if(!expected||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(401).json({error:'Inventory sync is not configured or token is invalid.'});
+ if(expected.length<32||supplied.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(401).json({error:'Inventory sync is not configured or token is invalid.'});
  const items=req.body&&req.body.items;if(!Array.isArray(items)||items.length>5000)return res.status(400).json({error:'Send an items array with at most 5000 items.'});
  const cleanItems=[];for(const x of items){const item={id:clean(x.id,80),name:clean(x.name,160),material:clean(x.material,80),finish:clean(x.finish,80),sku:clean(x.sku,100),quantity:Number(x.quantity),unit:clean(x.unit||'slab',20),status:clean(x.status||'available',30),imageUrl:clean(x.imageUrl,500)};if(!item.id||!item.name||!Number.isFinite(item.quantity)||item.quantity<0||item.quantity>100000)return res.status(400).json({error:'Each item needs an id, name and non-negative quantity.'});if(item.imageUrl&&!/^https:\/\/[a-z0-9.-]+\//i.test(item.imageUrl))return res.status(400).json({error:'Inventory image URLs must use HTTPS.'});cleanItems.push(item);}
  writeJson(INVENTORY,{updatedAt:new Date().toISOString(),source:clean(process.env.INVENTORY_SOURCE_NAME||'external-sync',100),items:cleanItems});res.json({ok:true,count:cleanItems.length});
