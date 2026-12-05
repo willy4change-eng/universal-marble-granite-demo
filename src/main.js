@@ -207,9 +207,16 @@ document.querySelectorAll('[data-mag]').forEach(el => {
 });
 
 let hero = null;
-try { hero = initHero($('bg'), { delayIntro:true }); }
-catch (error) { console.warn('Decorative hero animation unavailable; continuing with the website.', error); }
-if (!hero) $('bg').style.display = 'none';
+let heroStarted = false;
+function ensureHero(){
+  if (heroStarted) return hero;
+  heroStarted = true;
+  try { hero = initHero($('bg'), { delayIntro:true }); }
+  catch (error) { console.warn('Decorative hero animation unavailable; continuing with the website.', error); }
+  if (!hero) $('bg').style.display = 'none';
+  else if ($('sr-wrap')?.classList.contains('open')) hero.pause(true);
+  return hero;
+}
 async function startShowroom(from){
   // A fast visitor can click before the catalog request finishes. Never silently
   // discard that first click; fetch the small catalog and continue into the room.
@@ -281,7 +288,9 @@ function runIntro(replay = false){
     revealed = true;
     document.body.classList.add('ready');
     document.body.classList.remove('lock');
-    hero && hero.go(!!replay);
+    // Paint the real page first; initialize the decorative WebGL hero afterward.
+    if (hero) hero.go(!!replay);
+    else setTimeout(() => { const h = ensureHero(); if (h) h.go(!!replay); }, 250);
   };
   const finish = () => {
     if (finished) return;
