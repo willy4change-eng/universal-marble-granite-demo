@@ -39,7 +39,7 @@ export function playIntro({ onReveal, onDone } = {}){
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
     const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
-    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= (innerWidth < 700 ? 1500 : 2400)) break; step++; }
+    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= (innerWidth < 700 ? 1050 : 1850)) break; step++; }
     const N = pts.length / 2, R = Math.max(w, h);
     const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
     for (let i = 0; i < N; i++){
@@ -47,9 +47,9 @@ export function playIntro({ onReveal, onDone } = {}){
       sx[i] = w / 2 + Math.cos(a) * r; sy[i] = h / 2 + Math.sin(a) * r * .75; dl[i] = Math.random() * .55; sd[i] = Math.random() * 6.28;
       ci[i] = Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2; sz[i] = (step * 1.9) * (.7 + Math.random() * .7); bv[i] = 160 + Math.random() * 520;
     }
-    const sprites = [sprite(255, 140, 50), sprite(255, 205, 130), sprite(255, 245, 225)];
+    const sprites = [sprite(205, 157, 91), sprite(238, 207, 151), sprite(255, 246, 226)];
     sub.style.top = (cy + fs * .62) + 'px';
-    const T_CONV = 2.05, T_HOLD = 3.15, T_END = 4.25, t0 = performance.now();
+    const T_CONV = 1.82, T_HOLD = 2.72, T_END = 3.62, t0 = performance.now();
 
     function frame(now){
       if (finished) return; const t = (now - t0) / 1000;
@@ -57,10 +57,10 @@ export function playIntro({ onReveal, onDone } = {}){
       ctx.globalCompositeOperation = 'lighter';
       // ambient glow behind the word
       const ga = clamp((t - .75) / 1.6) * (1 - clamp((t - T_HOLD) / .75)), gr = ctx.createRadialGradient(w / 2, cy, 0, w / 2, cy, Math.max(w * .48, 260));
-      gr.addColorStop(0, `rgba(255,174,94,${.16 * ga})`); gr.addColorStop(.55, `rgba(160,103,54,${.07 * ga})`); gr.addColorStop(1, 'rgba(255,130,40,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      gr.addColorStop(0, `rgba(238,196,132,${.15 * ga})`); gr.addColorStop(.55, `rgba(154,119,75,${.065 * ga})`); gr.addColorStop(1, 'rgba(225,174,104,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
       // Fine architectural rules and a quiet light sweep frame the wordmark.
       const lineAlpha = clamp((t-.55)/.9) * (1-clamp((t-T_HOLD)/.5));
-      ctx.globalAlpha=lineAlpha*.55;ctx.strokeStyle='rgba(226,190,139,.7)';ctx.lineWidth=1;
+      ctx.globalAlpha=lineAlpha*.55;ctx.strokeStyle='rgba(225,199,154,.72)';ctx.lineWidth=1;
       const ruleW=Math.min(w*.42,420), ruleY=cy+fs*.55;
       ctx.beginPath();ctx.moveTo(w/2-ruleW/2,cy-fs*.62);ctx.lineTo(w/2+ruleW/2,cy-fs*.62);ctx.moveTo(w/2-ruleW/2,ruleY);ctx.lineTo(w/2+ruleW/2,ruleY);ctx.stroke();ctx.globalAlpha=1;
       const sweepX = w * (-.1 + 1.2 * clamp((t - 2.0) / 1.2)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
