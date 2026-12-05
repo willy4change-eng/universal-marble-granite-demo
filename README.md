@@ -36,3 +36,7 @@ The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks 
 8. Complete written handover: repository/source ownership, hosting account ownership, domain access, admin access, operating instructions, backup/restore process, and any separately agreed support terms.
 
 Until these steps are completed and accepted by the owner, keep this project labelled and operated as a demo only.
+
+
+## Visual asset credits
+- New York City street photograph in the kitchen window: Laura Tancredi via [Pexels](https://www.pexels.com/photo/residential-buildings-and-towers-on-city-street-7078707/), used under the Pexels free license.
