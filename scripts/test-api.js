@@ -1,3 +1,5 @@
+[Reading 173 lines from start (total: 173 lines, 0 remaining)]
+
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -108,6 +110,21 @@ test('inventory sync requires token and updates public stock', async () => {
   assert.equal(stock.items[0].quantity, 2);
 });
 
+test('owner backup export is protected and includes the operational data sets', async () => {
+  assert.equal((await fetch(base + '/api/admin/backup')).status, 401);
+  const response = await fetch(base + '/api/admin/backup', { headers: adminHeaders });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-disposition') || '', /attachment; filename="universal-marble-granite-backup-/);
+  const backup = await response.json();
+  assert.equal(backup.format, 'umg-owner-backup');
+  assert.equal(backup.version, 1);
+  assert.ok(Array.isArray(backup.quotes));
+  assert.ok(Array.isArray(backup.appointments));
+  assert.ok(Array.isArray(backup.inventory) || Array.isArray(backup.inventory.items));
+  assert.ok(backup.stats && typeof backup.stats === 'object');
+  assert.ok(backup.notificationSettings && typeof backup.notificationSettings === 'object');
+});
+
 test('analytics tracking writes valid stats for the admin dashboard', async () => {
   const tracked = await fetch(base + '/api/track', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({type:'room',id:'kitchen'}) });
   assert.equal(tracked.status, 204);
@@ -156,3 +173,5 @@ test('quote endpoint validates input and stores a valid request', async () => {
   assert.equal(saved[0].timeline, 'Within 1–3 months');
   assert.equal(saved[0].zip, '11101');
 });
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
