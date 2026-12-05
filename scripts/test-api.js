@@ -56,6 +56,10 @@ after(() => {
 test('health and public catalog are available', async () => {
   const health = await fetch(base + '/api/healthz');
   assert.equal(health.status, 200);
+  assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(health.headers.get('x-frame-options'), 'DENY');
+  assert.match(health.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+  assert.equal(health.headers.get('x-powered-by'), null);
   assert.equal((await health.json()).ok, true);
   const catalog = await fetch(base + '/api/catalog');
   assert.equal(catalog.status, 200);
