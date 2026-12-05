@@ -91,7 +91,7 @@ async function init(){
   if(studio&&studioStones){
     const roomNames={kitchen:'Warm modern kitchen',bath:'Quiet luxury bathroom',fireplace:'Statement fireplace'};
     const roomButtons=$('studio-rooms');
-    const finishButtons=studio.querySelectorAll('[data-finish-choice]');
+    const finishButtons=document.querySelectorAll('[data-finish-choice]');
     const syncButtons=(container,attribute,value)=>container?.querySelectorAll('button').forEach(button=>{
       const active=button.dataset[attribute]===value;
       button.classList.toggle('active',active);
