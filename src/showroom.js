@@ -1060,7 +1060,7 @@ function buildSpa(){
   // A fine inner lip catches the warm light and makes the cast-stone edge read as solid.
   const innerLip=new THREE.Mesh(new THREE.TorusGeometry(.815,.012,10,128),new THREE.MeshStandardMaterial({color:0xe9ddc9,roughness:.42}));
   innerLip.scale.z=.72;innerLip.rotation.x=Math.PI/2;innerLip.position.set(2.2,.645,0);g.add(innerLip);
-  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,96),new THREE.MeshPhysicalMaterial({color:0x718486,roughness:.1,metalness:.12,transparent:true,opacity:.66,clearcoat:1}));
+  const tubWaterMat=new THREE.MeshPhysicalMaterial({color:0x91a9a7,roughness:.075,metalness:.035,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.045,ior:1.333,thickness:.12,envMapIntensity:1.15});\n  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,128),tubWaterMat);
   tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.72;tubWater.position.set(2.2,.55,0);g.add(tubWater);
   // Sculptural floor-mounted tub filler with a curved reach, hand control and weighted base.
   const fillerBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.055,32),mats.brass);fillerBase.position.set(3.28,.04,.28);g.add(fillerBase);
@@ -1073,12 +1073,12 @@ function buildSpa(){
   const fillerReach=new THREE.Mesh(new THREE.TubeGeometry(fillerPath,32,.027,12,false),mats.brass);g.add(fillerReach);
   const fillerNozzle=new THREE.Mesh(new THREE.CylinderGeometry(.034,.026,.055,20),mats.brass);fillerNozzle.position.set(2.91,.835,.28);g.add(fillerNozzle);
   const fillerHandle=new THREE.Mesh(new THREE.SphereGeometry(.065,20,14),mats.brass);fillerHandle.position.set(3.28,.79,.42);g.add(fillerHandle);
-  // A restrained walnut bath caddy and small spa accessories complete the tub vignette.
+  // A restrained walnut bath caddy and carefully selected bath accessories complete the tub vignette.
   softBox(g,1.08,.055,.22,mats.walnut,2.2,.73,0,.025);
   const bathBottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.19,20),mats.ceramic);bathBottle.position.set(2.48,.85,0);g.add(bathBottle);
   const bathCandle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.09,20),mats.warmGlow);bathCandle.position.set(1.95,.81,0);g.add(bathCandle);
   const tubGlow=new THREE.PointLight(0xffd7a2,.65,3.2,2);tubGlow.position.set(2.2,1.25,-.05);g.add(tubGlow);
-  const tubToeGlow=new THREE.PointLight(0xffc987,.24,2.4,2);tubToeGlow.position.set(2.2,.16,.02);g.add(tubToeGlow);
+  const tubToeGlow=new THREE.PointLight(0xffc987,.18,2.4,2);tubToeGlow.position.set(2.2,.16,.02);g.add(tubToeGlow);
   const tubPlinth=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,.085,96),mats['travertino-navona']);
   tubPlinth.scale.z=.72;tubPlinth.position.set(2.2,.045,0);g.add(tubPlinth);
   floorShadow(g,2.2,0,2.15,1.55,.3);
@@ -1147,10 +1147,10 @@ function buildSpa(){
   box(g,.94,.74,.035,mats['travertino-navona'],1.05,2.15,-5.53);
   box(g,.88,.025,.05,mats.brass,1.05,1.82,-5.48);
   const nicheLight=new THREE.PointLight(0xffd5a0,.9,2.4,2);nicheLight.position.set(1.05,2.48,-5.18);g.add(nicheLight);
-  // Bath-side stool, folded linen and a quiet plant add residential scale to the spa.
+  // Bath-side stool, folded linen and a quiet plant add residential scale to the bathroom.
   softBox(g,.72,.34,.52,mats.walnut,.15,.28,1.15,.09);softBox(g,.64,.055,.46,mats.fabric,.15,.48,1.15,.055);
   for(const x of [-.1,.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,14),mats.brass);leg.position.set(x,.14,1.15);g.add(leg);}
-  // The spa uses the master Kentia model and hand-finished stone planter.
+  // The bathroom uses the master Kentia model and hand-finished stone planter.
   addKentiaPlanter(g,-5.9,2.35,1,.39,.205,.165,0xd8cbbb);
   // Small machined glass clamps and a full-height pull make the frameless enclosure feel installed.
   for(const [x,y,z] of [[6.16,.42,2.24],[6.16,2.12,2.24],[6.18,1.25,3.35]]){
@@ -1442,5 +1442,5 @@ $('closeSr').onclick = closeShowroom; $('closePanel').onclick = closePanel;
 $('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov + 8);
 $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
-$('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
+$('pTryBathroom')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
 $('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
