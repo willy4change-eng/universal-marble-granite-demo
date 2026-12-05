@@ -747,7 +747,8 @@ float getSpotAttenuation( const in float coneCosine, const in float penumbraCosi
 	uniform RectAreaLight rectAreaLights[ NUM_RECT_AREA_LIGHTS ];
 #endif
 #if NUM_HEMI_LIGHTS > 0
-	struct HemisphereLight {		vec3 direction;
+	struct HemisphereLight {
+		vec3 direction;
 		vec3 skyColor;
 		vec3 groundColor;
 	};
@@ -1496,7 +1497,8 @@ IncidentLight directLight;
 	#if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
 		tbn[0] *= faceDirection;
 		tbn[1] *= faceDirection;
-	#endif#endif
+	#endif
+#endif
 #ifdef USE_CLEARCOAT_NORMALMAP
 	#ifdef USE_TANGENT
 		mat3 tbn2 = mat3( normalize( vTangent ), normalize( vBitangent ), normal );
@@ -2245,7 +2247,8 @@ vec3 CustomToneMapping( vec3 color ) { return color; }`,Fp=`#ifdef USE_TRANSMISS
 #ifdef USE_SHEEN_ROUGHNESSMAP
 	varying vec2 vSheenRoughnessMapUv;
 #endif
-#ifdef USE_SPECULARMAP	varying vec2 vSpecularMapUv;
+#ifdef USE_SPECULARMAP
+	varying vec2 vSpecularMapUv;
 #endif
 #ifdef USE_SPECULAR_COLORMAP
 	varying vec2 vSpecularColorMapUv;
@@ -2994,7 +2997,8 @@ void main() {
 	#include <morphcolor_vertex>
 	#include <batching_vertex>
 	#include <beginnormal_vertex>
-	#include <morphnormal_vertex>	#include <skinbase_vertex>
+	#include <morphnormal_vertex>
+	#include <skinbase_vertex>
 	#include <skinnormal_vertex>
 	#include <defaultnormal_vertex>
 	#include <normal_vertex>
