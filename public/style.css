@@ -542,5 +542,3 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
   #sr-wrap .sr-zoom button { width: 38px; height: 38px; }
   #sr-wrap .sr-lighting { top: calc(52px + env(safe-area-inset-top)); right: 9px; }
 }
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
