@@ -828,12 +828,17 @@ function buildKitchen(){
   const haze=new THREE.Mesh(new THREE.PlaneGeometry(38,7),hazeMat);
   haze.rotation.y=Math.PI/2;haze.position.set(-31,3.1,-1);exterior.add(haze);
   const buildingSpecs=[
-    {x:-16.8,z:-6.8,w:4.8,h:10.2,d:1.15,c:0x8b8980,rows:12,cols:6},
-    {x:-19.5,z:.2,w:4.9,h:13.8,d:1.25,c:0x9a9a91,rows:16,cols:6},
-    {x:-24.5,z:-7.2,w:6.4,h:15.4,d:1.45,c:0x7e898b,rows:18,cols:7},
-    {x:-27.8,z:5.6,w:5.8,h:12.1,d:1.35,c:0xa69c8d,rows:14,cols:7},
-    {x:-33,z:-2.6,w:7.8,h:18.2,d:1.75,c:0x87969a,rows:20,cols:8},
-    {x:-37,z:6.5,w:8.2,h:16.2,d:1.8,c:0x9d9b91,rows:18,cols:8}
+    // Near street frontage: varied brownstone and limestone mid-rises give the view scale.
+    {x:-14.8,z:-6.2,w:4.4,h:8.2,d:1.55,c:0x9a8978,rows:9,cols:5},
+    {x:-15.35,z:-.65,w:5.1,h:9.4,d:1.7,c:0xb0a18d,rows:11,cols:6},
+    {x:-15.8,z:5.25,w:4.8,h:7.6,d:1.5,c:0x8b8175,rows:8,cols:5},
+    // Distant towers sit behind the street frontage for a layered skyline.
+    {x:-19.2,z:-6.8,w:4.8,h:10.2,d:1.15,c:0x8b8980,rows:12,cols:6},
+    {x:-21.5,z:.2,w:4.9,h:13.8,d:1.25,c:0x9a9a91,rows:16,cols:6},
+    {x:-26.5,z:-7.2,w:6.4,h:15.4,d:1.45,c:0x7e898b,rows:18,cols:7},
+    {x:-29.8,z:5.6,w:5.8,h:12.1,d:1.35,c:0xa69c8d,rows:14,cols:7},
+    {x:-35,z:-2.6,w:7.8,h:18.2,d:1.75,c:0x87969a,rows:20,cols:8},
+    {x:-39,z:6.5,w:8.2,h:16.2,d:1.8,c:0x9d9b91,rows:18,cols:8}
   ];
   const windowMats=[
     new THREE.MeshStandardMaterial({color:0x314b57,roughness:.24,metalness:.18,emissive:0x101d22,emissiveIntensity:.12}),
@@ -901,31 +906,90 @@ function buildKitchen(){
     }
   });
   g.add(exterior);
-  // Load a licensed real NYC streetscape as the distant view; the window frame,
-  // glazing and camera remain fully 3D. If the image is unavailable, the modeled
-  // city exterior above stays visible as a graceful fallback.
-  const streetViewLoader=new THREE.TextureLoader();
-  streetViewLoader.setCrossOrigin('anonymous');
-  streetViewLoader.load(
-    'https://images.pexels.com/photos/7078707/pexels-photo-7078707.jpeg?auto=compress&cs=tinysrgb&w=1800',
-    texture=>{
-      texture.colorSpace=THREE.SRGBColorSpace;
-      texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-      exterior.children.forEach(child=>{child.visible=false;});
-      const photoView=new THREE.Mesh(
-        new THREE.PlaneGeometry(10,6.67),
-        new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
-      );
-      photoView.rotation.y=Math.PI/2;
-      photoView.position.set(-11.85,2.0,-5.85);
-      exterior.add(photoView);
-    },
-    undefined,
-    error=>console.warn('Photographic window view unavailable; keeping the modeled city view.',error)
-  );
+  // Street-level details make the view read as a small city scene, not a backdrop.
+  const sidewalkMat=new THREE.MeshStandardMaterial({color:0xb4aa98,roughness:.96});
+  const curbMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:.92});
+  const sidewalk=new THREE.Mesh(new THREE.BoxGeometry(1.5,.16,30),sidewalkMat);
+  sidewalk.position.set(-12.0,-.02,-1);exterior.add(sidewalk);
+  const curb=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,30),curbMat);
+  curb.position.set(-12.82,.02,-1);exterior.add(curb);
+  // Small planted street trees and warm street lamps sit at believable intervals.
+  for(let i=0;i<4;i++){
+    const z=-5.7+i*4.15,x=-11.25;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,1.75,9),trunkMat);
+    trunk.position.set(x,.88,z);exterior.add(trunk);
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(.68,14,12),leafMats[i%leafMats.length]);
+    crown.position.set(x,2.05,z);crown.scale.set(.82,1,.82);exterior.add(crown);
+    const lamp=new THREE.Group();
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,3.5,8),roofMat);
+    pole.position.y=1.75;lamp.add(pole);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.48,.035,.035),roofMat);
+    arm.position.set(.2,3.43,0);lamp.add(arm);
+    const shade=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.12,12),roofMat);
+    shade.position.set(.42,3.36,0);lamp.add(shade);
+    lamp.position.set(-11.45,.08,z+1.35);exterior.add(lamp);
+  }
+  // Parked cars add a restrained foreground cue; low geometry keeps mobile rendering light.
+  const carPaints=[0x68777b,0x9b9182,0x343b40];
+  for(let i=0;i<3;i++){
+    const car=new THREE.Group();
+    const body=new THREE.Mesh(new THREE.BoxGeometry(.72,.42,1.72),new THREE.MeshStandardMaterial({color:carPaints[i],metalness:.42,roughness:.34}));
+    body.position.y=.43;car.add(body);
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(.62,.38,.88),new THREE.MeshStandardMaterial({color:0x52646a,metalness:.18,roughness:.2}));
+    cabin.position.set(0,.81,-.08);car.add(cabin);
+    for(const z of [-.56,.56])for(const x of [-.39,.39]){
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.09,12),new THREE.MeshStandardMaterial({color:0x202326,roughness:.9}));
+      wheel.rotation.z=Math.PI/2;wheel.position.set(x,.25,z);car.add(wheel);
+    }
+    car.position.set(-13.05,.02,-5.1+i*4.15);exterior.add(car);
+  }
+  // Fine floor bands and deeper window reveals keep the distant facades from reading as blank boxes.
+  buildingSpecs.forEach(b=>{
+    for(let row=3;row<b.rows;row+=3){
+      const y=-1.25+1.0+row*((b.h-2.1)/Math.max(1,b.rows-1))-.17;
+      const band=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,b.w*.84),ledgeMat);
+      band.position.set(b.x+b.d/2+.025,y,b.z);exterior.add(band);
+    }
+  });
+  g.add(exterior);
+  // Tailored ivory linen curtains frame the glazing without covering the view.
+  const curtainMat=new THREE.MeshStandardMaterial({
+    color:0xe7dfd1,roughness:.98,side:THREE.DoubleSide,metalness:0
+  });
+  const curtainX=-W/2+.19;
+  const curtainTop=3.43, curtainBottom=.76, curtainHeight=curtainTop-curtainBottom;
+  for(const [center,width] of [[-3.08,.88],[1.08,.88]]){
+    const geo=new THREE.PlaneGeometry(width,curtainHeight,36,24);
+    const pos=geo.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const u=(pos.getX(j)+width/2)/width;
+      const v=(pos.getY(j)+curtainHeight/2)/curtainHeight;
+      const pleat=Math.cos(u*Math.PI*22)*(.035+.012*Math.sin(v*Math.PI));
+      const softHem=Math.pow(Math.max(0,1-v),5)*.035*Math.cos(u*Math.PI*4);
+      pos.setZ(j,pleat+softHem);
+    }
+    geo.computeVertexNormals();
+    const panel=new THREE.Mesh(geo,curtainMat);
+    panel.position.set(curtainX,(curtainTop+curtainBottom)/2,center);
+    panel.rotation.y=Math.PI/2;g.add(panel);
+    for(let k=0;k<9;k++){
+      const eyelet=new THREE.Mesh(new THREE.TorusGeometry(.035,.009,6,12),mats.kitchenHardware);
+      eyelet.rotation.x=Math.PI/2;
+      eyelet.position.set(curtainX,curtainTop-.035,center-width/2+.055+k*(width-.11)/8);
+      g.add(eyelet);
+    }
+    const hem=new THREE.Mesh(new THREE.BoxGeometry(.025,.035,width),mats.kitchenIvory);
+    hem.position.set(curtainX+.018,curtainBottom+.018,center);g.add(hem);
+  }
+  const curtainRod=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,5.45,12),mats.kitchenHardware);
+  curtainRod.rotation.x=Math.PI/2;curtainRod.position.set(curtainX,3.49,-1);g.add(curtainRod);
+  for(const z of [-3.78,1.78]){
+    const finial=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),mats.kitchenHardware);
+    finial.position.set(curtainX,3.49,z);g.add(finial);
+  }
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshPhysicalMaterial({
-    color:0xdce7e7,transparent:true,opacity:.075,roughness:.12,metalness:.08,
-    transmission:.12,thickness:.025,side:THREE.DoubleSide,depthWrite:false
+    color:0xe5eeee,transparent:true,opacity:.045,roughness:.08,metalness:.04,
+    transmission:.22,thickness:.018,side:THREE.DoubleSide,depthWrite:false
   }));
   glass.position.set(-W/2+.075,2,-1);glass.rotation.y=Math.PI/2;g.add(glass);
   for(const z of [-3.55,1.55])box(g,.085,2.86,.085,mats.dark,-W/2+.02,2,z);
