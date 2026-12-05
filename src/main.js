@@ -86,17 +86,60 @@ async function init(){
       if (!list.children.length) stamp.textContent='The latest stock feed reports no currently available items.';
     }
   } catch { $('inventory-updated').textContent='Live stock could not be loaded. Please ask the shop to confirm availability.'; }
-  // Interactive surface studio: uses the approved illustrative stone catalogue only.
+  // Interactive surface studio: controls update one shared selection state.
   const studio=$('studio-stage'), studioStones=$('studio-stones');
   if(studio&&studioStones){
     const roomNames={kitchen:'Warm modern kitchen',bath:'Quiet luxury bathroom',fireplace:'Statement fireplace'};
     const roomButtons=$('studio-rooms');
-    const selectStone=id=>{const s=catalog.stones.find(x=>x.id===id);if(!s)return;studio.dataset.stone=id;$('studio-selection').textContent=s.name;$('studio-description').textContent=s.blurb;studioStones.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.stoneChoice===id));};
-    catalog.stones.forEach((s,i)=>{const button=document.createElement('button');button.type='button';button.dataset.stoneChoice=s.id;const dot=document.createElement('i');dot.style.setProperty('--swatch',['linear-gradient(135deg,#eee9df,#b59b79)','linear-gradient(135deg,#171717,#77716b)','linear-gradient(135deg,#e0d2bc,#a88e6b)','linear-gradient(135deg,#243b31,#8b9b86)','linear-gradient(135deg,#eee,#999)','linear-gradient(135deg,#e8d5b7,#aa8459)'][i%6]);const label=document.createElement('span');label.textContent=s.name;button.append(dot,label);button.addEventListener('click',()=>selectStone(s.id));studioStones.append(button);});
-    roomButtons?.addEventListener('click',e=>{const b=e.target.closest('[data-room-choice]');if(!b)return;studio.dataset.room=b.dataset.roomChoice;$('studio-room-label').textContent=roomNames[b.dataset.roomChoice];roomButtons.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
-    document.querySelectorAll('[data-finish-choice]').forEach(b=>b.addEventListener('click',()=>{studio.dataset.finish=b.dataset.finishChoice;document.querySelectorAll('[data-finish-choice]').forEach(x=>x.classList.toggle('active',x===b));}));
+    const finishButtons=document.querySelectorAll('[data-finish-choice]');
+    const syncButtons=(container,attribute,value)=>container?.querySelectorAll('button').forEach(button=>{
+      const active=button.dataset[attribute]===value;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    const selectStone=id=>{
+      const stone=catalog.stones.find(item=>item.id===id);if(!stone)return;
+      studio.dataset.stone=stone.id;
+      $('studio-selection').textContent=stone.name;
+      $('studio-description').textContent=stone.blurb;
+      syncButtons(studioStones,'stoneChoice',stone.id);
+      studio.setAttribute('aria-label',(roomNames[studio.dataset.room]||'Room')+' with '+stone.name+' surface preview');
+    };
+    const selectRoom=id=>{
+      if(!roomNames[id])return;
+      studio.dataset.room=id;
+      $('studio-room-label').textContent=roomNames[id];
+      syncButtons(roomButtons,'roomChoice',id);
+      studio.setAttribute('aria-label',roomNames[id]+' with '+(catalog.stones.find(x=>x.id===studio.dataset.stone)?.name||'selected stone')+' surface preview');
+    };
+    const selectFinish=id=>{
+      if(!['polished','honed'].includes(id))return;
+      studio.dataset.finish=id;
+      syncButtons(studio,'finishChoice',id);
+    };
+    const swatches=['linear-gradient(135deg,#eee9df,#b59b79)','linear-gradient(135deg,#171717,#77716b)','linear-gradient(135deg,#e0d2bc,#a88e6b)','linear-gradient(135deg,#243b31,#8b9b86)','linear-gradient(135deg,#eee,#999)','linear-gradient(135deg,#e8d5b7,#aa8459)'];
+    catalog.stones.forEach((stone,index)=>{
+      const button=document.createElement('button');button.type='button';button.dataset.stoneChoice=stone.id;button.setAttribute('aria-pressed','false');
+      const dot=document.createElement('i');dot.setAttribute('aria-hidden','true');dot.style.setProperty('--swatch',swatches[index%swatches.length]);
+      const label=document.createElement('span');label.textContent=stone.name;
+      button.append(dot,label);studioStones.append(button);
+    });
+    studioStones.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-stone-choice]');
+      if(button&&studioStones.contains(button))selectStone(button.dataset.stoneChoice);
+    });
+    roomButtons?.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-room-choice]');
+      if(button&&roomButtons.contains(button))selectRoom(button.dataset.roomChoice);
+    });
+    finishButtons.forEach(button=>button.addEventListener('click',()=>selectFinish(button.dataset.finishChoice)));
     selectStone(catalog.stones[0]?.id);
-    $('studio-ask')?.addEventListener('click',()=>{const s=catalog.stones.find(x=>x.id===studio.dataset.stone);if(s)window.__askStone(s);});
+    selectRoom(studio.dataset.room||'kitchen');
+    selectFinish(studio.dataset.finish||'polished');
+    $('studio-ask')?.addEventListener('click',()=>{
+      const stone=catalog.stones.find(item=>item.id===studio.dataset.stone);
+      if(stone)window.__askStone(stone);
+    });
   }
   // Personal room visualizer: local-only photo preview with a manual material brush.
   const rvCanvas=$('rv-canvas'), rvUpload=$('rv-upload');
