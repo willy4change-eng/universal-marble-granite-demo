@@ -1190,6 +1190,13 @@ function buildSpa(){
   for(const [w,d,x,z] of [[15.2,.018,0,-5.72],[15.2,.018,0,5.72],[.018,11.4,-7.62,0],[.018,11.4,7.62,0]]){
     box(g,w,.008,d,mats.brass,x,.012,z);
   }
+  // A recessed perimeter cove adds a second, indirect lighting layer above the stone.
+  const coveMat=new THREE.MeshBasicMaterial({color:0xffd5a0,toneMapped:false});
+  for(const [w,d,x,z] of [[15.1,.025,0,-5.55],[15.1,.025,0,5.55],[.025,10.9,-7.45,0],[.025,10.9,7.45,0]]){
+    const strip=new THREE.Mesh(new THREE.BoxGeometry(w,.012,d),coveMat);
+    strip.position.set(x,H-.2,z);g.add(strip);
+  }
+  const coveGlow=new THREE.PointLight(0xffd2a0,.52,7,2);coveGlow.position.set(0,H-.42,-4.1);g.add(coveGlow);
   // Architectural walnut ceiling battens with warm concealed light.
   for(let x=-6;x<=6;x+=.62)box(g,.035,.045,10.8,mats.walnut,x,H-.12,0);
   // candles
