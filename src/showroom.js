@@ -988,8 +988,13 @@ function buildSpa(){
   // Sculptural floor-mounted tub filler with a curved reach, hand control and weighted base.
   const fillerBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.055,32),mats.brass);fillerBase.position.set(3.28,.04,.28);g.add(fillerBase);
   const fillerStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.92,24),mats.brass);fillerStem.position.set(3.28,.5,.28);g.add(fillerStem);
-  const fillerReach=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.42,20),mats.brass);fillerReach.rotation.z=Math.PI/2;fillerReach.position.set(3.07,.91,.28);g.add(fillerReach);
-  const fillerNozzle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.026,.12,20),mats.brass);fillerNozzle.position.set(2.87,.85,.28);g.add(fillerNozzle);
+  const fillerPath=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(3.28,.92,.28),new THREE.Vector3(3.16,.99,.28),
+    new THREE.Vector3(2.99,.99,.28),new THREE.Vector3(2.91,.9,.28),
+    new THREE.Vector3(2.91,.84,.28)
+  ]);
+  const fillerReach=new THREE.Mesh(new THREE.TubeGeometry(fillerPath,32,.027,12,false),mats.brass);g.add(fillerReach);
+  const fillerNozzle=new THREE.Mesh(new THREE.CylinderGeometry(.034,.026,.055,20),mats.brass);fillerNozzle.position.set(2.91,.835,.28);g.add(fillerNozzle);
   const fillerHandle=new THREE.Mesh(new THREE.SphereGeometry(.065,20,14),mats.brass);fillerHandle.position.set(3.28,.79,.42);g.add(fillerHandle);
   // A restrained walnut bath caddy and small spa accessories complete the tub vignette.
   softBox(g,1.08,.055,.22,mats.walnut,2.2,.73,0,.025);
@@ -1000,9 +1005,18 @@ function buildSpa(){
   tubPlinth.scale.z=.72;tubPlinth.position.set(2.2,.045,0);g.add(tubPlinth);
   const plinthReveal=new THREE.Mesh(new THREE.TorusGeometry(1.015,.009,8,96),mats.brass);
   plinthReveal.scale.z=.72;plinthReveal.rotation.x=Math.PI/2;plinthReveal.position.set(2.2,.084,0);g.add(plinthReveal);
-  softBox(g,1.75,.46,.48,mats.dark,6.35,.25,3.72,.06);
-  softStoneBox(g,1.82,.075,.54,'travertino-navona',6.35,.51,3.72,'spa',.035);
-  for(const x of [5.7,6.35,7.0])box(g,.018,.26,.018,mats.brass,x,.2,3.46);
+  // A compact floating shower bench sits fully inside the glass line,
+  // leaving the entry clear and keeping the wet-room circulation believable.
+  softBox(g,1.12,.22,.46,mats.dark,7.18,.34,4.02,.045);
+  softStoneBox(g,1.18,.075,.52,'travertino-navona',7.18,.485,4.02,'spa',.035);
+  box(g,.72,.045,.32,mats.dark,7.18,.19,4.02);
+  // A quiet inset shower floor differentiates the wet zone from the main room.
+  const showerFloor=new THREE.Mesh(new THREE.PlaneGeometry(1.42,2.12),mats['travertino-navona']);
+  showerFloor.rotation.x=-Math.PI/2;showerFloor.position.set(7.18,.014,3.38);g.add(showerFloor);
+  for(const z of [2.42,4.34]){
+    const grout=new THREE.Mesh(new THREE.BoxGeometry(1.38,.003,.008),new THREE.MeshStandardMaterial({color:0x9b8c78,roughness:.95}));
+    grout.position.set(7.18,.019,z);g.add(grout);
+  }
   // A full-height bookmatched-look stone lining gives the shower a true slab finish.
   const showerSlab=stonePlane(g,2.55,2.92,'travertino-navona',7.965,1.62,3.28,'spa',Math.PI/2);
   showerSlab.material=showerSlab.material.clone();
@@ -1161,24 +1175,8 @@ function setLightingMode(mode){
 }
 const ROOM_ORDER=['gallery','kitchen','spa','living'];
 const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
-let roomWarmupStarted=false;
-function warmRoomsInBackground(){
-  if(roomWarmupStarted)return;roomWarmupStarted=true;
-  const queue=['kitchen','spa','living'];
-  const next=()=>{
-    const key=queue.shift();if(!key)return;
-    if(rooms[key]){scheduleNext();return;}
-    const build=()=>{
-      if(rooms[key]){scheduleNext();return;}
-      try{roomBuilders[key]?.();}catch(error){console.warn('Background room preparation deferred:',key,error);}
-      scheduleNext();
-    };
-    if('requestIdleCallback' in window)window.requestIdleCallback(build,{timeout:1800});
-    else window.setTimeout(build,1100);
-  };
-  const scheduleNext=()=>window.setTimeout(next,850);
-  window.setTimeout(next,900);
-}
+// Rooms are created only when selected. Prebuilding hidden interiors competes
+// with the active WebGL scene for CPU/GPU memory and caused Safari stalls.
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
@@ -1301,7 +1299,6 @@ function frame(){
   renderer.render(scene, camera);
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
-  if(!roomWarmupStarted)warmRoomsInBackground();
   requestAnimationFrame(frame);
 }
 function resize(){ if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
