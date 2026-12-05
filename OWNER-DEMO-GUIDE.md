@@ -40,14 +40,20 @@ Explain what needs the owner's approval or accounts before launch:
 - Decide who owns and pays for the domain, hosting, and any third-party services.
 
 ## Accurate status to disclose
-- Automated API tests: 7 passed.
-- Production build: successful.
-- Production dependency audit: 0 vulnerabilities reported.
-- Browser QA observed WebGL available at 1440px, all three showroom room controls working, intro replay working, and a 390px mobile viewport test running.
+- Automated API tests: 8 passed in the latest local run.
+- Production bundle build: successful in the latest local run.
+- The deployed demo responds successfully at the homepage and health endpoint.
+- A fresh end-to-end browser pass against the latest local changes is still outstanding; do not claim full mobile/Safari/3D interaction sign-off until that pass completes.
 - The showroom is procedural 3D, not a photorealistic scan of the company's actual stock.
 - Supplier inventory integration is not connected to a live supplier.
 - Email/SMS delivery requires owner-authorized provider credentials and verification; do not represent it as active.
 - Hosting/deployment and final owner account handoff still need to be agreed and completed.
+
+## Mobile and reliability review
+- Open the deployed demo on a real phone and check the navigation, hero, material cards, 3D showroom controls, room switching, visualizer, estimate form, and contact details.
+- Rotate the phone to landscape and repeat the showroom checks.
+- The current free preview can sleep when idle; allow for a cold-start delay. This is a hosting-plan limitation, not proof that the website is broken.
+- The demo still uses temporary file storage. Never enter real customer records.
 
 ## Questions for the owner
 1. Which legal business entity will own and sign for the website?

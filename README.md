@@ -22,7 +22,7 @@ npm test
 npm run build
 ```
 
-The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests.
+The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests. The latest local API test run completed with 8 passing tests.
 
 ## Before any production launch
 
