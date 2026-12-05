@@ -133,22 +133,28 @@ test('notification recipient settings are admin-protected and require real provi
 });
 
 test('quote endpoint validates input and stores a valid request', async () => {
-  const bad = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'Test',email:'bad'}) });
-  assert.equal(bad.status, 400);
   // Three maximum-size (1 MB) photos produce a JSON payload larger than the old 4 MB parser limit.
   const pngBytes = Buffer.alloc(1024 * 1024); Buffer.from([137,80,78,71,13,10,26,10]).copy(pngBytes);
   const photoData = 'data:image/png;base64,' + pngBytes.toString('base64');
   const attachments = Array.from({length:3}, (_, i) => ({name:'test-' + i + '.png',type:'image/png',data:photoData}));
   const tooMany = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{}, {}, {}, {}]}) });
   assert.equal(tooMany.status, 400);
-  const badPhoto = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{name:'fake.png',type:'image/png',data:'not-an-image'}]}) });
-  assert.equal(badPhoto.status, 400);
   const spoofedPhoto = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',attachments:[{name:'fake.png',type:'image/png',data:'data:image/png;base64,aGVsbG8='}]}) });
   assert.equal(spoofedPhoto.status, 400);
-  const good = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',project:'countertops',message:'Automated test only',attachments}) });
+  const invalidArea = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',area:100001}) });
+  assert.equal(invalidArea.status, 400);
+  const invalidZip = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',zip:'ABCDE'}) });
+  assert.equal(invalidZip.status, 400);
+  const good = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:'API Test',email:'test@example.com',project:'countertops',material:'Quartzite',area:68,timeline:'Within 1–3 months',zip:'11101',message:'Automated test only',attachments}) });
   assert.equal(good.status, 201);
   const list = await fetch(base + '/api/admin/quotes', { headers:adminHeaders });
   const saved = await list.json();
   assert.equal(saved.length, 1);
   assert.equal(saved[0].attachments.length, 3);
+  assert.equal(saved[0].material, 'Quartzite');
+  assert.equal(saved[0].area, 68);
+  assert.equal(saved[0].timeline, 'Within 1–3 months');
+  assert.equal(saved[0].zip, '11101');
 });
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

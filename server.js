@@ -92,14 +92,19 @@ app.post('/api/quotes',limit(5,60000),(req,res)=>{
   if(bytes.length>1024*1024||!(type==='image/jpeg'&&isJpeg||type==='image/png'&&isPng||type==='image/webp'&&isWebp))return res.status(400).json({error:'Each project photo must be a valid JPG, PNG or WebP image no larger than 1 MB.'});
   attachments.push({name:clean(x.name,100),type,data});
  }
- const q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),message:clean(b.message,800),attachments};
+ const areaRaw=b.area==null?'':String(b.area).trim(),area=areaRaw===''?'':Number(areaRaw);
+ const q={name:clean(b.name,100),email:clean(b.email,160),phone:clean(b.phone,30),project:clean(b.project,60),visit:clean(b.visit,10),material:clean(b.material,60),area,timeline:clean(b.timeline,40),zip:clean(b.zip,10),message:clean(b.message,800),attachments};
  if(q.name.length<2)return res.status(400).json({error:'Please enter your name.'});
  if(!validEmail(q.email))return res.status(400).json({error:'Please enter a valid email.'});
  if(q.project&&!catalog.projects.some(p=>p.id===q.project))return res.status(400).json({error:'Unknown project type.'});
  if(q.phone&&!/^[+()\d .-]{7,30}$/.test(q.phone))return res.status(400).json({error:'Please enter a valid phone number.'});
  if(q.visit&&!dateKey(q.visit))return res.status(400).json({error:'Please enter a valid preferred date.'});
+ if(q.material&&!['Marble','Granite','Quartz','Quartzite','Natural stone','Not sure'].includes(q.material))return res.status(400).json({error:'Choose a valid material preference.'});
+ if(q.area!==''&&(!Number.isFinite(q.area)||q.area<1||q.area>100000))return res.status(400).json({error:'Enter an approximate area between 1 and 100,000 square feet.'});
+ if(q.timeline&&!['Ready to start','Within 1–3 months','Within 3–6 months','Researching'].includes(q.timeline))return res.status(400).json({error:'Choose a valid project timeline.'});
+ if(q.zip&&!/^\d{5}(?:-\d{4})?$/.test(q.zip))return res.status(400).json({error:'Enter a valid 5-digit ZIP code.'});
  const list=readJson(QUOTES,[]),entry={id:crypto.randomUUID(),createdAt:new Date().toISOString(),status:'new',...q};list.push(entry);writeJson(QUOTES,list);
- const alertText='New estimate request from '+q.name+'\n'+q.email+'\n'+q.phone+'\n'+q.project+'\n'+q.message, recipients=notificationRecipients();notify({to:recipients.email,subject:'New estimate request',text:alertText}).catch(()=>{});sms(recipients.phone,alertText).catch(()=>{});
+ const alertText='New estimate request from '+q.name+'\n'+q.email+'\n'+q.phone+'\nProject: '+q.project+'\nMaterial: '+(q.material||'Not specified')+'\nApprox. area: '+(q.area||'Not specified')+' sq ft\nTimeline: '+(q.timeline||'Not specified')+'\nProject ZIP: '+(q.zip||'Not specified')+'\n'+q.message, recipients=notificationRecipients();notify({to:recipients.email,subject:'New estimate request',text:alertText}).catch(()=>{});sms(recipients.phone,alertText).catch(()=>{});
  res.status(201).json({ok:true,id:entry.id});
 });
 app.post('/api/appointments',limit(5,60000),(req,res)=>{
@@ -143,3 +148,5 @@ app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
 app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(err);res.status(500).json({error:'Server error'});});
 app.listen(PORT,()=>console.log('\n Site → http://localhost:'+PORT+'\n Admin → http://localhost:'+PORT+'/admin\n Admin token: '+(process.env.ADMIN_TOKEN?'provided by environment':'generated for this process')+'\n'));
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
