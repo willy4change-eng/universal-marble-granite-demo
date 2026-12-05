@@ -199,11 +199,11 @@
     document.body.classList.remove('lock');
   };
   /* Preserve the cinematic intro, with a hard fallback if any script or asset stalls. */
-  var safetyTimer=window.setTimeout(reveal,9000);
+  var safetyTimer=window.setTimeout(reveal,4200);
   window.addEventListener('error',function(){window.clearTimeout(safetyTimer);reveal();});
   window.addEventListener('unhandledrejection',function(){window.clearTimeout(safetyTimer);reveal();});
 })();
 </script>
-<script src="/bundle.js?v=window-parallax-27" defer></script>
+<script src="/bundle.js?v=kitchen-window-opening-28" defer></script>
 </body>
 </html>
