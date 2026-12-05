@@ -594,6 +594,23 @@ function buildKitchen(){
   box(g,4.22,.055,.065,mats.dark,0,.09,.105);
   box(g,4.46,.018,.022,mats.kitchenHardware,0,.88,.105);
 
+  // Bespoke furniture-grade island face: fluted walnut, inset drawer fronts and brass pulls.
+  softBox(g,4.08,.62,.055,mats.walnut,0,.46,.112,.025);
+  for(let i=0;i<31;i++){
+    const x=-1.94+i*.129;
+    const flute=new THREE.Mesh(new THREE.BoxGeometry(.018,.54,.022),mats.kitchenHardware);
+    flute.position.set(x,.46,.151);g.add(flute);
+  }
+  for(const x of [-1.3,0,1.3]){
+    for(const y of [.34,.59]){
+      softBox(g,1.12,.19,.035,mats.kitchenIvory,x,y,.164,.018);
+      box(g,.84,.012,.018,mats.kitchenHardware,x,y+.055,.187);
+      const pull=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.25,12),mats.kitchenHardware);
+      pull.rotation.z=Math.PI/2;pull.position.set(x,y-.025,.192);g.add(pull);
+    }
+  }
+  box(g,4.12,.018,.022,mats.kitchenHardware,0,.79,.153);
+  box(g,4.12,.018,.022,mats.kitchenHardware,0,.13,.153);
   // Deep undermount sink and tall arched brass mixer, set into the island worktop.
   softBox(g,.98,.035,.62,mats.appliance,1.05,.986,-.66,.08);
   softBox(g,.78,.018,.43,mats.applianceGlass,1.05,1.005,-.66,.07);
@@ -706,23 +723,23 @@ function buildKitchen(){
     new THREE.MeshPhysicalMaterial({color:0xe8ddca,roughness:.52,subsurface:0.1,side:THREE.DoubleSide})
   ];
   const flowerCenterMat=new THREE.MeshStandardMaterial({color:0xc6a46b,roughness:.58,metalness:.12});
-  const flowerHeads=[[-1.91,1.98,-.54],[-1.53,2.13,-.58],[-1.72,2.24,-.43],[-1.38,1.99,-.48],[-1.88,2.18,-.35]];
+  const flowerHeads=[[-1.91,1.82,-.54],[-1.53,1.93,-.58],[-1.72,2.0,-.43],[-1.38,1.83,-.48],[-1.88,1.96,-.35]];
   for(let i=0;i<flowerHeads.length;i++){
     const [fx,fy,fz]=flowerHeads[i],baseX=-1.68+(i-2)*.025,baseZ=-.52+(i%2)*.025;
     const curve=new THREE.CatmullRomCurve3([
       new THREE.Vector3(baseX,1.42,baseZ),
-      new THREE.Vector3(baseX+(fx-baseX)*.35,1.62,baseZ+(fz-baseZ)*.35),
-      new THREE.Vector3(fx,fy-.12,fz)
+      new THREE.Vector3(baseX+(fx-baseX)*.35,1.56,baseZ+(fz-baseZ)*.35),
+      new THREE.Vector3(fx,fy-.1,fz)
     ]);
-    const stem=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.009,7,false),floralStemMat);g.add(stem);
-    const bud=new THREE.Group();bud.position.set(fx,fy,fz);
+    const stem=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.008,7,false),floralStemMat);g.add(stem);
+    const bud=new THREE.Group();bud.position.set(fx,fy,fz);bud.scale.setScalar(.82);
     for(let p=0;p<7;p++){
       const angle=p*Math.PI*2/7,petal=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),petalMats[(i+p)%2]);
-      petal.scale.set(.055,.105,.027);petal.position.set(Math.cos(angle)*.075,Math.sin(angle)*.075,0);
+      petal.scale.set(.052,.092,.024);petal.position.set(Math.cos(angle)*.066,Math.sin(angle)*.066,0);
       petal.rotation.z=angle+Math.PI/2;bud.add(petal);
     }
-    const heart=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),flowerCenterMat);heart.position.z=.025;bud.add(heart);
-    const sepal=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),floralStemMat);sepal.scale.set(1,.65,1);sepal.position.y=-.065;bud.add(sepal);
+    const heart=new THREE.Mesh(new THREE.SphereGeometry(.039,16,12),flowerCenterMat);heart.position.z=.022;bud.add(heart);
+    const sepal=new THREE.Mesh(new THREE.SphereGeometry(.032,12,8),floralStemMat);sepal.scale.set(1,.65,1);sepal.position.y=-.06;bud.add(sepal);
     g.add(bud);
   }
 
