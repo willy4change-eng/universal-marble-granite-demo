@@ -491,14 +491,12 @@ function buildKitchen(){
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
-  // Walnut ceiling fins echo the living-room architecture and frame the island lighting.
-  for(const z of [-4.65,-3.95,1.45,2.15]){
-    const fin=new THREE.Mesh(new THREE.BoxGeometry(13.2,.065,.055),mats.walnut);
-    fin.position.set(0,4.075,z);g.add(fin);
-  }
-  for(const z of [-4.65,-3.95,1.45,2.15]){
-    const reveal=new THREE.Mesh(new THREE.BoxGeometry(12.8,.012,.012),new THREE.MeshBasicMaterial({color:0xd0ad7c,toneMapped:false}));
-    reveal.position.set(0,4.035,z+.04);g.add(reveal);
+  // Walnut ceiling fins echo the living-room architecture and run with the room's long axis.
+  for(const x of [-3.35,-2.45,-.72,.72,2.45,3.35]){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(.055,.065,9.4),mats.walnut);
+    fin.position.set(x,4.075,-.15);g.add(fin);
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,9.05),new THREE.MeshBasicMaterial({color:0xd0ad7c,toneMapped:false}));
+    reveal.position.set(x+.04,4.035,-.15);g.add(reveal);
   }
 
   // A bright, tailored Shaker kitchen: warm ivory cabinetry, bookmatched marble,
