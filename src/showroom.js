@@ -468,7 +468,8 @@ function buildGallery(){
   sideDisplay('left',-2.65,'travertino-navona','TRAVERTINE');
   sideDisplay('left',2.25,'onice-miele','HONEY ONYX');
   sideDisplay('right',-2.65,'arabescato-corchia','ARABESCATO');
-  sideDisplay('right',2.25,'nero-marquina','NERO MARQUINA');
+  // Pull the dark feature slab toward the gallery center to leave a clear gap by the kitchen door.
+  sideDisplay('right',1.05,'nero-marquina','NERO MARQUINA');
 
   // A low central material island presents hand-sized samples at a comfortable
   // viewing height, with generous circulation around all four sides.
