@@ -1,5 +1,3 @@
-[Reading 173 lines from start (total: 173 lines, 0 remaining)]
-
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
