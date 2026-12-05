@@ -97,20 +97,25 @@ async function init(){
       button.classList.toggle('active',active);
       button.setAttribute('aria-pressed',String(active));
     });
+    const launchStudioPreview=()=>startShowroom('surface-studio',{
+      room:studio.dataset.room==='bath'?'spa':studio.dataset.room==='fireplace'?'living':'kitchen',
+      stone:studio.dataset.stone,
+      finish:studio.dataset.finish
+    });
     const selectStone=id=>{
       const stone=catalog.stones.find(item=>item.id===id);if(!stone)return;
       studio.dataset.stone=stone.id;
       $('studio-selection').textContent=stone.name;
       $('studio-description').textContent=stone.blurb;
       syncButtons(studioStones,'stoneChoice',stone.id);
-      studio.setAttribute('aria-label',(roomNames[studio.dataset.room]||'Room')+' with '+stone.name+' surface preview');
+      studio.setAttribute('aria-label',(roomNames[studio.dataset.room]||'Room')+' with '+stone.name+' in the live 3D showroom');
     };
     const selectRoom=id=>{
       if(!roomNames[id])return;
       studio.dataset.room=id;
       $('studio-room-label').textContent=roomNames[id];
       syncButtons(roomButtons,'roomChoice',id);
-      studio.setAttribute('aria-label',roomNames[id]+' with '+(catalog.stones.find(x=>x.id===studio.dataset.stone)?.name||'selected stone')+' surface preview');
+      studio.setAttribute('aria-label',roomNames[id]+' with '+(catalog.stones.find(x=>x.id===studio.dataset.stone)?.name||'selected stone')+' in the live 3D showroom');
     };
     const selectFinish=id=>{
       if(!['polished','honed'].includes(id))return;
@@ -126,13 +131,14 @@ async function init(){
     });
     studioStones.addEventListener('click',event=>{
       const button=event.target.closest('button[data-stone-choice]');
-      if(button&&studioStones.contains(button))selectStone(button.dataset.stoneChoice);
+      if(button&&studioStones.contains(button)){selectStone(button.dataset.stoneChoice);launchStudioPreview();}
     });
     roomButtons?.addEventListener('click',event=>{
       const button=event.target.closest('button[data-room-choice]');
-      if(button&&roomButtons.contains(button))selectRoom(button.dataset.roomChoice);
+      if(button&&roomButtons.contains(button)){selectRoom(button.dataset.roomChoice);launchStudioPreview();}
     });
-    finishButtons.forEach(button=>button.addEventListener('click',()=>selectFinish(button.dataset.finishChoice)));
+    finishButtons.forEach(button=>button.addEventListener('click',()=>{selectFinish(button.dataset.finishChoice);launchStudioPreview();}));
+    $('studio-open-3d')?.addEventListener('click',launchStudioPreview);
     selectStone(catalog.stones[0]?.id);
     selectRoom(studio.dataset.room||'kitchen');
     selectFinish(studio.dataset.finish||'polished');
@@ -260,14 +266,14 @@ function ensureHero(){
   else if ($('sr-wrap')?.classList.contains('open')) hero.pause(true);
   return hero;
 }
-async function startShowroom(from){
+async function startShowroom(from, previewOptions={}){
   // A fast visitor can click before the catalog request finishes. Never silently
   // discard that first click; fetch the small catalog and continue into the room.
   if(!catalog){
     try{const r=await fetch('/api/catalog');if(!r.ok)throw new Error('Catalog unavailable');catalog=await r.json();}
     catch(error){console.error('Showroom catalog could not be loaded:',error);return;}
   }
-  track('cta',from);hero&&hero.pause(true);openShowroom(catalog);
+  track('cta',from);hero&&hero.pause(true);openShowroom(catalog,previewOptions);
 }
 document.querySelectorAll('[data-showroom]').forEach(b => b.addEventListener('click', () => startShowroom(b.dataset.showroom)));
 const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.contains('open')) hero && hero.pause(false); }).observe(wrap, { attributes:true, attributeFilter:['class'] });

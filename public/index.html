@@ -67,11 +67,17 @@
 
 
 <section class="surface-studio work" id="surface-studio" data-fx="soft">
-  <div class="head reveal"><p class="eyebrow"><i></i>Surface studio · Interactive preview</p><h2>See a surface in <em>your space</em>.</h2><p class="sub">Explore photo-real room settings and preview different stone colours and patterns on the featured surfaces. These are design concepts, not a representation of current stock.</p></div>
+  <div class="head reveal"><p class="eyebrow"><i></i>Surface studio · Interactive preview</p><h2>See a surface in <em>your space</em>.</h2><p class="sub">Explore a live 3D room and see each illustrative stone texture applied to its intended architectural surface. These are design concepts, not a representation of current stock.</p></div>
   <div class="studio-shell glass reveal">
-    <div class="studio-stage" id="studio-stage" data-room="kitchen" data-stone="calacatta-oro" data-finish="polished" role="group" aria-label="Interactive photographic room and stone preview">
-      <div class="studio-room"><div class="studio-surface-preview" aria-hidden="true"></div><div class="studio-window"></div><div class="studio-cabinet upper"></div><div class="studio-backsplash"></div><div class="studio-counter"></div><div class="studio-island"><div class="island-top"></div><div class="island-front"></div><div class="island-side"></div></div><div class="studio-floor"></div><div class="studio-caption"><span>ROOM PREVIEW</span><b id="studio-room-label">Warm modern kitchen</b></div></div>
-      <div class="studio-note">Photo-based room concept · Stone preview is illustrative</div>
+    <div class="studio-stage studio-stage-3d" id="studio-stage" data-room="kitchen" data-stone="calacatta-oro" data-finish="polished" role="group" aria-label="Launch the interactive 3D room and stone preview">
+      <div class="studio-3d-launch">
+        <span class="studio-live-label"><i></i> INTERACTIVE 3D SHOWROOM</span>
+        <h3>See the stone <em>in the actual room.</em></h3>
+        <p>Choose a kitchen, bathroom or fireplace, then tap any stone. The 3D room opens with that material applied to its countertop, vanity surfaces or fireplace feature wall.</p>
+        <button class="btn solid lg" type="button" id="studio-open-3d">Enter the 3D showroom <span>↗</span></button>
+        <small>Drag to look around · Pinch or use the zoom controls · Explore the room in real time</small>
+      </div>
+      <div class="studio-note">Live 3D geometry · Illustrative stone textures</div>
     </div>
     <div class="studio-controls">
       <div class="studio-step"><small>01 / CHOOSE A SPACE</small><h3>Set the scene</h3><div class="studio-options" id="studio-rooms"><button type="button" class="active" data-room-choice="kitchen">Kitchen</button><button type="button" data-room-choice="bath">Bathroom</button><button type="button" data-room-choice="fireplace">Fireplace</button></div></div>

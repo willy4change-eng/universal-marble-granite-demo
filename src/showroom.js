@@ -1787,6 +1787,11 @@ function changeRoom(key){
     try{
       if(needsBuild)roomBuilders[key]?.();
       showRoom(key);
+      if(pendingPreview?.room===key){
+        if(pendingPreview.stone)setStoneMaterialOnTarget(pendingPreview.stone,key);
+        setStoneFinish(pendingPreview.finish||'polished');
+        pendingPreview=null;
+      }
       releaseFadeAfterRender=true;
       hideLoadingAfterRender=needsBuild;
     }catch(error){
@@ -1827,15 +1832,13 @@ function openPanel(id){
 }
 function closePanel(){ $('panel').classList.remove('open'); }
 function applyStoneToRoom(id,target){
-  const material=mats[id]; if(!material)return;
-  showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{
-    if(mesh.userData.stoneMirror){const mirrored=material.clone();if(mirrored.map){mirrored.map=mirrored.map.clone();mirrored.map.repeat.x=-1;mirrored.map.offset.x=1;mirrored.map.needsUpdate=true;}mesh.material=mirrored;}
-    else mesh.material=material;
-  });
   const room=target==='spa'?'spa':target==='living'?'living':'kitchen';
   closePanel();
-  if(current===room){ track('stone_preview',id+'-'+target); return; }
-  changeRoom(room); track('stone_preview',id+'-'+target);
+  if(!rooms[room]||current!==room){
+    pendingPreview={room,stone:id,finish:stoneFinish};
+    if(current!==room)changeRoom(room);else activatePendingPreview();
+  }else setStoneMaterialOnTarget(id,target);
+  track('stone_preview',id+'-'+target);
 }
 
 /* ---------- input ---------- */
@@ -1956,16 +1959,46 @@ function boot(){
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
   showRoom('gallery', true); setLightingMode('day'); started = true; return true;
 }
-export function openShowroom(cat){
-  catalog = cat; $('wrap').classList.add('open'); document.body.classList.add('lock');
-  if(started){resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);return;}
+let pendingPreview=null;
+function setStoneMaterialOnTarget(id,target){
+  const material=mats[id];if(!material)return false;
+  const surfaces=showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target);
+  if(!surfaces.length)return false;
+  surfaces.forEach(mesh=>{
+    if(mesh.userData.stoneMirror){
+      const mirrored=material.clone();
+      if(mirrored.map){mirrored.map=mirrored.map.clone();mirrored.map.repeat.x=-1;mirrored.map.offset.x=1;mirrored.map.needsUpdate=true;}
+      mesh.material=mirrored;
+    }else mesh.material=material;
+  });
+  return true;
+}
+function activatePendingPreview(){
+  if(!pendingPreview)return;
+  const request=pendingPreview,target=request.room||'kitchen';
+  if(!rooms[target]){changeRoom(target);return;}
+  if(current!==target){changeRoom(target);return;}
+  if(request.stone)setStoneMaterialOnTarget(request.stone,target);
+  setStoneFinish(request.finish||'polished');
+  pendingPreview=null;
+}
+export function openShowroom(cat, previewOptions={}){
+  catalog = cat; pendingPreview=previewOptions&&previewOptions.room?{...previewOptions}:null;
+  $('wrap').classList.add('open'); document.body.classList.add('lock');
+  if(started){
+    resize();running=true;
+    if(pendingPreview)activatePendingPreview();else showRoom('gallery');
+    clock.getDelta();requestAnimationFrame(frame);return;
+  }
   const loader=$('loading');loader?.classList.add('show');
   // Give Safari two paint frames to show a real loading state before GPU and
   // texture setup begins; the browser no longer appears to ignore the click.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     try{
       if(!boot()){loader?.classList.remove('show');return;}
-      resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);
+      resize();running=true;
+      if(pendingPreview)activatePendingPreview();else showRoom('gallery');
+      clock.getDelta();requestAnimationFrame(frame);
     }catch(error){
       console.error('Showroom startup failed:',error);
       $('nogl').classList.add('show');loader?.classList.remove('show');
