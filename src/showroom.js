@@ -749,9 +749,9 @@ function buildKitchen(){
   const espressoGroup=new THREE.Group();
   for(let i=0;i<3;i++){
     const cup=new THREE.Mesh(new THREE.CylinderGeometry(.095,.075,.105,24),mats.ceramic);
-    cup.position.set(6.55,2.34+i*.0,-5.08);espressoGroup.add(cup);
+    cup.position.set(6.55,2.34,-5.28+i*.2);espressoGroup.add(cup);
     const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.018,24),mats.kitchenHardware);
-    saucer.position.set(6.55,2.28,-5.08);espressoGroup.add(saucer);
+    saucer.position.set(6.55,2.28,-5.28+i*.2);espressoGroup.add(saucer);
   }
   g.add(espressoGroup);
   const servingVase=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0,0),new THREE.Vector2(.08,.02),new THREE.Vector2(.13,.16),new THREE.Vector2(.09,.28),new THREE.Vector2(.06,.34)],24),mats.ceramic);
