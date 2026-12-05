@@ -1151,27 +1151,27 @@ function buildSpa(){
   }
   // A braided flexible hose loops naturally from the thermostatic rail to the hand set.
   const hosePath=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(7.39,2.37,2.72),new THREE.Vector3(7.26,2.16,2.72),
-    new THREE.Vector3(7.24,1.66,2.72),new THREE.Vector3(7.34,1.48,2.72),
-    new THREE.Vector3(7.42,1.56,2.72)
+    new THREE.Vector3(7.84,2.37,2.72),new THREE.Vector3(7.82,2.16,2.72),
+    new THREE.Vector3(7.82,1.66,2.72),new THREE.Vector3(7.84,1.48,2.72),
+    new THREE.Vector3(7.84,1.56,2.72)
   ]);
   const hose=new THREE.Mesh(new THREE.TubeGeometry(hosePath,36,.012,8,false),mats.steel);g.add(hose);
   const diverter=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,24),mats.brass);
-  diverter.rotation.z=Math.PI/2;diverter.position.set(7.42,1.12,2.73);g.add(diverter);
+  diverter.rotation.z=Math.PI/2;diverter.position.set(7.84,1.12,2.73);g.add(diverter);
   const diverterLever=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.025),mats.brass);
-  diverterLever.position.set(7.42,1.2,2.73);g.add(diverterLever);
+  diverterLever.position.set(7.84,1.2,2.73);g.add(diverterLever);
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
   box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
   box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
   // Thermostatic mixer: clean round escutcheon, tactile temperature dial
   // and a short lever aligned with the handheld outlet.
   const mixerPlate=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,40),mats.brass);
-  mixerPlate.rotation.z=Math.PI/2;mixerPlate.position.set(7.42,1.12,2.52);g.add(mixerPlate);
+  mixerPlate.rotation.z=Math.PI/2;mixerPlate.position.set(7.84,1.12,2.52);g.add(mixerPlate);
   const mixerInset=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.039,40),new THREE.MeshStandardMaterial({color:0x9d8053,roughness:.3,metalness:.82}));
-  mixerInset.rotation.z=Math.PI/2;mixerInset.position.set(7.397,1.12,2.52);g.add(mixerInset);
-  const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.42,1.3,2.52);g.add(controlStem);
+  mixerInset.rotation.z=Math.PI/2;mixerInset.position.set(7.817,1.12,2.52);g.add(mixerInset);
+  const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.84,1.3,2.52);g.add(controlStem);
   const tempMark=new THREE.Mesh(new THREE.BoxGeometry(.008,.075,.012),mats.warmGlow);
-  tempMark.position.set(7.39,1.12,2.52);g.add(tempMark);
+  tempMark.position.set(7.81,1.12,2.52);g.add(tempMark);
 
   // Full-height thermostatic shower column, properly anchored to the stone wall.
   // The slim backplate, concealed riser and machined collars create a coherent
@@ -1202,7 +1202,7 @@ function buildSpa(){
   handsetCradle.position.set(7.78,2.32,2.72);handsetCradle.rotation.y=Math.PI/2;g.add(handsetCradle);
   const hoseGuide=new THREE.Mesh(new THREE.TorusGeometry(.032,.009,8,20),mats.brass);
   hoseGuide.position.set(7.78,.96,2.72);hoseGuide.rotation.y=Math.PI/2;g.add(hoseGuide);
-  const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
+  const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.84,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
   const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
   // A recessed shadow gap beneath the floating vanity keeps the cabinetry visually grounded.
   box(g,3.72,.035,.34,mats.dark,4.65,.075,-5.04);
