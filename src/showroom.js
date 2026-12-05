@@ -1736,6 +1736,18 @@ const ROOM_ORDER=['gallery','kitchen','spa','living'];
 const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
 // Rooms are created only when selected. Prebuilding hidden interiors competes
 // with the active WebGL scene for CPU/GPU memory and caused Safari stalls.
+function mobileRoomCamera(key,index=standIdx){
+  if(!matchMedia('(max-width: 760px)').matches)return;
+  const s=rooms[key]?.stands[index]||rooms[key]?.stands[0];
+  if(!s)return;
+  const aspect=innerWidth/Math.max(1,innerHeight);
+  const portrait=Math.max(0,Math.min(1,(.9-aspect)/.48));
+  const living=key==='living';
+  const pullback=(living?1.85:.5)+portrait*(living?1.55:1.5);
+  camera.position.set(s[0]+OFFSET[key],living?1.62:EYE,s[1]+pullback);
+  camera.fov=(living?78:72)+portrait*(living?5:8);
+  camera.updateProjectionMatrix();
+}
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
@@ -1743,10 +1755,13 @@ function showRoom(key, silent){
 
   const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
-  camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
-  camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
-  camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? .65 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
+  if(mobile)mobileRoomCamera(key,0);
+  else{
+    camera.position.set(s[0] + OFFSET[key], eye, s[1]);
+    camera.fov = key === 'living' ? 72 : fov;
+    camera.updateProjectionMatrix();
+  }
+  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? .65 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.24 : -.12) : (mobile ? -.20 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
@@ -1775,7 +1790,9 @@ function changeRoom(key){
 function moveTo(index){
   if (moving || index === standIdx) return;
   const r = rooms[current], s = r.stands[index], off = OFFSET[current];
-  const from = camera.position.clone(), to = new THREE.Vector3(s[0] + off, EYE, s[1]);
+  const from = camera.position.clone(), mobile=matchMedia('(max-width: 760px)').matches;
+  const aspect=innerWidth/Math.max(1,innerHeight),portrait=Math.max(0,Math.min(1,(.9-aspect)/.48));
+  const to = new THREE.Vector3(s[0] + off, EYE, s[1] + (mobile ? .5+portrait*1.5 : 0));
   const dir = to.clone().sub(from), dist = dir.length(), heading = Math.atan2(-dir.x, -dir.z);
   moving = true; closePanel();
   const dur = Math.min(1.6, .7 + dist * .12), t0 = performance.now(), y0 = targetYaw;
@@ -1860,7 +1877,14 @@ function frame(){
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
   requestAnimationFrame(frame);
 }
-function resize(){ if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+function resize(){
+  if(!renderer)return;
+  const mobile=matchMedia('(max-width: 760px)').matches;
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight;
+  if(current&&mobile)mobileRoomCamera(current);
+  else camera.updateProjectionMatrix();
+}
 addEventListener('resize', resize);
 
 function boot(){
