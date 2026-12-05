@@ -874,9 +874,9 @@ function buildSpa(){
   const onyx = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), mats['onice-miele']); onyx.position.set(-2.2, 1.9, -D/2 + .1); g.add(onyx);
   box(g, 6.5, .06, .06, mats.brass, -2.2, .3, -D/2 + .1);
   // Double vanity suite: warm ivory joinery, a continuous stone top and a wide framed mirror.
-  softBox(g,4.2,.78,.7,mats.kitchenIvory,4.65,.47,-5.58,.035);
-  softStoneBox(g,4.34,.075,.82,'nero-marquina',4.65,.91,-5.58,'spa',.025);
-  const vanityBack=stonePlane(g,4.35,2.45,'verde-alpi',4.65,2.18,-5.965,'spa');
+  softBox(g,4.2,.78,.7,mats.walnut,4.65,.47,-5.58,.045);
+  softStoneBox(g,4.34,.075,.82,'travertino-navona',4.65,.91,-5.58,'spa',.035);
+  const vanityBack=stonePlane(g,4.35,2.45,'travertino-navona',4.65,2.18,-5.965,'spa');
   const mirrorMat=new THREE.MeshPhysicalMaterial({color:0x9ba9aa,metalness:.42,roughness:.12,envMapIntensity:1.5,clearcoat:.7,clearcoatRoughness:.1});
   softBox(g,3.72,1.82,.075,mats.brass,4.65,2.18,-5.79,.18);
   softBox(g,3.56,1.68,.045,mirrorMat,4.65,2.18,-5.735,.16);
@@ -886,12 +886,11 @@ function buildSpa(){
     sconce.position.set(x,2.2,-5.61);g.add(sconce);
     const glow=new THREE.PointLight(0xffd5a0,.55,2.2,2);glow.position.set(x,2.2,-5.22);g.add(glow);
   }
-  const basinOuter=new THREE.MeshPhysicalMaterial({color:0xe8e4dc,roughness:.19,clearcoat:.72,clearcoatRoughness:.16});
-  const basinInner=new THREE.MeshPhysicalMaterial({color:0x777d7b,roughness:.13,metalness:.08,clearcoat:.85});
+  const basinOuter=new THREE.MeshPhysicalMaterial({color:0xf0ece4,roughness:.24,clearcoat:.42,clearcoatRoughness:.22,side:THREE.DoubleSide});
+  const basinProfile=[new THREE.Vector2(.025,.018),new THREE.Vector2(.27,.018),new THREE.Vector2(.38,.045),new THREE.Vector2(.445,.115),new THREE.Vector2(.46,.16),new THREE.Vector2(.435,.175),new THREE.Vector2(.39,.13),new THREE.Vector2(.32,.065),new THREE.Vector2(.13,.038),new THREE.Vector2(.025,.038)];
   for(const x of [3.55,5.75]){
-    const basin=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),basinOuter);basin.scale.set(.48,.105,.27);basin.position.set(x,.975,-5.55);g.add(basin);
-    const bowl=new THREE.Mesh(new THREE.SphereGeometry(1,36,24),basinInner);bowl.scale.set(.355,.035,.19);bowl.position.set(x,.985,-5.55);g.add(bowl);
-    const drain=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,24),mats.brass);drain.position.set(x,.951,-5.55);g.add(drain);
+    const basin=new THREE.Mesh(new THREE.LatheGeometry(basinProfile,64),basinOuter);basin.position.set(x,.91,-5.55);g.add(basin);
+    const drain=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.012,24),mats.brass);drain.position.set(x,.955,-5.55);g.add(drain);
     // Continuous drawn-brass swan-neck spout: one smooth tube, not stacked cylinders.
     const tapPath=new THREE.CatmullRomCurve3([
       new THREE.Vector3(x,1.02,-5.18),new THREE.Vector3(x,1.22,-5.18),
@@ -908,8 +907,13 @@ function buildSpa(){
   }
   // Drawer fronts and slim brass pulls reinforce the floating custom joinery.
   for(const x of [3.35,4.65,5.95]){
-    softBox(g,1.12,.48,.04,mats.kitchenInset,x,.48,-5.17,.025);
+    softBox(g,1.12,.48,.04,mats.walnut,x,.48,-5.17,.025);
     box(g,.32,.018,.025,mats.brass,x,.53,-5.125);
+  }
+  // Fine vertical walnut fluting turns the vanity front into furniture-grade joinery.
+  for(let i=0;i<25;i++){
+    const flute=new THREE.Mesh(new THREE.BoxGeometry(.012,.34,.012),mats.walnut);
+    flute.position.set(2.98+i*.139,.48,-5.143);g.add(flute);
   }
   box(g,3.85,.025,.035,mats.warmGlow,4.65,1.05,-5.11);
   const towelRail=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,1.0,16),mats.brass);
@@ -918,11 +922,13 @@ function buildSpa(){
   const vanityGlow=new THREE.PointLight(0xffd8a8,1.15,3.8,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
   // Concealed under-vanity wash creates a believable floating shadow and soft floor bounce.
   const toeGlow=new THREE.PointLight(0xffc987,.42,2.6,2);toeGlow.position.set(4.65,.22,-4.92);g.add(toeGlow);
+  const vanityFloorWash=new THREE.Mesh(new THREE.BoxGeometry(3.55,.012,.035),new THREE.MeshBasicMaterial({color:0xffd7a8,toneMapped:false}));
+  vanityFloorWash.position.set(4.65,.105,-5.08);g.add(vanityFloorWash);
   const toeReveal=new THREE.Mesh(new THREE.BoxGeometry(3.62,.018,.018),new THREE.MeshBasicMaterial({color:0xffd4a0,toneMapped:false}));
   toeReveal.position.set(4.65,.105,-5.0);g.add(toeReveal);
   // Small, irregular stone edge returns make the slab surround read as real thickness.
   for(const x of [2.48,6.82]){
-    const returnEdge=new THREE.Mesh(new THREE.BoxGeometry(.045,2.46,.075),mats['verde-alpi']);
+    const returnEdge=new THREE.Mesh(new THREE.BoxGeometry(.045,2.46,.075),mats['travertino-navona']);
     returnEdge.position.set(x,2.18,-5.88);g.add(returnEdge);
   }
   // A concealed warm halo behind the mirror and a fine illuminated reveal around the onyx.
@@ -992,355 +998,5 @@ function buildSpa(){
     reveal.position.set(7.94,1.62,z);g.add(reveal);
   }
   // Walk-in shower details: slim brass hardware, rainfall head and a recessed stone niche.
-  box(g,.04,2.6,2.4,mats.glass,W/2-1.6,1.3,3.4);
-  box(g,1.6,2.6,.04,mats.glass,W/2-.8,1.3,2.2);
-  box(g,.05,2.65,.05,mats.brass,W/2-1.6,1.3,2.2);
-  const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.025,48),mats.steel);
-  showerHead.position.set(5.5,2.62,3.3);g.add(showerHead);
-  const rainFace=new THREE.Mesh(new THREE.CircleGeometry(.172,48),new THREE.MeshStandardMaterial({color:0xd7d4ce,roughness:.28,metalness:.72}));
-  rainFace.rotation.x=-Math.PI/2;rainFace.position.set(5.5,2.603,3.3);g.add(rainFace);
-  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-    const jet=new THREE.Mesh(new THREE.SphereGeometry(.009,8,6),mats.dark);
-    jet.position.set(5.5+(col-1.5)*.075,2.596,3.3+(row-1.5)*.075);g.add(jet);
-  }
-  const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
-  showerArm.rotation.z=Math.PI/2;showerArm.position.set(5.28,2.62,3.3);g.add(showerArm);
-  // Dense, individually recessed silicone jets make the rain plate read at close range.
-  for(let row=0;row<7;row++)for(let col=0;col<7;col++){
-    const jet=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),mats.dark);
-    jet.position.set(5.5+(col-3)*.043,2.594,3.3+(row-3)*.043);g.add(jet);
-  }
-  // A braided flexible hose loops naturally from the thermostatic rail to the hand set.
-  const hosePath=new THREE.CatmullRomCurve3([
-    new THREE.Vector3(7.39,2.37,2.72),new THREE.Vector3(7.26,2.16,2.72),
-    new THREE.Vector3(7.24,1.66,2.72),new THREE.Vector3(7.34,1.48,2.72),
-    new THREE.Vector3(7.42,1.56,2.72)
-  ]);
-  const hose=new THREE.Mesh(new THREE.TubeGeometry(hosePath,36,.012,8,false),mats.steel);g.add(hose);
-  const diverter=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,24),mats.brass);
-  diverter.rotation.z=Math.PI/2;diverter.position.set(7.42,1.12,2.73);g.add(diverter);
-  const diverterLever=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.025),mats.brass);
-  diverterLever.position.set(7.42,1.2,2.73);g.add(diverterLever);
-  box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
-  box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
-  box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
-  const showerControl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.045,32),mats.brass);showerControl.rotation.z=Math.PI/2;showerControl.position.set(7.42,1.12,2.52);g.add(showerControl);
-  const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.42,1.3,2.52);g.add(controlStem);
-  const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.42,1.92,2.72);g.add(handRail);
-  const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
-  const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
-  // A recessed shadow gap beneath the floating vanity keeps the cabinetry visually grounded.
-  box(g,3.72,.035,.34,mats.dark,4.65,.075,-5.04);
-  // Keep the vanity towel rail and folded linen as the single intentional towel detail.
-  box(g,1.05,.86,.07,mats.dark,1.05,2.15,-5.58);
-  box(g,.94,.74,.035,mats['travertino-navona'],1.05,2.15,-5.53);
-  box(g,.88,.025,.05,mats.brass,1.05,1.82,-5.48);
-  const nicheLight=new THREE.PointLight(0xffd5a0,.9,2.4,2);nicheLight.position.set(1.05,2.48,-5.18);g.add(nicheLight);
-  // Bath-side stool, folded linen and a quiet plant add residential scale to the spa.
-  softBox(g,.72,.34,.52,mats.walnut,.15,.28,1.15,.09);softBox(g,.64,.055,.46,mats.fabric,.15,.48,1.15,.055);
-  for(const x of [-.1,.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,14),mats.brass);leg.position.set(x,.14,1.15);g.add(leg);}
-  const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.36,28),mats.ceramic);bathPlantPot.position.set(-5.9,.18,2.35);g.add(bathPlantPot);
-  const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.36,2.35);g.add(bathPlant);const bathLeaf=new THREE.MeshStandardMaterial({color:0x63785a,roughness:.92,side:THREE.DoubleSide});
-  for(let i=0;i<9;i++){const a=i*2.399,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bathLeaf);leaf.scale.set(.075,.48,.035);leaf.position.set(Math.cos(a)*.22,.36+(i%3)*.12,Math.sin(a)*.22);leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.y=a;bathPlant.add(leaf);}
-  // Small machined glass clamps and a full-height pull make the frameless enclosure feel installed.
-  for(const [x,y,z] of [[6.16,.42,2.24],[6.16,2.12,2.24],[6.18,1.25,3.35]]){
-    const clamp=new THREE.Mesh(new THREE.BoxGeometry(.065,.09,.055),mats.brass);
-    clamp.position.set(x,y,z);g.add(clamp);
-    const screw=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.012,12),mats.steel);
-    screw.rotation.x=Math.PI/2;screw.position.set(x,y,z+.031);g.add(screw);
-  }
-  // Frameless shower door hardware: discreet hinges, a long pull and a true glass edge.
-  const showerDoor=new THREE.Mesh(new THREE.BoxGeometry(.018,2.48,1.08),new THREE.MeshPhysicalMaterial({color:0xdce8e6,transparent:true,opacity:.13,roughness:.08,metalness:0,transmission:.72,thickness:.018}));
-  showerDoor.position.set(6.18,1.28,2.82);g.add(showerDoor);
-  for(const y of [.48,2.15]){
-    const hinge=new THREE.Mesh(new THREE.BoxGeometry(.055,.19,.09),mats.brass);hinge.position.set(6.16,y,2.24);g.add(hinge);
-  }
-  const pullBar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.58,16),mats.brass);pullBar.position.set(5.92,1.42,2.25);g.add(pullBar);
-  for(const y of [1.17,1.67]){const pullMount=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.07,16),mats.brass);pullMount.rotation.x=Math.PI/2;pullMount.position.set(5.92,y,2.25);g.add(pullMount);}
-  // Recessed shower niche styling: warm shelf wash, stone ledges and restrained bath products.
-  const nicheShelfMat=new THREE.MeshStandardMaterial({color:0xc7b49a,roughness:.32,metalness:.08});
-  for(const y of [1.53,1.91]){
-    const shelf=new THREE.Mesh(new THREE.BoxGeometry(.58,.035,.13),nicheShelfMat);shelf.position.set(7.62,y,1.9);g.add(shelf);
-  }
-  const nicheWash=new THREE.PointLight(0xffd39b,.48,1.25,2);nicheWash.position.set(7.58,2.02,1.72);g.add(nicheWash);
-  const bottleMats=[new THREE.MeshStandardMaterial({color:0x8b6040,roughness:.28}),new THREE.MeshStandardMaterial({color:0xd8c9ae,roughness:.32}),new THREE.MeshStandardMaterial({color:0x56675e,roughness:.3})];
-  for(const [x,y,mi,h] of [[7.43,1.72,0,.19],[7.64,1.72,1,.23],[7.82,2.1,2,.2]]){
-    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,h,20),bottleMats[mi]);bottle.position.set(x,y,1.83);g.add(bottle);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,12),mats.brass);cap.position.set(x,y+h/2+.018,1.83);g.add(cap);
-  }
-  // A neatly folded hotel towel on a heated rail and a small robe hook by the shower.
-  const heatedRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.76,14),mats.brass);heatedRail.rotation.x=Math.PI/2;heatedRail.position.set(7.72,1.12,-.15);g.add(heatedRail);
-  const hotelTowel=softBox(g,.23,.075,.46,mats.fabric,7.61,1.03,-.15,.025);
-  const robeHook=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,10,24,Math.PI*1.35),mats.brass);robeHook.position.set(7.72,1.85,-.72);g.add(robeHook);
-  // Soft water rings catch the light without animated or costly particle effects.
-  for(const radius of [.22,.38]){
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.006,6,64),new THREE.MeshPhysicalMaterial({color:0xc5d8d4,roughness:.12,metalness:.12,transparent:true,opacity:.36,clearcoat:1}));
-    ring.rotation.x=Math.PI/2;ring.scale.y=.72;ring.position.set(2.2,.557,0);g.add(ring);
-  }
-  // A second, fine shadow reveal at the wet-zone edge suggests a precise stone-to-stone joint.
-  const showerPerimeterReveal=new THREE.Mesh(new THREE.BoxGeometry(2.25,.006,.012),mats.brass);
-  showerPerimeterReveal.position.set(6.55,.014,4.54);g.add(showerPerimeterReveal);
-  // Linear drain with a brushed-metal grate and fine slots, set flush to the shower floor.
-  const showerDrain=new THREE.Mesh(new THREE.BoxGeometry(.13,.014,1.15),mats.steel);showerDrain.position.set(6.65,.018,3.35);g.add(showerDrain);
-  for(let i=0;i<13;i++){
-    const slot=new THREE.Mesh(new THREE.BoxGeometry(.018,.003,.055),mats.dark);
-    slot.position.set(6.65,.026,2.83+i*.087);g.add(slot);
-  }
-  // A narrow threshold in matching stone keeps the wet zone visibly separated.
-  softStoneBox(g,1.55,.045,.11,'travertino-navona',6.35,.035,2.18,'spa',.018);
-  const bathMat=new THREE.Mesh(new THREE.PlaneGeometry(2.15,1.05),mats.rug);bathMat.rotation.x=-Math.PI/2;bathMat.position.set(4.65,.025,-3.55);g.add(bathMat);
-  softStoneBox(g,1.25,.16,.42,'travertino-navona',6.6,.48,2.8,'spa',.045);
-  // Large-format stone floor with restrained warm-grey grout; brass is kept
-  // to the architectural perimeter instead of turning the whole floor into a grid.
-  const floorJoint=new THREE.MeshStandardMaterial({color:0x8d8170,roughness:.94});
-  for(let x=-6;x<=6;x+=3)box(g,.009,.003,11.5,floorJoint,x,.008,0);
-  for(let z=-4.5;z<=4.5;z+=3)box(g,15.5,.003,.009,floorJoint,0,.008,z);
-  for(const [w,d,x,z] of [[15.2,.018,0,-5.72],[15.2,.018,0,5.72],[.018,11.4,-7.62,0],[.018,11.4,7.62,0]]){
-    box(g,w,.008,d,mats.brass,x,.012,z);
-  }
-  // Architectural walnut ceiling battens with warm concealed light.
-  for(let x=-6;x<=6;x+=.62)box(g,.035,.045,10.8,mats.walnut,x,H-.12,0);
-  // candles
-  for (const [x, z] of [[.8, .9], [1.1, 1.0], [3.5, -.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 12), mats.warmGlow); c.position.set(x, .05, z); g.add(c); }
-  const d = door(g, 'left', 3.5, 'Kitchen Countertops', 'kitchen');
-  registerRoom('spa', g, {
-    stands: [[.9, 4.35], [-3.8, .2], [3.6, 3.2]],
-    doors: [d],
-    products: [ { id:'onice-miele', pos:[-2.2, 1.9, -D/2 + .4] }, { id:'nero-marquina', pos:[4.7, 1.12, -D/2 + .6] }, { id:'verde-alpi', pos:[4.7, 2.3, -D/2 + .4] }, { id:'travertino-navona', pos:[-1.2, .2, 1.6] } ],
-    lights: [[-3,3.4,-1],[3,3.4,-1],[0,3.4,3],[-1,.9,-4.5]],
-  });
-}
 
-
-/* ---------- navigation ---------- */
-const lightPool = [];
-function setRoomLights(key){
-  const r = rooms[key];
-  lightPool.forEach((l, i) => { const p = r.lights[i % r.lights.length]; l.position.set(p[0] + OFFSET[key], Math.min(p[1], 2.9), p[2]); });
-}
-function setStoneFinish(finish){
-  stoneFinish=finish==='honed'?'honed':'polished';
-  const liveMaterials=new Set([...Object.keys(STONES).map(id=>mats[id]),...showroomSurfaces.map(mesh=>mesh.material)]);
-  for(const material of liveMaterials){
-    const spec=STONES[material?.userData?.stoneId];if(!spec)continue;
-    const honed=stoneFinish==='honed';
-    material.roughness=honed?Math.max(.52,spec.rough):spec.rough;
-    material.envMapIntensity=honed?.72:(spec.rough<.3?1.35:.78);
-
-  }
-  document.querySelectorAll('#sr-wrap [data-finish]').forEach(b=>{const active=b.dataset.finish===stoneFinish;b.classList.toggle('on',active);b.setAttribute('aria-pressed',String(active));});
-}
-function setLightingMode(mode){
-  lightingMode=mode==='evening'?'evening':'day';
-  const evening=lightingMode==='evening';
-  if(keyLightRef)keyLightRef.intensity=evening?.62:1.65;
-  if(hemiLightRef)hemiLightRef.intensity=evening?.34:.58;
-  if(fillLightRef)fillLightRef.intensity=evening?.1:.22;
-  if(renderer)renderer.toneMappingExposure=evening?.82:.9;
-  if(scene)scene.background.setHex(evening?0x100e0c:0x171512);
-  lightPool.forEach(l=>l.intensity=evening?5.1:3.8);
-  document.querySelectorAll('[data-light]').forEach(b=>b.classList.toggle('on',b.dataset.light===lightingMode));
-  document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===lightingMode)));
-}
-const ROOM_ORDER=['gallery','kitchen','spa','living'];
-const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
-let roomWarmupStarted=false;
-function warmRoomsInBackground(){
-  if(roomWarmupStarted)return;roomWarmupStarted=true;
-  const queue=['kitchen','spa','living'];
-  const next=()=>{
-    const key=queue.shift();if(!key)return;
-    if(rooms[key]){scheduleNext();return;}
-    const build=()=>{
-      if(rooms[key]){scheduleNext();return;}
-      try{roomBuilders[key]?.();}catch(error){console.warn('Background room preparation deferred:',key,error);}
-      scheduleNext();
-    };
-    if('requestIdleCallback' in window)window.requestIdleCallback(build,{timeout:1800});
-    else window.setTimeout(build,1100);
-  };
-  const scheduleNext=()=>window.setTimeout(next,850);
-  window.setTimeout(next,900);
-}
-function showRoom(key, silent){
-  Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
-  current = key; standIdx = 0; setRoomLights(key);
-  if(key==='living')loadLivingAssets();
-
-  const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
-  const eye = key === 'living' ? 1.62 : EYE;
-  camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
-  camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
-  camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.12 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
-  const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
-  $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
-  document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
-  rooms[key].rings.forEach((r, i) => r.visible = i !== standIdx);
-  if (!silent) track('room', key);
-}
-function changeRoom(key){
-  if (moving || key === current || (!rooms[key] && !roomBuilders[key])) return;
-  moving = true; closePanel();
-  $('fade').classList.add('on');
-  // Keep the transition short: swap the already-built room between two animation frames.
-  // Briefly cover the scene swap so the transition reads as a deliberate camera cut,
-  // not a stalled frame while the new room becomes visible.
-  setTimeout(()=>{
-    try{
-      if(!rooms[key])roomBuilders[key]?.();
-      showRoom(key);
-      releaseFadeAfterRender=true;
-    }catch(error){
-      console.error('Room could not be prepared:',key,error);
-      $('roomBlurb').textContent='This room could not be prepared. Please try again.';
-      releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
-    }
-  },90);
-}
-function moveTo(index){
-  if (moving || index === standIdx) return;
-  const r = rooms[current], s = r.stands[index], off = OFFSET[current];
-  const from = camera.position.clone(), to = new THREE.Vector3(s[0] + off, EYE, s[1]);
-  const dir = to.clone().sub(from), dist = dir.length(), heading = Math.atan2(-dir.x, -dir.z);
-  moving = true; closePanel();
-  const dur = Math.min(1.6, .7 + dist * .12), t0 = performance.now(), y0 = targetYaw;
-  let dy = heading - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-  (function step(now){
-    const t = Math.min(1, (now - t0) / (dur * 1000)), e = ease(t);
-    camera.position.lerpVectors(from, to, e);
-    if (t < .6) targetYaw = y0 + dy * ease(t / .6) * .35;
-    if (t < 1) requestAnimationFrame(step); else { standIdx = index; rooms[current].rings.forEach((rg, i) => rg.visible = i !== standIdx); moving = false; }
-  })(t0);
-}
-
-/* ---------- panel ---------- */
-let activeStone = null;
-function openPanel(id){
-  const p = catalog.stones.find(x => x.id === id); if (!p) return;
-  document.querySelectorAll('#sr-wrap [data-finish]').forEach(b=>b.classList.toggle('on',b.dataset.finish===stoneFinish));
-  activeStone = p; track('stone', id);
-  $('pType').textContent = p.type; $('pName').textContent = p.name; $('pBlurb').textContent = p.blurb;
-  $('pUse').textContent = p.use; $('pCare').textContent = p.care;
-  const g = $('swatch').getContext('2d'), cv = stoneCanvases[id]; g.drawImage(cv, 0, 0, cv.width, cv.width * 420/640, 0, 0, 640, 420);
-  $('panel').classList.add('open');
-}
-function closePanel(){ $('panel').classList.remove('open'); }
-function applyStoneToRoom(id,target){
-  const material=mats[id]; if(!material)return;
-  showroomSurfaces.filter(mesh=>mesh.userData.stoneTarget===target).forEach(mesh=>{
-    if(mesh.userData.stoneMirror){const mirrored=material.clone();if(mirrored.map){mirrored.map=mirrored.map.clone();mirrored.map.repeat.x=-1;mirrored.map.offset.x=1;mirrored.map.needsUpdate=true;}mesh.material=mirrored;}
-    else mesh.material=material;
-  });
-  const room=target==='spa'?'spa':target==='living'?'living':'kitchen';
-  closePanel();
-  if(current===room){ track('stone_preview',id+'-'+target); return; }
-  changeRoom(room); track('stone_preview',id+'-'+target);
-}
-
-/* ---------- input ---------- */
-let dragging = false, lastX = 0, lastY = 0, moved = 0;
-function pick(e){
-  const r = canvas.getBoundingClientRect(); pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  raycaster.setFromCamera(pointer, camera);
-  const live = clickables.filter(o => { let p = o; while (p){ if (p.visible === false) return false; p = p.parent; } return true; });
-  const hits = raycaster.intersectObjects(live, false); return hits.length ? hits[0] : null;
-}
-function setFov(v){ fov = Math.max(36, Math.min(88, v)); camera.fov = fov; camera.updateProjectionMatrix(); }
-canvas.addEventListener('pointerdown', e => { if (!running) return; dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => {
-  if (dragging){
-    const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-    const k = (fov / 68) * .0042; targetYaw += dx * k; targetPitch = Math.max(-1.1, Math.min(1.1, targetPitch + dy * k));
-  } else if (running && e.pointerType === 'mouse') canvas.classList.toggle('point', !!pick(e));
-});
-canvas.addEventListener('pointerup', e => {
-  if (!dragging) return; dragging = false; canvas.classList.remove('drag');
-  if (moved < 6 && running && !moving){
-    const hit = pick(e); if (!hit) return; const u = hit.object.userData;
-    if (u.kind === 'stand') moveTo(u.index); else if (u.kind === 'door') changeRoom(u.to); else if (u.kind === 'product') openPanel(u.id);
-  }
-});
-canvas.addEventListener('pointercancel', () => { dragging = false; canvas.classList.remove('drag'); });
-canvas.addEventListener('wheel', e => { if (!running) return; e.preventDefault(); setFov(fov + e.deltaY * .04); }, { passive:false });
-addEventListener('keydown', e => {
-  if (!running) return;
-  if (e.key === 'Escape'){ if ($('panel').classList.contains('open')) closePanel(); else closeShowroom(); return; }
-  const s = .12; if (e.key === 'ArrowLeft') targetYaw += s; else if (e.key === 'ArrowRight') targetYaw -= s; else if (e.key === 'ArrowUp') targetPitch = Math.min(1.1, targetPitch + s); else if (e.key === 'ArrowDown') targetPitch = Math.max(-1.1, targetPitch - s);
-});
-
-/* ---------- loop & lifecycle ---------- */
-const clock = new THREE.Clock();
-function frame(){
-  if (!running) return;
-  const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
-  yaw += (targetYaw - yaw) * Math.min(1, dt * 9); pitch += (targetPitch - pitch) * Math.min(1, dt * 9);
-  camera.rotation.set(pitch, yaw, 0, 'YXZ');
-  const r = rooms[current], pulse = 1 + Math.sin(t * 2.6) * .09;
-  r.sprites.forEach(s => { if (s.userData.kind === 'product'){ const b = s.userData.base * pulse; s.scale.set(b, b, 1); } });
-  animatedFlames.forEach(f=>{if(!f.parent?.visible)return;const p=t*8+f.userData.phase;f.scale.set(f.userData.baseX*(.91+Math.sin(p)*.12),f.userData.baseY*(.9+Math.sin(p*1.17)*.16),1);f.rotation.z=Math.sin(p*.7)*.09;});
-  animatedFireLights.forEach((l,i)=>{if(l.parent?.visible)l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
-  r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
-  renderer.render(scene, camera);
-  if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
-  if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
-  if(!roomWarmupStarted)warmRoomsInBackground();
-  requestAnimationFrame(frame);
-}
-function resize(){ if (!renderer) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize);
-
-function boot(){
-  const mobile = matchMedia('(max-width: 760px)').matches;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
-  catch { $('nogl').classList.add('show'); return false; }
-  // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? .9 : 1));
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
-  // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
-  // Static contact-shadow decals are used instead of expensive real-time shadow maps.
-  renderer.shadowMap.enabled=false;
-  scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
-  const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
-  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
-  camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
-  hemiLightRef=new THREE.HemisphereLight(0xfff4e6, 0x51483c, .58);scene.add(hemiLightRef);
-  const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);
-  keyLight.castShadow=false;
-  scene.add(keyLight);
-  const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
-  for (let i = 0; i < 2; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
-  makeMaterials(); setStoneFinish('polished');
-  // Build only the first room on open. The other detailed interiors are created
-  // the first time they are selected, preventing one long frozen startup on Safari.
-  buildGallery();
-  const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
-  showRoom('gallery', true); setLightingMode('day'); started = true; return true;
-}
-export function openShowroom(cat){
-  catalog = cat; $('wrap').classList.add('open'); document.body.classList.add('lock');
-  if(started){resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);return;}
-  const loader=$('loading');loader?.classList.add('show');
-  // Give Safari two paint frames to show a real loading state before GPU and
-  // texture setup begins; the browser no longer appears to ignore the click.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    try{
-      if(!boot()){loader?.classList.remove('show');return;}
-      resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);
-    }catch(error){
-      console.error('Showroom startup failed:',error);
-      $('nogl').classList.add('show');loader?.classList.remove('show');
-    }
-  }));
-}
-export function closeShowroom(){ running = false; closePanel(); $('wrap').classList.remove('open'); document.body.classList.remove('lock'); }
-export function askAboutStone(){ return activeStone; }
-document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setLightingMode(b.dataset.light)));
-document.querySelectorAll('#sr-wrap button[data-finish]').forEach(b=>b.addEventListener('click',()=>setStoneFinish(b.dataset.finish)));
-$('closeSr').onclick = closeShowroom; $('closePanel').onclick = closePanel;
-$('zin').onclick = () => setFov(fov - 8); $('zout').onclick = () => setFov(fov + 8);
-$('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__askStone && window.__askStone(s); };
-$('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
-$('pTrySpa')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
-$('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
