@@ -1070,9 +1070,70 @@ function buildSpa(){
   // Bath-side stool, folded linen and a quiet plant add residential scale to the spa.
   softBox(g,.72,.34,.52,mats.walnut,.15,.28,1.15,.09);softBox(g,.64,.055,.46,mats.fabric,.15,.48,1.15,.055);
   for(const x of [-.1,.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.28,14),mats.brass);leg.position.set(x,.14,1.15);g.add(leg);}
-  const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.36,28),mats.ceramic);bathPlantPot.position.set(-5.9,.18,2.35);g.add(bathPlantPot);
-  const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.36,2.35);g.add(bathPlant);const bathLeaf=new THREE.MeshStandardMaterial({color:0x63785a,roughness:.92,side:THREE.DoubleSide});
-  for(let i=0;i<9;i++){const a=i*2.399,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bathLeaf);leaf.scale.set(.075,.48,.035);leaf.position.set(Math.cos(a)*.22,.36+(i%3)*.12,Math.sin(a)*.22);leaf.rotation.z=Math.cos(a)*-.55;leaf.rotation.y=a;bathPlant.add(leaf);}
+  // A substantial hand-finished stone planter with real soil, a rolled rim and a
+  // layered Kentia palm. Individual curved leaflets replace the old oval blobs.
+  const planterMat=new THREE.MeshPhysicalMaterial({color:0xd8cbbb,roughness:.36,clearcoat:.18});
+  const bathPlantPot=new THREE.Mesh(new THREE.CylinderGeometry(.205,.165,.39,48,1,false),planterMat);
+  bathPlantPot.position.set(-5.9,.195,2.35);g.add(bathPlantPot);
+  const potRim=new THREE.Mesh(new THREE.TorusGeometry(.198,.018,10,48),planterMat);
+  potRim.position.set(-5.9,.382,2.35);g.add(potRim);
+  const potSoil=new THREE.Mesh(new THREE.CircleGeometry(.174,40),new THREE.MeshStandardMaterial({color:0x30251d,roughness:1}));
+  potSoil.rotation.x=-Math.PI/2;potSoil.position.set(-5.9,.386,2.35);g.add(potSoil);
+  const bathPlant=new THREE.Group();bathPlant.position.set(-5.9,.39,2.35);g.add(bathPlant);
+  const palmStemMat=new THREE.MeshStandardMaterial({color:0x806b48,roughness:.86});
+  const palmMidribMat=new THREE.MeshStandardMaterial({color:0x9ba77a,roughness:.82});
+  const palmGreens=[
+    new THREE.MeshStandardMaterial({color:0x344f39,roughness:.9,side:THREE.DoubleSide}),
+    new THREE.MeshStandardMaterial({color:0x496747,roughness:.9,side:THREE.DoubleSide}),
+    new THREE.MeshStandardMaterial({color:0x5b754d,roughness:.92,side:THREE.DoubleSide})
+  ];
+  const makePalmLeaf=(base,tip,bladeWidth,material)=>{
+    const axis=new THREE.Vector3().subVectors(tip,base);
+    const side=new THREE.Vector3(-axis.z,0,axis.x).normalize();
+    if(side.lengthSq()<.01)side.set(1,0,0);
+    const verts=[],indices=[],steps=9,across=4;
+    for(let j=0;j<=steps;j++){
+      const t=j/steps,center=base.clone().addScaledVector(axis,t);
+      const half=bladeWidth*Math.pow(Math.sin(Math.PI*t),.78);
+      for(let k=0;k<=across;k++){
+        const u=k/across*2-1,p=center.clone().addScaledVector(side,u*half);
+        p.y+=.035*Math.sin(Math.PI*t)*(1-u*u);
+        p.addScaledVector(axis.clone().normalize(),-.018*Math.abs(u)*Math.sin(Math.PI*t));
+        verts.push(p.x,p.y,p.z);
+      }
+    }
+    for(let j=0;j<steps;j++)for(let k=0;k<across;k++){
+      const a=j*(across+1)+k,b=a+across+1;indices.push(a,b,a+1,b,b+1,a+1);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+    bathPlant.add(new THREE.Mesh(geo,material));
+    const mid=new THREE.CatmullRomCurve3([base.clone(),base.clone().lerp(tip,.38).add(new THREE.Vector3(0,.025,0)),base.clone().lerp(tip,.72),tip.clone()]);
+    bathPlant.add(new THREE.Mesh(new THREE.TubeGeometry(mid,12,.006,5,false),palmMidribMat));
+  };
+  // Five arching fronds with paired, tapered leaflets give the plant a natural crown.
+  for(let f=0;f<5;f++){
+    const angle=f*Math.PI*2/5+.28,radial=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+    const side=new THREE.Vector3(-radial.z,0,radial.x);
+    const reach=.66+(f%2)*.12,height=1.18+(f%3)*.12;
+    const rachis=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,.05,0),radial.clone().multiplyScalar(.22).add(new THREE.Vector3(0,.52,0)),
+      radial.clone().multiplyScalar(.55).add(new THREE.Vector3(0,height*.88,0)),
+      radial.clone().multiplyScalar(reach).add(new THREE.Vector3(0,height,0))
+    ]);
+    bathPlant.add(new THREE.Mesh(new THREE.TubeGeometry(rachis,24,.012,7,false),palmStemMat));
+    for(let n=2;n<=12;n++){
+      const t=n/14,center=rachis.getPoint(t),tangent=rachis.getTangent(t).normalize();
+      const length=(.43*Math.sin(Math.PI*t)+.06)*(1-(f%2)*.12);
+      for(const sign of [-1,1]){
+        const direction=side.clone().multiplyScalar(sign).addScaledVector(radial,.16).add(new THREE.Vector3(0,-.2,0)).normalize();
+        const base=center.clone().addScaledVector(tangent,.012),tip=base.clone().addScaledVector(direction,length);
+        makePalmLeaf(base,tip,.052+(1-t)*.018,palmGreens[(f+n+(sign>0?1:0))%palmGreens.length]);
+      }
+    }
+  }
+  const moss=new THREE.Mesh(new THREE.SphereGeometry(.14,20,12),new THREE.MeshStandardMaterial({color:0x536044,roughness:1}));
+  moss.scale.set(1,.18,1);moss.position.set(0,.025,0);bathPlant.add(moss);
   // Small machined glass clamps and a full-height pull make the frameless enclosure feel installed.
   for(const [x,y,z] of [[6.16,.42,2.24],[6.16,2.12,2.24],[6.18,1.25,3.35]]){
     const clamp=new THREE.Mesh(new THREE.BoxGeometry(.065,.09,.055),mats.brass);
