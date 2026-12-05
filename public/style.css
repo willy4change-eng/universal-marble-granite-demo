@@ -331,5 +331,3 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 #sr-wrap .sr-finish button{border:1px solid rgba(220,184,112,.24);border-radius:999px;background:#171513;color:#d7c9b5;padding:8px 13px;font:600 10px var(--sans);cursor:pointer}
 #sr-wrap .sr-finish button.on{background:linear-gradient(135deg,#e5c58c,#bd8748);border-color:#e5c58c;color:#1b140c}
 #sr-wrap .sr-finish button:focus-visible{outline:2px solid #e5c58c;outline-offset:2px}
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
