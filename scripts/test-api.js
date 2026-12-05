@@ -127,6 +127,23 @@ test('owner backup export is protected and includes the operational data sets', 
   assert.ok(backup.notificationSettings && typeof backup.notificationSettings === 'object');
 });
 
+test('owner backup restore rejects invalid files and restores data without replacing verified recipients', async () => {
+  assert.equal((await fetch(base + '/api/admin/restore', {method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,401);
+  const invalid = await fetch(base + '/api/admin/restore', {method:'POST',headers:adminHeaders,body:JSON.stringify({format:'wrong',version:1})});
+  assert.equal(invalid.status,400);
+  const current = await (await fetch(base + '/api/admin/backup', {headers:adminHeaders})).json();
+  const restoredQuotes = current.quotes.concat([{id:'restore-fixture',name:'Restore fixture'}]);
+  const response = await fetch(base + '/api/admin/restore', {method:'POST',headers:adminHeaders,body:JSON.stringify({...current,quotes:restoredQuotes,notificationSettings:{verifiedEmail:'attacker@example.com'}})});
+  assert.equal(response.status,200);
+  const result = await response.json();
+  assert.equal(result.restored.quotes,restoredQuotes.length);
+  assert.equal(result.notificationRecipientsPreserved,true);
+  const quotes = await (await fetch(base + '/api/admin/quotes',{headers:adminHeaders})).json();
+  assert.ok(quotes.some(q=>q.id==='restore-fixture'));
+  const status = await (await fetch(base + '/api/admin/notification-status',{headers:adminHeaders})).json();
+  assert.equal(status.staffEmailAddress,'');
+});
+
 test('analytics tracking writes valid stats for the admin dashboard', async () => {
   const tracked = await fetch(base + '/api/track', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({type:'room',id:'kitchen'}) });
   assert.equal(tracked.status, 204);
