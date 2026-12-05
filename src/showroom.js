@@ -1060,7 +1060,8 @@ function buildSpa(){
   // A fine inner lip catches the warm light and makes the cast-stone edge read as solid.
   const innerLip=new THREE.Mesh(new THREE.TorusGeometry(.815,.012,10,128),new THREE.MeshStandardMaterial({color:0xe9ddc9,roughness:.42}));
   innerLip.scale.z=.72;innerLip.rotation.x=Math.PI/2;innerLip.position.set(2.2,.645,0);g.add(innerLip);
-  const tubWaterMat=new THREE.MeshPhysicalMaterial({color:0x91a9a7,roughness:.075,metalness:.035,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.045,ior:1.333,thickness:.12,envMapIntensity:1.15});\n  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,128),tubWaterMat);
+  const tubWaterMat=new THREE.MeshPhysicalMaterial({color:0x91a9a7,roughness:.075,metalness:.035,transparent:true,opacity:.72,clearcoat:1,clearcoatRoughness:.045,ior:1.333,thickness:.12,envMapIntensity:1.15});
+  const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,128),tubWaterMat);
   tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.72;tubWater.position.set(2.2,.55,0);g.add(tubWater);
   // Sculptural floor-mounted tub filler with a curved reach, hand control and weighted base.
   const fillerBase=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.055,32),mats.brass);fillerBase.position.set(3.28,.04,.28);g.add(fillerBase);
