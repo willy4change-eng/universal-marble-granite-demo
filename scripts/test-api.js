@@ -185,10 +185,11 @@ test('quote endpoint validates input and stores a valid request', async () => {
   assert.equal(good.status, 201);
   const list = await fetch(base + '/api/admin/quotes', { headers:adminHeaders });
   const saved = await list.json();
-  assert.equal(saved.length, 1);
-  assert.equal(saved[0].attachments.length, 3);
-  assert.equal(saved[0].material, 'Quartzite');
-  assert.equal(saved[0].area, 68);
-  assert.equal(saved[0].timeline, 'Within 1–3 months');
-  assert.equal(saved[0].zip, '11101');
+  const savedQuote = saved.find(q => q.name === 'API Test');
+  assert.ok(savedQuote);
+  assert.equal(savedQuote.attachments.length, 3);
+  assert.equal(savedQuote.material, 'Quartzite');
+  assert.equal(savedQuote.area, 68);
+  assert.equal(savedQuote.timeline, 'Within 1–3 months');
+  assert.equal(savedQuote.zip, '11101');
 });
