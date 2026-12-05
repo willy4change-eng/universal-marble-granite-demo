@@ -490,6 +490,28 @@ function buildGallery(){
 function buildKitchen(){
   const g=new THREE.Group();
   shell(g,mats.floor);
+
+  // The kitchen has a real glazed opening, not a window plane hidden behind
+  // the opaque shell wall. Replace only the left wall with four plaster returns.
+  const oldWindowWall=g.children.find(m=>
+    m.geometry?.type==='PlaneGeometry' &&
+    Math.abs(m.position.x+W/2)<.001 &&
+    Math.abs(m.position.y-H/2)<.001 &&
+    Math.abs(m.position.z)<.001
+  );
+  if(oldWindowWall)g.remove(oldWindowWall);
+  const wallPanel=(width,height,z,y)=>{
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mats.plaster);
+    panel.position.set(-W/2,y,z);
+    panel.rotation.y=Math.PI/2;
+    g.add(panel);
+  };
+  // 5.1m-wide glazing, with full-height side piers and matching stone-height returns.
+  wallPanel(2.45,H,-4.775,H/2);
+  wallPanel(4.45,H,3.775,H/2);
+  wallPanel(5.1,.66,-1,.33);
+  wallPanel(5.1,.66,-1,3.67);
+
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
   // A restrained walnut canopy frames the island instead of covering the whole ceiling.
   for(let i=-3;i<=3;i++){
@@ -859,7 +881,7 @@ function buildKitchen(){
     transmission:.12,thickness:.025,side:THREE.DoubleSide,depthWrite:false
   }));
   glass.position.set(-W/2+.075,2,-1);glass.rotation.y=Math.PI/2;g.add(glass);
-  for(const z of [-3.5,1.5])box(g,.085,2.86,.085,mats.dark,-W/2+.02,2,z);
+  for(const z of [-3.55,1.55])box(g,.085,2.86,.085,mats.dark,-W/2+.02,2,z);
   for(const y of [.66,3.34])box(g,.085,.085,5.08,mats.dark,-W/2+.02,y,-1);
   box(g,.09,2.68,.07,mats.dark,-W/2+.015,2,-1);
   box(g,.2,.075,5.16,mats.kitchenHardware,-W/2+.1,.62,-1);
@@ -1559,7 +1581,7 @@ function showRoom(key, silent){
   camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
   camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? -.72 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
+  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? .65 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
