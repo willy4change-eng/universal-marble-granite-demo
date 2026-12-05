@@ -998,5 +998,3 @@ float D_GGX( const in float alpha, const in float dotNH ) {
 		vec3 F = F_Schlick( f0, f90, dotVH );
 		float V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );
 		float D = D_GGX( alpha, dotNH );
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

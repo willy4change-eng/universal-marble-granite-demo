@@ -137,5 +137,3 @@ $('csv').onclick=()=>{const rows=[['Received','Name','Email','Phone','Project','
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='';const r=await unlock($('token').value.trim());if(r!==true){$('lerr').textContent=r.message||'Could not sign in.';const b=document.querySelector('.lbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}});
 if(token)unlock(token);
 </script></body></html>
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
