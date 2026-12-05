@@ -1106,6 +1106,19 @@ function buildSpa(){
     const grout=new THREE.Mesh(new THREE.BoxGeometry(1.38,.003,.008),new THREE.MeshStandardMaterial({color:0x9b8c78,roughness:.95}));
     grout.position.set(7.18,.019,z);g.add(grout);
   }
+  // Small-format honed stone mosaics add grip and scale to the wet-room floor.
+  // The restrained staggered joints are deliberately low contrast.
+  const mosaicJoint=new THREE.MeshStandardMaterial({color:0x9d907f,roughness:.96});
+  for(let row=0;row<7;row++)for(let col=0;col<5;col++){
+    const tile=new THREE.Mesh(new THREE.BoxGeometry(.258,.006,.278),mats['travertino-navona']);
+    tile.position.set(6.67+col*.255+(row%2)*.012,.022,2.52+row*.275);g.add(tile);
+    const joint=new THREE.Mesh(new THREE.BoxGeometry(.006,.002,.278),mosaicJoint);
+    joint.position.set(6.80+col*.255+(row%2)*.012,.026,2.52+row*.275);g.add(joint);
+  }
+  // A soft recessed threshold light marks the change from dry stone to wet zone.
+  const thresholdLight=new THREE.Mesh(new THREE.BoxGeometry(1.38,.012,.018),new THREE.MeshBasicMaterial({color:0xffd6a6,toneMapped:false}));
+  thresholdLight.position.set(7.18,.052,2.22);g.add(thresholdLight);
+  const thresholdWash=new THREE.PointLight(0xffd2a0,.16,1.2,2);thresholdWash.position.set(7.18,.18,2.35);g.add(thresholdWash);
   // A full-height bookmatched-look stone lining gives the shower a true slab finish.
   const showerSlab=stonePlane(g,2.55,2.92,'travertino-navona',7.965,1.62,3.28,'spa',Math.PI/2);
   showerSlab.material=showerSlab.material.clone();
@@ -1159,7 +1172,36 @@ function buildSpa(){
   const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.42,1.3,2.52);g.add(controlStem);
   const tempMark=new THREE.Mesh(new THREE.BoxGeometry(.008,.075,.012),mats.warmGlow);
   tempMark.position.set(7.39,1.12,2.52);g.add(tempMark);
-  const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.42,1.92,2.72);g.add(handRail);
+
+  // Full-height thermostatic shower column, properly anchored to the stone wall.
+  // The slim backplate, concealed riser and machined collars create a coherent
+  // fixture family instead of separate floating hardware pieces.
+  const columnPlate=new THREE.Mesh(new THREE.BoxGeometry(.035,1.82,.16),new THREE.MeshStandardMaterial({color:0x8f7657,roughness:.34,metalness:.72}));
+  columnPlate.position.set(7.91,1.62,2.72);g.add(columnPlate);
+  const riser=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,1.62,20),mats.brass);
+  riser.position.set(7.86,1.88,2.72);g.add(riser);
+  for(const y of [.82,2.68]){
+    const collar=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.045,24),mats.brass);
+    collar.rotation.z=Math.PI/2;collar.position.set(7.84,y,2.72);g.add(collar);
+  }
+  // Three compact body jets are aligned vertically on the same shower column.
+  for(const y of [.82,1.27,1.72]){
+    const jetBase=new THREE.Mesh(new THREE.CylinderGeometry(.073,.073,.045,32),mats.brass);
+    jetBase.rotation.z=Math.PI/2;jetBase.position.set(7.82,y,2.72);g.add(jetBase);
+    const jetFace=new THREE.Mesh(new THREE.CircleGeometry(.054,32),new THREE.MeshStandardMaterial({color:0xd8d5ce,roughness:.28,metalness:.5}));
+    jetFace.rotation.y=Math.PI/2;jetFace.position.set(7.792,y,2.72);g.add(jetFace);
+    for(let k=0;k<8;k++){
+      const dot=new THREE.Mesh(new THREE.SphereGeometry(.0045,6,5),mats.dark);
+      const angle=k*Math.PI/4;
+      dot.position.set(7.786,y+Math.sin(angle)*.033,2.72+Math.cos(angle)*.033);g.add(dot);
+    }
+  }
+  // Handset holder and a discreet lower hose guide complete the adjustable rail.
+  const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.84,1.92,2.72);g.add(handRail);
+  const handsetCradle=new THREE.Mesh(new THREE.TorusGeometry(.052,.012,8,24),mats.brass);
+  handsetCradle.position.set(7.78,2.32,2.72);handsetCradle.rotation.y=Math.PI/2;g.add(handsetCradle);
+  const hoseGuide=new THREE.Mesh(new THREE.TorusGeometry(.032,.009,8,20),mats.brass);
+  hoseGuide.position.set(7.78,.96,2.72);hoseGuide.rotation.y=Math.PI/2;g.add(hoseGuide);
   const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
   const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
   // A recessed shadow gap beneath the floating vanity keeps the cabinetry visually grounded.
@@ -1195,6 +1237,15 @@ function buildSpa(){
     const shelf=new THREE.Mesh(new THREE.BoxGeometry(.58,.035,.13),nicheShelfMat);shelf.position.set(7.62,y,1.9);g.add(shelf);
   }
   const nicheWash=new THREE.PointLight(0xffd39b,.48,1.25,2);nicheWash.position.set(7.58,2.02,1.72);g.add(nicheWash);
+  const nicheGlow=new THREE.Mesh(new THREE.BoxGeometry(.48,.012,.018),new THREE.MeshBasicMaterial({color:0xffd5a0,toneMapped:false}));
+  nicheGlow.position.set(7.62,2.115,1.82);g.add(nicheGlow);
+  // Stone return jambs and a fine metal sill give the niche a carved-in finish.
+  for(const x of [7.31,7.93]){
+    const jamb=new THREE.Mesh(new THREE.BoxGeometry(.025,.66,.055),mats['travertino-navona']);
+    jamb.position.set(x,1.82,1.91);g.add(jamb);
+  }
+  const nicheSill=new THREE.Mesh(new THREE.BoxGeometry(.66,.035,.16),mats.brass);
+  nicheSill.position.set(7.62,1.48,1.89);g.add(nicheSill);
   const bottleMats=[new THREE.MeshStandardMaterial({color:0x8b6040,roughness:.28}),new THREE.MeshStandardMaterial({color:0xd8c9ae,roughness:.32}),new THREE.MeshStandardMaterial({color:0x56675e,roughness:.3})];
   for(const [x,y,mi,h] of [[7.43,1.72,0,.19],[7.64,1.72,1,.23],[7.82,2.1,2,.2]]){
     const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,h,20),bottleMats[mi]);bottle.position.set(x,y,1.83);g.add(bottle);
