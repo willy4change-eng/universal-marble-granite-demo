@@ -57,6 +57,18 @@ app.use('/api',(req,res,next)=>{
   if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.getPrototypeOf(req.body)!==Object.prototype)return res.status(400).json({error:'Request body must be a JSON object.'});
   next();
 });
+app.use('/api',(req,res,next)=>{
+  if(!['POST','PUT','PATCH','DELETE'].includes(req.method))return next();
+  const origin=req.get('origin');
+  if(origin){
+    let parsed;
+    try{parsed=new URL(origin);}catch{return res.status(403).json({error:'Cross-origin request rejected.'});}
+    const expected=req.protocol+'://'+req.get('host');
+    if(parsed.origin!==expected)return res.status(403).json({error:'Cross-origin request rejected.'});
+  }
+  if(req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Cross-site request rejected.'});
+  next();
+});
 const hits = new Map();
 const limit = (max, ms) => (req,res,next) => { const k=req.ip+req.path, now=Date.now(); const a=(hits.get(k)||[]).filter(t=>now-t<ms); if(hits.size>5000)for(const [key,v] of hits)if(!v.length||now-v[v.length-1]>120000)hits.delete(key); if(a.length>=max)return res.status(429).json({error:'Too many requests. Please try again shortly.'});a.push(now);hits.set(k,a);next(); };
 const adminAttempts = new Map();
