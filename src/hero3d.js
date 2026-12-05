@@ -61,8 +61,17 @@ export function initHero(canvas, opts = {}){
   function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
+  let frameId=0;
+  function scheduleFrame(){
+    if(!paused&&!document.hidden&&!frameId)frameId=requestAnimationFrame(frame);
+  }
+  function stopFrame(){
+    if(frameId){cancelAnimationFrame(frameId);frameId=0;}
+  }
   function frame(now){
-    requestAnimationFrame(frame); if (paused || document.hidden){ last = now; return; }
+    frameId=0;
+    if(paused||document.hidden){last=now;return;}
+    scheduleFrame();
     const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
     if (introGo) intro = Math.min(1, intro + dt / 2.8);
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
@@ -90,6 +99,10 @@ export function initHero(canvas, opts = {}){
     cursorLight.position.set(mx * 14 + group.position.x * .5, -my * 8, 4.5);
     renderer.render(scene, camera);
   }
-  requestAnimationFrame(frame);
-  return { pause: v => { paused = v; }, go: reset => { if (reset) intro = 0; introGo = true; } };
+  scheduleFrame();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFrame();else{last=performance.now();scheduleFrame();}});
+  return {
+    pause: v => { paused=!!v;if(paused)stopFrame();else{last=performance.now();scheduleFrame();} },
+    go: reset => { if (reset) intro = 0; introGo = true; }
+  };
 }
