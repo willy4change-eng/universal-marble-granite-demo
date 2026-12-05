@@ -1,3 +1,5 @@
+[Reading 158 lines from start (total: 158 lines, 0 remaining)]
+
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -133,6 +135,14 @@ app.post('/api/inventory/sync',limit(30,60000),(req,res)=>{
 app.get('/api/admin/quotes',admin,(req,res)=>res.json(readJson(QUOTES,[]).map(q=>({status:'new',...q})).reverse()));
 app.patch('/api/admin/quotes/:id',admin,(req,res)=>{const status=String((req.body||{}).status||'');if(!['new','contacted','won','archived'].includes(status))return res.status(400).json({error:'Invalid status'});const list=readJson(QUOTES,[]),q=list.find(x=>x.id===req.params.id);if(!q)return res.status(404).json({error:'Not found'});q.status=status;q.updatedAt=new Date().toISOString();writeJson(QUOTES,list);res.json(q);});
 app.get('/api/admin/stats',admin,(req,res)=>res.json(readJson(STATS,{room:{},stone:{},cta:{}})));
+app.get('/api/admin/backup',admin,(req,res)=>{
+ const exportedAt=new Date().toISOString();
+ const payload={format:'umg-owner-backup',version:1,exportedAt,quotes:readJson(QUOTES,[]),stats:readJson(STATS,{room:{},stone:{},cta:{}}),appointments:readJson(BOOKINGS,[]),inventory:readJson(INVENTORY,[]),notificationSettings:readJson(NOTIFY_SETTINGS,{})};
+ res.set('Cache-Control','no-store');
+ res.set('Content-Type','application/json; charset=utf-8');
+ res.set('Content-Disposition','attachment; filename="universal-marble-granite-backup-'+exportedAt.slice(0,10)+'.json"');
+ res.send(JSON.stringify(payload,null,2));
+});
 app.get('/api/admin/appointments',admin,(req,res)=>res.json(readJson(BOOKINGS,[]).slice().reverse()));
 app.patch('/api/admin/appointments/:id',admin,(req,res)=>{const status=clean(req.body&&req.body.status,20);if(!['confirmed','declined','completed','cancelled'].includes(status))return res.status(400).json({error:'Invalid appointment status.'});const all=readJson(BOOKINGS,[]),b=all.find(x=>x.id===req.params.id);if(!b)return res.status(404).json({error:'Not found'});const previous=b.status;if(status==='confirmed'&&!available(b.date,b.time,b.id))return res.status(409).json({error:'That slot has already been booked.'});b.status=status;b.updatedAt=new Date().toISOString();writeJson(BOOKINGS,all);if(['confirmed','declined'].includes(status)&&previous!==status)notifyBookingStatus(b).catch(()=>{});res.json(b);});
 app.get('/api/admin/inventory',admin,(req,res)=>res.json(readJson(INVENTORY,[])));
@@ -148,3 +158,5 @@ app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
 app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(err);res.status(500).json({error:'Server error'});});
 app.listen(PORT,()=>console.log('\n Site → http://localhost:'+PORT+'\n Admin → http://localhost:'+PORT+'/admin\n Admin token: '+(process.env.ADMIN_TOKEN?'provided by environment':'generated for this process')+'\n'));
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
