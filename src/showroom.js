@@ -491,11 +491,13 @@ function buildKitchen(){
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
-  // Fine walnut ceiling fins match the living room's restrained architectural rhythm.
-  for(let i=-6;i<=6;i++){
-    const fin=new THREE.Mesh(new THREE.BoxGeometry(.04,.045,9.8),mats.walnut);
-    fin.position.set(i*.58,4.08,-.15);g.add(fin);
+  // A restrained walnut canopy frames the island instead of covering the whole ceiling.
+  for(let i=-3;i<=3;i++){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(.026,.032,6.25),mats.walnut);
+    fin.position.set(i*.62,4.075,-.62);g.add(fin);
   }
+  const canopyEdge=new THREE.Mesh(new THREE.BoxGeometry(4.15,.018,.025),mats.kitchenHardware);
+  canopyEdge.position.set(0,4.045,-3.78);g.add(canopyEdge);
 
   // A bright, tailored Shaker kitchen: warm ivory cabinetry, bookmatched marble,
   // brushed brass details and a large waterfall island as the room's centrepiece.
@@ -599,20 +601,16 @@ function buildKitchen(){
   box(g,4.22,.055,.065,mats.dark,0,.09,.105);
   box(g,4.46,.018,.022,mats.kitchenHardware,0,.88,.105);
 
-  // Bespoke furniture-grade island face: fluted walnut, inset drawer fronts and brass pulls.
+  // Furniture-grade walnut island face with calm fluting and three long brass pulls.
   softBox(g,4.08,.62,.055,mats.walnut,0,.46,.112,.025);
-  for(let i=0;i<31;i++){
-    const x=-1.94+i*.129;
-    const flute=new THREE.Mesh(new THREE.BoxGeometry(.018,.54,.022),mats.kitchenHardware);
+  for(let i=0;i<43;i++){
+    const x=-1.98+i*.094;
+    const flute=new THREE.Mesh(new THREE.BoxGeometry(.012,.54,.018),mats.kitchenHardware);
     flute.position.set(x,.46,.151);g.add(flute);
   }
-  for(const x of [-1.3,0,1.3]){
-    for(const y of [.34,.59]){
-      softBox(g,1.12,.19,.035,mats.kitchenIvory,x,y,.164,.018);
-      box(g,.84,.012,.018,mats.kitchenHardware,x,y+.055,.187);
-      const pull=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.25,12),mats.kitchenHardware);
-      pull.rotation.z=Math.PI/2;pull.position.set(x,y-.025,.192);g.add(pull);
-    }
+  for(const x of [-1.28,0,1.28]){
+    softBox(g,1.12,.31,.025,mats.walnut,x,.46,.165,.018);
+    box(g,.78,.014,.018,mats.kitchenHardware,x,.46,.187);
   }
   box(g,4.12,.018,.022,mats.kitchenHardware,0,.79,.153);
   box(g,4.12,.018,.022,mats.kitchenHardware,0,.13,.153);
@@ -669,19 +667,19 @@ function buildKitchen(){
   islandReveal.position.set(0,.105,.16);g.add(islandReveal);
   const islandBounce=new THREE.PointLight(0xffc987,.28,2.8,2);islandBounce.position.set(0,.18,.34);g.add(islandBounce);
 
-  // Three hand-blown glass and brass pendants cast warm pools across the marble.
+  // Three compact opal-glass pendants with fine brass collars and warm, controlled light.
   for(const x of [-1.48,0,1.48]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.02,8),mats.dark);
-    cord.position.set(x,3.65,-.62);g.add(cord);
-    const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),mats.kitchenHardware);
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,1.05,8),mats.dark);
+    cord.position.set(x,3.66,-.62);g.add(cord);
+    const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.025,24),mats.kitchenHardware);
     canopy.position.set(x,4.16,-.62);g.add(canopy);
-    const socket=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.12,20),mats.kitchenHardware);
-    socket.position.set(x,3.12,-.62);g.add(socket);
-    const globe=new THREE.Mesh(new THREE.SphereGeometry(.255,32,24),new THREE.MeshPhysicalMaterial({color:0xf3e9d8,transparent:true,opacity:.2,roughness:.08,metalness:.015,transmission:.58,thickness:.08,ior:1.46,depthWrite:false,side:THREE.DoubleSide}));
-    globe.position.set(x,2.99,-.62);g.add(globe);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.105,24,18),new THREE.MeshPhysicalMaterial({color:0xffd9a0,emissive:0xffb95e,emissiveIntensity:.65,roughness:.28}));
-    bulb.position.set(x,2.99,-.62);g.add(bulb);
-    const point=new THREE.PointLight(0xffd7a7,.48,3.4,2);point.position.set(x,2.88,-.62);g.add(point);
+    const collar=new THREE.Mesh(new THREE.CylinderGeometry(.052,.065,.09,20),mats.kitchenHardware);
+    collar.position.set(x,3.12,-.62);g.add(collar);
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(.185,32,24),new THREE.MeshPhysicalMaterial({color:0xf5eee1,roughness:.22,metalness:.01,transmission:.18,thickness:.12,ior:1.42,clearcoat:.35,side:THREE.DoubleSide}));
+    globe.position.set(x,2.94,-.62);g.add(globe);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.065,20,16),new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb95e,emissiveIntensity:.42,roughness:.32}));
+    bulb.position.set(x,2.94,-.62);g.add(bulb);
+    const point=new THREE.PointLight(0xffd7a7,.28,2.8,2);point.position.set(x,2.86,-.62);g.add(point);
   }
 
   // A honed stone upstand and shadow reveal make the island's seating face read as fitted joinery.
