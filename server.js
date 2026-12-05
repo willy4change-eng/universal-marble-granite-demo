@@ -48,7 +48,27 @@ app.use((req,res,next)=>{
   if(req.secure)res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
   next();
 });
-app.use(express.json({limit:'5mb'}));
+app.use(express.json({limit:'5mb',strict:true,type:'application/json'}));
+// All API writes use JSON objects. Reject alternate encodings and primitive/array bodies
+// before route handlers can accidentally coerce attacker-controlled values.
+app.use('/api',(req,res,next)=>{
+  if(!['POST','PUT','PATCH','DELETE'].includes(req.method))return next();
+  if(!req.is('application/json'))return res.status(415).json({error:'Content-Type must be application/json.'});
+  if(!req.body||typeof req.body!=='object'||Array.isArray(req.body)||Object.getPrototypeOf(req.body)!==Object.prototype)return res.status(400).json({error:'Request body must be a JSON object.'});
+  next();
+});
+app.use('/api',(req,res,next)=>{
+  if(!['POST','PUT','PATCH','DELETE'].includes(req.method))return next();
+  const origin=req.get('origin');
+  if(origin){
+    let parsed;
+    try{parsed=new URL(origin);}catch{return res.status(403).json({error:'Cross-origin request rejected.'});}
+    const expected=req.protocol+'://'+req.get('host');
+    if(parsed.origin!==expected)return res.status(403).json({error:'Cross-origin request rejected.'});
+  }
+  if(req.get('sec-fetch-site')==='cross-site')return res.status(403).json({error:'Cross-site request rejected.'});
+  next();
+});
 const hits = new Map();
 const limit = (max, ms) => (req,res,next) => { const k=req.ip+req.path, now=Date.now(); const a=(hits.get(k)||[]).filter(t=>now-t<ms); if(hits.size>5000)for(const [key,v] of hits)if(!v.length||now-v[v.length-1]>120000)hits.delete(key); if(a.length>=max)return res.status(429).json({error:'Too many requests. Please try again shortly.'});a.push(now);hits.set(k,a);next(); };
 const adminAttempts = new Map();
@@ -63,7 +83,7 @@ function adminThrottle(req,res,next){
 function admin(req,res,next){res.set('Cache-Control','no-store');const a=Buffer.from(req.get('x-admin-token')||''),b=Buffer.from(ADMIN_TOKEN);if(a.length===b.length&&crypto.timingSafeEqual(a,b))return next();res.status(401).json({error:'Unauthorized'});}
 app.use('/api/admin',adminThrottle,admin);
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
-const clean = (v,n=1000)=>String(v||'').trim().slice(0,n);
+const clean = (v,n=1000)=>typeof v==='string'?v.trim().slice(0,n):'';
 const emailTransport = () => {
   if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) return null;
   return nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:process.env.SMTP_SECURE==='true',auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}:undefined,connectionTimeout:PROVIDER_TIMEOUT_MS,greetingTimeout:PROVIDER_TIMEOUT_MS,socketTimeout:PROVIDER_TIMEOUT_MS});
@@ -201,7 +221,13 @@ app.post('/api/admin/test-notifications',admin,async(req,res)=>{const recipients
 
 app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
-app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(JSON.stringify({level:'error',event:'request_error',requestId:req.requestId||null,errorName:err.name||'Error',message:err.message||'Unknown error'}));res.status(500).json({error:'Server error',requestId:req.requestId||null});});
+app.use((err,req,res,next)=>{
+  if(err.type==='entity.parse.failed')return res.status(400).json({error:'Malformed JSON request body.'});
+  if(err.type==='entity.too.large')return res.status(413).json({error:'Request body is too large.'});
+  if(err.type==='charset.unsupported'||err.type==='encoding.unsupported')return res.status(415).json({error:'Unsupported request encoding.'});
+  console.error(JSON.stringify({level:'error',event:'request_error',requestId:req.requestId||null,errorName:err.name||'Error',message:err.message||'Unknown error'}));
+  res.status(500).json({error:'Server error',requestId:req.requestId||null});
+});
 const httpServer=app.listen(PORT,()=>console.log(JSON.stringify({level:'info',event:'server_started',port:PORT,adminTokenConfigured:!!process.env.ADMIN_TOKEN})));
 httpServer.requestTimeout=15000;
 httpServer.headersTimeout=20000;
