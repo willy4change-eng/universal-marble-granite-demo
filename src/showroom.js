@@ -88,7 +88,9 @@ function stoneCanvas(spec, size = 768, seed = 7){
 function tex(canvas, rx = 1, ry = 1){
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-  t.anisotropy = 8; return t;
+  // Mobile GPUs pay a large cost for high anisotropy on every architectural surface.
+  t.anisotropy = Math.min(renderer?.capabilities?.getMaxAnisotropy?.() || 1, matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches ? 2 : 8);
+  return t;
 }
 function contactShadowCanvas(size=256){
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
@@ -191,7 +193,7 @@ function floorCanvas(size=256){
 /* ---------- state ---------- */
 let catalog = null, renderer, scene, camera, started = false, running = false, firstFrameLogged = false;
 const rooms = {};           // id -> { group, stands, doors, products, lights, hotspots[] }
-let current = null, standIdx = 0, moving = false, releaseFadeAfterRender = false;
+let current = null, standIdx = 0, moving = false, releaseFadeAfterRender = false, hideLoadingAfterRender = false;
 let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, fov = 68;
 let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
 let stoneFinish='polished';
@@ -1299,7 +1301,7 @@ function placeLoadedModel(model,targetWidth,position,rotationY=0){
   model.scale.setScalar(targetWidth/size.x);model.rotation.y=rotationY;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
   model.position.set(position[0]-center.x,-bounds.min.y,position[2]-center.z);model.updateMatrixWorld(true);
-  model.traverse(o=>{if(!o.isMesh)return;const desktop=!matchMedia('(max-width: 760px)').matches;o.castShadow=desktop;o.receiveShadow=desktop;});
+  model.traverse(o=>{if(!o.isMesh)return;const desktop=!matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;o.castShadow=desktop;o.receiveShadow=desktop;});
   return model;
 }
 function loadLivingAssets(){
@@ -1736,11 +1738,13 @@ const ROOM_ORDER=['gallery','kitchen','spa','living'];
 const roomBuilders={gallery:buildGallery,kitchen:buildKitchen,spa:buildSpa,living:buildLiving};
 // Rooms are created only when selected. Prebuilding hidden interiors competes
 // with the active WebGL scene for CPU/GPU memory and caused Safari stalls.
-function mobileRoomCamera(key,index=standIdx){
-  if(!matchMedia('(max-width: 760px)').matches)return;
+function mobileRoomCamera(key, index=standIdx){
+  if(!matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches)return;
   const s=rooms[key]?.stands[index]||rooms[key]?.stands[0];
   if(!s)return;
   const aspect=innerWidth/Math.max(1,innerHeight);
+  // The narrower the portrait viewport, the farther back the camera sits.
+  // This is isolated to phones/tablets; desktop framing remains byte-for-byte equivalent.
   const portrait=Math.max(0,Math.min(1,(.9-aspect)/.48));
   const living=key==='living';
   const pullback=(living?1.85:.5)+portrait*(living?1.55:1.5);
@@ -1753,7 +1757,7 @@ function showRoom(key, silent){
   current = key; standIdx = 0; setRoomLights(key);
   if(key==='living')loadLivingAssets();
 
-  const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px)').matches;
+  const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
   if(mobile)mobileRoomCamera(key,0);
   else{
@@ -1772,25 +1776,30 @@ function changeRoom(key){
   if (moving || key === current || (!rooms[key] && !roomBuilders[key])) return;
   moving = true; closePanel();
   $('fade').classList.add('on');
-  // Keep the transition short: swap the already-built room between two animation frames.
-  // Briefly cover the scene swap so the transition reads as a deliberate camera cut,
-  // not a stalled frame while the new room becomes visible.
-  setTimeout(()=>{
+  const needsBuild=!rooms[key];
+  if(needsBuild){
+    $('loading').querySelector('p').textContent='Preparing '+(EXTRA_ROOMS.find(r=>r.id===key)?.name||catalog.rooms.find(r=>r.id===key)?.name||'the room');
+    $('loading').querySelector('small').textContent='Arranging the room and stone displays…';
+    $('loading').classList.add('show');
+  }
+  // Let the fade and preparation message paint before creating a room's geometry.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
     try{
-      if(!rooms[key])roomBuilders[key]?.();
+      if(needsBuild)roomBuilders[key]?.();
       showRoom(key);
       releaseFadeAfterRender=true;
+      hideLoadingAfterRender=needsBuild;
     }catch(error){
       console.error('Room could not be prepared:',key,error);
       $('roomBlurb').textContent='This room could not be prepared. Please try again.';
-      releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
+      $('loading').classList.remove('show');releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
     }
-  },90);
+  }));
 }
 function moveTo(index){
   if (moving || index === standIdx) return;
   const r = rooms[current], s = r.stands[index], off = OFFSET[current];
-  const from = camera.position.clone(), mobile=matchMedia('(max-width: 760px)').matches;
+  const from = camera.position.clone(), mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   const aspect=innerWidth/Math.max(1,innerHeight),portrait=Math.max(0,Math.min(1,(.9-aspect)/.48));
   const to = new THREE.Vector3(s[0] + off, EYE, s[1] + (mobile ? .5+portrait*1.5 : 0));
   const dir = to.clone().sub(from), dist = dir.length(), heading = Math.atan2(-dir.x, -dir.z);
@@ -1831,9 +1840,9 @@ function applyStoneToRoom(id,target){
 
 /* ---------- input ---------- */
 let dragging = false, lastX = 0, lastY = 0, moved = 0;
-const activePointers=new Map();
-let pinchStartDistance=0,pinchStartFov=0;
-const pointerDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const activePointers = new Map();
+let pinchStartDistance = 0, pinchStartFov = 0;
+const pointerDistance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 function pick(e){
   const r = canvas.getBoundingClientRect(); pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
@@ -1842,11 +1851,10 @@ function pick(e){
 }
 function setFov(v){ fov = Math.max(36, Math.min(88, v)); camera.fov = fov; camera.updateProjectionMatrix(); }
 canvas.addEventListener('pointerdown', e => {
-  if(!running)return;
+  if (!running) return;
   activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(activePointers.size===2){
-    const pts=[...activePointers.values()];
-    pinchStartDistance=pointerDistance(pts[0],pts[1]);pinchStartFov=camera.fov;
+    const pts=[...activePointers.values()];pinchStartDistance=pointerDistance(pts[0],pts[1]);pinchStartFov=camera.fov;
     dragging=false;moved=10;canvas.classList.remove('drag');
   }else if(activePointers.size===1){
     dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('drag');
@@ -1860,20 +1868,19 @@ canvas.addEventListener('pointermove', e => {
     if(pinchStartDistance>0)setFov(pinchStartFov+(pinchStartDistance-distance)*.075);
     moved=10;return;
   }
-  if(dragging){
-    const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-    const k=(fov/68)*(e.pointerType==='touch'?.005:.0042);
-    targetYaw+=dx*k;targetPitch=Math.max(-.9,Math.min(.9,targetPitch+dy*k));
-  }else if(running&&e.pointerType==='mouse')canvas.classList.toggle('point',!!pick(e));
+  if (dragging){
+    const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    const k = (fov / 68) * (e.pointerType === 'touch' ? .005 : .0042); targetYaw += dx * k; targetPitch = Math.max(-.9, Math.min(.9, targetPitch + dy * k));
+  } else if (running && e.pointerType === 'mouse') canvas.classList.toggle('point', !!pick(e));
 });
 function endPointer(e){
   const wasSingle=activePointers.size===1;activePointers.delete(e.pointerId);
   if(activePointers.size<2)pinchStartDistance=0;
   if(!wasSingle||!dragging){if(activePointers.size===0){dragging=false;canvas.classList.remove('drag')}return;}
   dragging=false;canvas.classList.remove('drag');
-  if(moved<6&&running&&!moving){
-    const hit=pick(e);if(!hit)return;const u=hit.object.userData;
-    if(u.kind==='stand')moveTo(u.index);else if(u.kind==='door')changeRoom(u.to);else if(u.kind==='product')openPanel(u.id);
+  if (moved < 6 && running && !moving){
+    const hit = pick(e); if (!hit) return; const u = hit.object.userData;
+    if (u.kind === 'stand') moveTo(u.index); else if (u.kind === 'door') changeRoom(u.to); else if (u.kind === 'product') openPanel(u.id);
   }
 }
 canvas.addEventListener('pointerup',endPointer);
@@ -1900,24 +1907,33 @@ function frame(){
   renderer.render(scene, camera);
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
+  if(hideLoadingAfterRender){hideLoadingAfterRender=false;$('loading').classList.remove('show');}
   requestAnimationFrame(frame);
 }
 function resize(){
-  if(!renderer)return;
-  const mobile=matchMedia('(max-width: 760px)').matches;
+  if (!renderer) return;
+  const mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
+  const dpr=Math.min(window.devicePixelRatio||1,mobile?.9:1);
+  if(Math.abs(renderer.getPixelRatio()-dpr)>.01)renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth,innerHeight,false);
   camera.aspect=innerWidth/innerHeight;
   if(current&&mobile)mobileRoomCamera(current);
+  else if(current){camera.fov=current==='living'?72:fov;camera.updateProjectionMatrix();}
   else camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize);
+addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,180));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){running=false;return;}
+  if($('wrap').classList.contains('open')&&started&&!running){resize();clock.getDelta();running=true;requestAnimationFrame(frame);}
+});
 
 function boot(){
-  const mobile = matchMedia('(max-width: 760px)').matches;
+  const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
   // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? .9 : 1));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, mobile ? .9 : 1));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
@@ -1966,3 +1982,5 @@ $('pAsk').onclick = () => { const s = activeStone; closeShowroom(); window.__ask
 $('pTryKitchen')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'kitchen');});
 $('pTryBathroom')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'spa');});
 $('pTryLiving')?.addEventListener('click',()=>{if(activeStone)applyStoneToRoom(activeStone.id,'living');});
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

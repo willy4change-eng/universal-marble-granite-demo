@@ -156,3 +156,5 @@ app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
 app.use((err,req,res,next)=>{if(err.type==='entity.parse.failed')return res.status(400).json({error:'Bad JSON'});console.error(err);res.status(500).json({error:'Server error'});});
 app.listen(PORT,()=>console.log('\n Site → http://localhost:'+PORT+'\n Admin → http://localhost:'+PORT+'/admin\n Admin token: '+(process.env.ADMIN_TOKEN?'provided by environment':'generated for this process')+'\n'));
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

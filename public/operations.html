@@ -40,3 +40,5 @@ $('testNotifications').onclick=async()=>{const b=$('testNotifications');b.disabl
 $('downloadBackup').onclick=async()=>{const b=$('downloadBackup');b.disabled=true;try{const r=await fetch('/api/admin/backup',{headers:{'x-admin-token':token}});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error||'Could not create backup.');}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='universal-marble-granite-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Backup downloaded. Keep it somewhere secure.');}catch(e){say(e.message)}finally{b.disabled=false;}};
 $('ownerSignout').onclick=()=>{try{sessionStorage.removeItem('owner-token')}catch{};location.reload()};try{const t=sessionStorage.getItem('owner-token');if(t){$('token').value=t;$('connect').click()}}catch{}
 </script></body></html>
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
