@@ -869,10 +869,17 @@ function buildSpa(){
   const g = new THREE.Group();
   shell(g, mats.floor);
   downlights(g, [[-4,-2],[0,-2],[4,-2],[-4,3],[4,3]]);
-  // onyx glow wall (back centre)
+  // Backlit honey onyx is balanced by a separate full-height travertine slab at the bathing end.
   const glowBack = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.3), new THREE.MeshBasicMaterial({ color:0x2a2622 })); glowBack.position.set(-2.2, 1.9, -D/2 + .08); g.add(glowBack);
   const onyx = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.1), mats['onice-miele']); onyx.position.set(-2.2, 1.9, -D/2 + .1); g.add(onyx);
   box(g, 6.5, .06, .06, mats.brass, -2.2, .3, -D/2 + .1);
+  const bathFeature=stonePlane(g,1.72,3.08,'travertino-navona',1.72,1.88,-5.91,'spa');
+  bathFeature.material=bathFeature.material.clone();bathFeature.material.roughness=.62;bathFeature.material.envMapIntensity=.62;
+  for(const x of [.84,2.60]){
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.022,3.12,.035),mats.brass);edge.position.set(x,1.88,-5.875);g.add(edge);
+  }
+  const bathSlabHalo=new THREE.Mesh(new THREE.BoxGeometry(1.68,.018,.02),new THREE.MeshBasicMaterial({color:0xffd8a6,toneMapped:false}));bathSlabHalo.position.set(1.72,3.43,-5.86);g.add(bathSlabHalo);
+  const bathSlabWash=new THREE.PointLight(0xffd3a0,.52,2.6,2);bathSlabWash.position.set(1.72,3.05,-5.42);g.add(bathSlabWash);
   // Double vanity suite: warm ivory joinery, a continuous stone top and a wide framed mirror.
   softBox(g,4.2,.78,.7,mats.walnut,4.65,.47,-5.58,.045);
   softStoneBox(g,4.34,.075,.82,'travertino-navona',4.65,.91,-5.58,'spa',.035);
@@ -969,9 +976,13 @@ function buildSpa(){
   tubOverflowInset.position.set(2.2,.59,-.511);g.add(tubOverflowInset);
   // freestanding tub
   const tubProfile=[new THREE.Vector2(.42,.10),new THREE.Vector2(.62,.12),new THREE.Vector2(.78,.2),new THREE.Vector2(.9,.38),new THREE.Vector2(.94,.58),new THREE.Vector2(.91,.68),new THREE.Vector2(.84,.7),new THREE.Vector2(.79,.63),new THREE.Vector2(.75,.48),new THREE.Vector2(.64,.28),new THREE.Vector2(.46,.2)];
-  const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,96),new THREE.MeshPhysicalMaterial({color:0xe7e2d9,roughness:.24,clearcoat:.38,clearcoatRoughness:.24}));
+  const tubStone=mats['travertino-navona'].clone();tubStone.roughness=.48;tubStone.envMapIntensity=.72;
+  const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,128),tubStone);
   tubOuter.scale.z=.72;tubOuter.position.set(2.2,0,0);g.add(tubOuter);
-  const tubRim=new THREE.Mesh(new THREE.TorusGeometry(.88,.035,14,96),mats['arabescato-corchia']);tubRim.scale.z=.72;tubRim.rotation.x=Math.PI/2;tubRim.position.set(2.2,.66,0);g.add(tubRim);
+  const tubRim=new THREE.Mesh(new THREE.TorusGeometry(.875,.032,16,128),tubStone);tubRim.scale.z=.72;tubRim.rotation.x=Math.PI/2;tubRim.position.set(2.2,.66,0);g.add(tubRim);
+  // A fine inner lip catches the warm light and makes the cast-stone edge read as solid.
+  const innerLip=new THREE.Mesh(new THREE.TorusGeometry(.815,.012,10,128),new THREE.MeshStandardMaterial({color:0xe9ddc9,roughness:.42}));
+  innerLip.scale.z=.72;innerLip.rotation.x=Math.PI/2;innerLip.position.set(2.2,.645,0);g.add(innerLip);
   const tubWater=new THREE.Mesh(new THREE.CircleGeometry(.72,96),new THREE.MeshPhysicalMaterial({color:0x718486,roughness:.1,metalness:.12,transparent:true,opacity:.66,clearcoat:1}));
   tubWater.rotation.x=-Math.PI/2;tubWater.scale.y=.72;tubWater.position.set(2.2,.55,0);g.add(tubWater);
   // Sculptural floor-mounted tub filler with a curved reach, hand control and weighted base.
@@ -985,7 +996,10 @@ function buildSpa(){
   const bathBottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.19,20),mats.ceramic);bathBottle.position.set(2.48,.85,0);g.add(bathBottle);
   const bathCandle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.09,20),mats.warmGlow);bathCandle.position.set(1.95,.81,0);g.add(bathCandle);
   const tubGlow=new THREE.PointLight(0xffd7a2,.65,3.2,2);tubGlow.position.set(2.2,1.25,-.05);g.add(tubGlow);
-  box(g, 3.1, .06, 1.6, mats['travertino-navona'], 2.2, .03, 0);
+  const tubPlinth=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,.085,96),mats['travertino-navona']);
+  tubPlinth.scale.z=.72;tubPlinth.position.set(2.2,.045,0);g.add(tubPlinth);
+  const plinthReveal=new THREE.Mesh(new THREE.TorusGeometry(1.015,.009,8,96),mats.brass);
+  plinthReveal.scale.z=.72;plinthReveal.rotation.x=Math.PI/2;plinthReveal.position.set(2.2,.084,0);g.add(plinthReveal);
   softBox(g,1.75,.46,.48,mats.dark,6.35,.25,3.72,.06);
   softStoneBox(g,1.82,.075,.54,'travertino-navona',6.35,.51,3.72,'spa',.035);
   for(const x of [5.7,6.35,7.0])box(g,.018,.26,.018,mats.brass,x,.2,3.46);
@@ -1001,16 +1015,17 @@ function buildSpa(){
   box(g,.04,2.6,2.4,mats.glass,W/2-1.6,1.3,3.4);
   box(g,1.6,2.6,.04,mats.glass,W/2-.8,1.3,2.2);
   box(g,.05,2.65,.05,mats.brass,W/2-1.6,1.3,2.2);
+  // Rain head is mounted fully inside the glass enclosure and aligned to the stone wall.
   const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.025,48),mats.steel);
-  showerHead.position.set(5.5,2.62,3.3);g.add(showerHead);
+  showerHead.position.set(7.34,2.62,3.3);g.add(showerHead);
   const rainFace=new THREE.Mesh(new THREE.CircleGeometry(.172,48),new THREE.MeshStandardMaterial({color:0xd7d4ce,roughness:.28,metalness:.72}));
-  rainFace.rotation.x=-Math.PI/2;rainFace.position.set(5.5,2.603,3.3);g.add(rainFace);
+  rainFace.rotation.x=-Math.PI/2;rainFace.position.set(7.34,2.603,3.3);g.add(rainFace);
   const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
-  showerArm.rotation.z=Math.PI/2;showerArm.position.set(5.28,2.62,3.3);g.add(showerArm);
+  showerArm.rotation.z=Math.PI/2;showerArm.position.set(7.56,2.62,3.3);g.add(showerArm);
   // Dense, individually recessed silicone jets make the rain plate read at close range.
   for(let row=0;row<7;row++)for(let col=0;col<7;col++){
     const jet=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),mats.dark);
-    jet.position.set(5.5+(col-3)*.043,2.594,3.3+(row-3)*.043);g.add(jet);
+    jet.position.set(7.34+(col-3)*.043,2.594,3.3+(row-3)*.043);g.add(jet);
   }
   // A braided flexible hose loops naturally from the thermostatic rail to the hand set.
   const hosePath=new THREE.CatmullRomCurve3([
