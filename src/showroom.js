@@ -783,75 +783,82 @@ function buildKitchen(){
   }
   box(g,.08,.055,3.15,mats.dark,7.0,.08,-4.12);
 
-  // Tall glazing opens onto a layered, detailed city view rather than a flat block skyline.
-  // The canvas is deliberately high-resolution and lightweight: one texture, no extra scene meshes.
-  const viewCanvas=document.createElement('canvas');viewCanvas.width=1536;viewCanvas.height=864;
-  const vg=viewCanvas.getContext('2d');
-  const sky=vg.createLinearGradient(0,0,0,864);
-  sky.addColorStop(0,'#78949f');sky.addColorStop(.34,'#b7c3bd');sky.addColorStop(.62,'#e4d7c3');sky.addColorStop(1,'#a9a99a');
-  vg.fillStyle=sky;vg.fillRect(0,0,1536,864);
-  // Soft cloud veils and warm late-morning light give the distance atmospheric depth.
-  for(let i=0;i<8;i++){
-    const x=90+i*205,y=100+(i%3)*62;
-    const cloud=vg.createRadialGradient(x,y,8,x,y,190);
-    cloud.addColorStop(0,'rgba(255,248,229,.22)');cloud.addColorStop(1,'rgba(255,248,229,0)');
-    vg.fillStyle=cloud;vg.fillRect(x-190,y-100,380,200);
-  }
-  const sun=vg.createRadialGradient(1120,190,12,1120,190,390);
-  sun.addColorStop(0,'rgba(255,244,213,.62)');sun.addColorStop(1,'rgba(255,244,213,0)');
-  vg.fillStyle=sun;vg.fillRect(700,0,800,620);
-  // Distant skyline softened by haze.
-  const drawDistant=(base,seed,color)=>{
-    let x=-30,n=0;
-    while(x<1580){
-      const w=42+((seed*37+n*29)%88),h=90+((seed*61+n*47)%260);
-      vg.fillStyle=color;vg.fillRect(x,base-h,w,h);
-      vg.fillStyle='rgba(244,231,207,.32)';
-      for(let yy=base-h+16;yy<base-8;yy+=22)for(let xx=x+7;xx<x+w-4;xx+=15)if((xx+yy+n)%4)vg.fillRect(xx,yy,5,7);
-      x+=w+7;n++;
+  // Real 3D exterior beyond the glazing: layered city blocks, recessed window grids,
+  // rooflines, balconies and street trees create parallax instead of a painted backdrop.
+  const exterior=new THREE.Group();
+  const skyMat=new THREE.MeshBasicMaterial({color:0x9bb8c4,side:THREE.DoubleSide});
+  const sky=new THREE.Mesh(new THREE.PlaneGeometry(58,24),skyMat);
+  sky.rotation.y=Math.PI/2;sky.position.set(-38,9,-1);exterior.add(sky);
+  const hazeMat=new THREE.MeshBasicMaterial({color:0xd8d5c8,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false});
+  const haze=new THREE.Mesh(new THREE.PlaneGeometry(38,7),hazeMat);
+  haze.rotation.y=Math.PI/2;haze.position.set(-31,3.1,-1);exterior.add(haze);
+  const buildingSpecs=[
+    {x:-13.2,z:-5.8,w:5.8,h:10.8,d:1.15,c:0x777f7d,rows:12,cols:5},
+    {x:-15.8,z:1.1,w:5.2,h:13.4,d:1.25,c:0x9b9a91,rows:15,cols:5},
+    {x:-20.8,z:-2.2,w:7.2,h:15.8,d:1.5,c:0x78858a,rows:17,cols:7},
+    {x:-24.5,z:6.3,w:6.5,h:12.2,d:1.35,c:0xaaa394,rows:13,cols:6},
+    {x:-29.5,z:-7.8,w:8.8,h:18.5,d:1.8,c:0x89979a,rows:19,cols:8},
+    {x:-32,z:3.8,w:9.5,h:16.4,d:1.8,c:0x9d9b90,rows:17,cols:8}
+  ];
+  const windowMats=[
+    new THREE.MeshStandardMaterial({color:0x314b57,roughness:.24,metalness:.18,emissive:0x101d22,emissiveIntensity:.12}),
+    new THREE.MeshStandardMaterial({color:0x8ea6aa,roughness:.2,metalness:.28}),
+    new THREE.MeshStandardMaterial({color:0x596c70,roughness:.28,metalness:.16})
+  ];
+  const ledgeMat=new THREE.MeshStandardMaterial({color:0xc2b9a8,roughness:.78});
+  const roofMat=new THREE.MeshStandardMaterial({color:0x555b59,roughness:.92});
+  buildingSpecs.forEach((b,bi)=>{
+    const shellMat=new THREE.MeshStandardMaterial({color:b.c,roughness:.88});
+    const building=new THREE.Mesh(new THREE.BoxGeometry(b.d,b.h,b.w),shellMat);
+    building.position.set(b.x, b.h/2-1.25, b.z);exterior.add(building);
+    // A projecting parapet and rooftop plant/mechanical details break the silhouette.
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(b.d+.18,.16,b.w+.18),roofMat);
+    roof.position.set(b.x,b.h-1.25,b.z);exterior.add(roof);
+    const penthouse=new THREE.Mesh(new THREE.BoxGeometry(b.d*.72,.72,b.w*.25),ledgeMat);
+    penthouse.position.set(b.x-.03,b.h-.78,b.z+(bi%2?-.35:.35));exterior.add(penthouse);
+    // Instanced recessed-looking glazing keeps the detailed facade inexpensive to render.
+    const count=b.rows*b.cols, geo=new THREE.BoxGeometry(.025,.145,.115);
+    const panes=new THREE.InstancedMesh(geo,windowMats[bi%windowMats.length],count);
+    const dummy=new THREE.Object3D();let n=0;
+    for(let row=0;row<b.rows;row++)for(let col=0;col<b.cols;col++){
+      const y=-1.25+1.0+row*((b.h-2.1)/Math.max(1,b.rows-1));
+      const z=b.z-b.w*.39+col*(b.w*.78/Math.max(1,b.cols-1));
+      dummy.position.set(b.x+b.d/2+.016,y,z);dummy.updateMatrix();panes.setMatrixAt(n++,dummy.matrix);
     }
-  };
-  drawDistant(575,3,'rgba(113,132,132,.42)');
-  drawDistant(625,7,'rgba(91,111,113,.58)');
-  // Mid-ground buildings have separate sunlit and shaded facades, roof plant and setbacks.
-  let bx=-55,bi=0;
-  while(bx<1600){
-    const w=82+((bi*47+31)%94),h=190+((bi*83+97)%310),top=650-h;
-    const baseHue=190+((bi*13)%18);
-    const facade=vg.createLinearGradient(bx,top,bx+w,top);
-    facade.addColorStop(0,`hsl(${baseHue},13%,${42+(bi%3)*4}%)`);
-    facade.addColorStop(.18,`hsl(${baseHue},15%,${57+(bi%2)*3}%)`);
-    facade.addColorStop(1,`hsl(${baseHue},12%,${34+(bi%4)*3}%)`);
-    vg.fillStyle=facade;vg.fillRect(bx,top,w,h);
-    vg.fillStyle='rgba(238,224,196,.55)';vg.fillRect(bx,top,w,5);
-    vg.fillStyle='rgba(42,58,61,.24)';vg.fillRect(bx+w-7,top+8,7,h-8);
-    // Recessed window grid, alternating reflections and warm interiors.
-    const cols=Math.max(3,Math.floor(w/15)),rows=Math.floor((h-24)/24);
-    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-      const wx=bx+8+col*((w-16)/cols),wy=top+15+row*24,ww=Math.max(4,(w-23)/cols*.58);
-      vg.fillStyle=((row*7+col*11+bi)%9===0)?'rgba(245,211,153,.7)':'rgba(37,65,76,.62)';
-      vg.fillRect(wx,wy,ww,13);
-      vg.fillStyle='rgba(238,243,232,.28)';vg.fillRect(wx+1,wy+1,Math.max(1,ww-2),2);
+    panes.instanceMatrix.needsUpdate=true;exterior.add(panes);
+    // Sparse continuous balcony bands give the nearer residential blocks believable scale.
+    if(bi<4){
+      for(let row=2;row<b.rows-1;row+=3){
+        const balcony=new THREE.Mesh(new THREE.BoxGeometry(.32,.045,b.w*.78),ledgeMat);
+        balcony.position.set(b.x+b.d/2+.13,-1.25+1.0+row*((b.h-2.1)/Math.max(1,b.rows-1))-.12,b.z);
+        exterior.add(balcony);
+        const rail=new THREE.Mesh(new THREE.BoxGeometry(.025,.19,b.w*.78),new THREE.MeshStandardMaterial({color:0x666d6b,metalness:.62,roughness:.38}));
+        rail.position.set(b.x+b.d/2+.28,balcony.position.y+.12,b.z);exterior.add(rail);
+      }
     }
-    // Rooftop parapet and occasional mechanical penthouse.
-    vg.fillStyle='rgba(52,65,66,.5)';vg.fillRect(bx-3,top-5,w+6,6);
-    if(bi%3===0){vg.fillStyle='rgba(74,83,80,.58)';vg.fillRect(bx+w*.58,top-22,w*.2,17);}
-    bx+=w+12;bi++;
+  });
+  // Street canopy sits between the window and the buildings; trunks and clustered crowns
+  // have real volume and overlap naturally as the camera moves.
+  const trunkMat=new THREE.MeshStandardMaterial({color:0x655344,roughness:1});
+  const leafMats=[0x526c58,0x667c60,0x78856a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+  for(let i=0;i<9;i++){
+    const z=-8.5+i*1.9,x=-10.8-(i%3)*.42,height=2.3+(i%4)*.28;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,height,8),trunkMat);
+    trunk.position.set(x,height/2-.15,z);exterior.add(trunk);
+    for(let j=0;j<5;j++){
+      const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(j%3)*.12,1),leafMats[(i+j)%leafMats.length]);
+      crown.position.set(x+(j%2-.5)*.42,height-.05+(j%3)*.18,z+(j-2)*.22);crown.scale.set(1.15,.88,1);exterior.add(crown);
+    }
   }
-  // A low band of mature street trees softens the building bases.
-  for(let i=0;i<48;i++){
-    const x=i*34-20,r=15+(i*17%19),y=650+(i%4)*9;
-    vg.fillStyle=['#526b60','#647766','#71816d'][i%3];
-    vg.beginPath();vg.arc(x,y,r,0,Math.PI*2);vg.fill();
-  }
-  // Atmospheric foreground haze and a subtle interior-glass reflection.
-  const haze=vg.createLinearGradient(0,570,0,864);
-  haze.addColorStop(0,'rgba(228,218,195,0)');haze.addColorStop(1,'rgba(222,211,188,.56)');
-  vg.fillStyle=haze;vg.fillRect(0,570,1536,294);
-  vg.fillStyle='rgba(255,250,235,.055)';vg.beginPath();vg.moveTo(80,0);vg.lineTo(255,0);vg.lineTo(820,864);vg.lineTo(690,864);vg.closePath();vg.fill();
-  const exterior=new THREE.CanvasTexture(viewCanvas);exterior.colorSpace=THREE.SRGBColorSpace;exterior.anisotropy=8;
-  const win=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshBasicMaterial({map:exterior}));
-  win.position.set(-W/2+.05,2,-1);win.rotation.y=Math.PI/2;g.add(win);
+  // A distant street plane anchors the scene; the glazing itself remains subtly reflective.
+  const street=new THREE.Mesh(new THREE.PlaneGeometry(42,26),new THREE.MeshStandardMaterial({color:0x777a73,roughness:1}));
+  street.rotation.x=-Math.PI/2;street.position.set(-22,-.12,-1);exterior.add(street);
+  g.add(exterior);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshPhysicalMaterial({
+    color:0xdce7e7,transparent:true,opacity:.075,roughness:.12,metalness:.08,
+    transmission:.12,thickness:.025,side:THREE.DoubleSide,depthWrite:false
+  }));
+  glass.position.set(-W/2+.075,2,-1);glass.rotation.y=Math.PI/2;g.add(glass);
   for(const z of [-3.5,1.5])box(g,.085,2.86,.085,mats.dark,-W/2+.02,2,z);
   for(const y of [.66,3.34])box(g,.085,.085,5.08,mats.dark,-W/2+.02,y,-1);
   box(g,.09,2.68,.07,mats.dark,-W/2+.015,2,-1);
