@@ -420,71 +420,105 @@ function registerRoom(key, group, def){
 function buildGallery(){
   const g = new THREE.Group();
   shell(g, mats.floor);
-  downlights(g, [[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
-  // back wall slabs
-  slab(g, 'calacatta-oro', 3.2, 3.0, -4.6, 1.85, -D/2 + .12);
-  slab(g, 'nero-marquina', 3.2, 3.0, 0, 1.85, -D/2 + .12);
-  slab(g, 'arabescato-corchia', 3.2, 3.0, 4.6, 1.85, -D/2 + .12);
-  // Fine brass reveals and warm wall-wash lighting frame the hero slabs.
-  [-4.6,0,4.6].forEach(x=>brassFrame(g,x,1.85,-5.79,3.38,3.18));
-  [-4.6,0,4.6].forEach(x=>{
-    const wash=new THREE.SpotLight(0xffdfb5,14,8,Math.PI/5,.72,1.5);
-    wash.position.set(x,3.75,-4.5);wash.target.position.set(x,1.9,-5.7);g.add(wash,wash.target);
+
+  // A quieter architectural gallery: full-height stone elevations, warm metal
+  // reveals and focused museum lighting keep the material—not the furniture—in focus.
+  const backPanels = [
+    {x:-5.55,id:'calacatta-oro',name:'CALACATTA ORO'},
+    {x:-1.85,id:'nero-marquina',name:'NERO MARQUINA'},
+    {x:1.85,id:'arabescato-corchia',name:'ARABESCATO'},
+    {x:5.55,id:'verde-alpi',name:'VERDE ALPI'}
+  ];
+  backPanels.forEach(({x,id,name})=>{
+    slab(g,id,3.48,3.16,x,1.93,-D/2+.16,0,id);
+    brassFrame(g,x,1.93,-5.77,3.66,3.34);
+    // Floating title rail with restrained engraved-style lettering.
+    const plaque=new THREE.Group();plaque.position.set(x,.34,-5.76);
+    box(plaque,1.82,.24,.055,mats.dark,0,0,0);
+    box(plaque,1.72,.012,.012,mats.brass,0,-.105,.035);
+    const c=document.createElement('canvas');c.width=512;c.height=80;
+    const ctx=c.getContext('2d');ctx.fillStyle='#211b15';ctx.fillRect(0,0,512,80);
+    ctx.fillStyle='#e7cf9d';ctx.font='500 29px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,40);
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+    label.position.set(0,0,.032);plaque.add(label);g.add(plaque);
+    const wash=new THREE.SpotLight(0xffe2bd,11,8,Math.PI/6,.7,1.4);
+    wash.position.set(x,3.86,-4.45);wash.target.position.set(x,1.95,-5.72);g.add(wash,wash.target);
   });
-  // Small engraved-look plaques identify each hero slab without turning the gallery into a catalogue wall.
-  [['CALACATTA ORO',-4.6],['NERO MARQUINA',0],['ARABESCATO',4.6]].forEach(([name,x])=>{
-    const plaque=new THREE.Group();plaque.position.set(x,.42,-5.77);
-    box(plaque,1.72,.22,.045,mats.dark,0,0,0);box(plaque,1.68,.012,.012,mats.brass,0,-.095,.03);
-    const c=document.createElement('canvas');c.width=512;c.height=80;const ctx=c.getContext('2d');ctx.fillStyle='#211b15';ctx.fillRect(0,0,512,80);ctx.fillStyle='#e7cf9d';ctx.font='500 30px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,40);
-    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.48,.16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));label.position.set(0,0,.027);plaque.add(label);g.add(plaque);
-  });
-  // Low museum-style display plinths give the material samples a deliberate gallery presence.
-  for(const [x,id] of [[-4.6,'calacatta-oro'],[0,'nero-marquina'],[4.6,'arabescato-corchia']]){
-    box(g,.78,.12,.72,mats.dark,x,.08,1.05);
-    box(g,.7,.035,.64,mats.brass,x,.155,1.05);
-    box(g,.66,.025,.6,mats[id],x,.185,1.05);
-  }
-  // left wall: verde + onyx-lit
-  slab(g, 'verde-alpi', 3.0, 2.8, -W/2 + .12, 1.8, -2.4, Math.PI/2);
-  const onyxBack = box(g, .1, 3.4, 3.4, mats.warmGlow, -W/2 + .08, 1.85, 2.6);
-  onyxBack.material = new THREE.MeshBasicMaterial({ color:0x2a2622 });
-  slab(g, 'onice-miele', 3.0, 2.8, -W/2 + .16, 1.8, 2.6, Math.PI/2);
-  // Centre presentation island with believable stone sample boards instead of a floating sculpture.
-  box(g, 3.4, .45, 1.1, mats['travertino-navona'], 0, .225, -1.0);
-  box(g, 3.5, .06, 1.2, mats['calacatta-oro'], 0, .48, -1.0);
-  const sampleSpecs=[['nero-marquina',-.92],['verde-alpi',0],['arabescato-corchia',.92]];
-  sampleSpecs.forEach(([id,x],i)=>{
-    const board=new THREE.Group(); board.position.set(x,.53,-1.0); board.rotation.z=-.10+(i-1)*.035;
-    box(board,.72,.92,.055,mats.dark,0,.48,-.035);
-    const face=new THREE.Mesh(new THREE.BoxGeometry(.66,.86,.035),mats[id]); face.position.set(0,.48,0); board.add(face);
-    box(board,.68,.025,.06,mats.brass,0,.045,.012);
+
+  // Side elevations continue the material story around the visitor.
+  const sideDisplay=(side,z,id,name)=>{
+    const x=side==='left'?-W/2+.16:W/2-.16;
+    const rotation=side==='left'?Math.PI/2:-Math.PI/2;
+    slab(g,id,2.72,3.02,x,1.91,z,rotation,id);
+    const frame=new THREE.Group();frame.position.set(x+(side==='left'?.065:-.065),1.91,z);frame.rotation.y=rotation;
+    const t=.026,w=2.88,h=3.18;
+    box(frame,t,h,.035,mats.brass,-w/2,0,0);box(frame,t,h,.035,mats.brass,w/2,0,0);
+    box(frame,w+t,t,.035,mats.brass,0,-h/2,0);box(frame,w+t,t,.035,mats.brass,0,h/2,0);
+    g.add(frame);
+    const plaque=new THREE.Group();plaque.position.set(x+(side==='left'?.09:-.09),.34,z);plaque.rotation.y=rotation;
+    box(plaque,1.55,.22,.045,mats.dark,0,0,0);
+    const c=document.createElement('canvas');c.width=440;c.height=72;const ctx=c.getContext('2d');
+    ctx.fillStyle='#211b15';ctx.fillRect(0,0,440,72);ctx.fillStyle='#e7cf9d';
+    ctx.font='500 25px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,220,36);
+    const label=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.14),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+    label.position.z=.027;plaque.add(label);g.add(plaque);
+    const wash=new THREE.SpotLight(0xffdfb5,8,7,Math.PI/5,.72,1.5);
+    wash.position.set(x+(side==='left'?1.1:-1.1),3.65,z);wash.target.position.set(x,1.9,z);g.add(wash,wash.target);
+  };
+  sideDisplay('left',-2.65,'travertino-navona','TRAVERTINE');
+  sideDisplay('left',2.25,'onice-miele','HONEY ONYX');
+  sideDisplay('right',-2.65,'arabescato-corchia','ARABESCATO');
+  sideDisplay('right',2.25,'nero-marquina','NERO MARQUINA');
+
+  // A low central material island presents hand-sized samples at a comfortable
+  // viewing height, with generous circulation around all four sides.
+  softBox(g,5.25,.62,1.72,mats.dark,0,.36,.15,.055);
+  softBox(g,5.05,.09,1.55,mats.walnut,0,.715,.15,.035);
+  softStoneBox(g,5.12,.075,1.62,'travertino-navona',0,.795,.15,'gallery',.025);
+  box(g,4.82,.018,.035,mats.brass,0,.84,-.63);
+  box(g,4.82,.018,.035,mats.brass,0,.84,.93);
+  // Six individual sample boards, each with a real stone face and a slim brass foot.
+  const samples=[
+    ['calacatta-oro',-2.02],['nero-marquina',-1.22],['travertino-navona',-.42],
+    ['verde-alpi',.42],['arabescato-corchia',1.22],['onice-miele',2.02]
+  ];
+  samples.forEach(([id,x],i)=>{
+    const board=new THREE.Group();board.position.set(x,.86,.15);board.rotation.z=(i%2?-.045:.045);
+    box(board,.67,1.02,.075,mats.dark,0,.53,-.035);
+    const face=new THREE.Mesh(new RoundedBoxGeometry(.59,.91,.035,3,.012),mats[id]);
+    face.position.set(0,.53,.018);board.add(face);
+    box(board,.62,.025,.085,mats.brass,0,.045,.02);
     g.add(board);
   });
-  // Museum-grade ceiling feature: dark walnut fins and recessed brass light channels.
+  // Subtle sample-drawer detailing makes the island read as a crafted stone library.
+  for(let i=-2;i<=2;i++){
+    box(g,.72,.018,.012,mats.kitchenHardware,i*.86,.48,.997);
+    box(g,.12,.025,.035,mats.brass,i*.86,.48,1.02);
+  }
+
+  // Recessed ceiling rails and warm pin spots create an even, gallery-grade wash.
   for(let i=-6;i<=6;i++){
-    box(g,.045,.055,10.8,mats.walnut,i*.54,H-.11,0);
+    box(g,.045,.055,10.6,mats.walnut,i*.54,H-.11,0);
   }
   for(const z of [-3.8,0,3.8])ledBar(g,11,0,H-.16,z);
-  // fireplace surround on right wall
-  const fpg = new THREE.Group(); fpg.position.set(W/2 - .05, 0, -2.6); fpg.rotation.y = -Math.PI/2;
-  box(fpg, 3.2, 2.5, .22, mats['arabescato-corchia'], 0, 1.25, 0);
-  box(fpg, 1.7, 1.1, .24, new THREE.MeshBasicMaterial({ color:0x120d0a }), 0, .75, .02);
-  box(fpg, 1.2, .35, .26, new THREE.MeshBasicMaterial({ color:0xff8a3d }), 0, .38, .04);
-  box(fpg, 3.5, .1, .4, mats['nero-marquina'], 0, 2.55, .06);
-  g.add(fpg);
-  // right wall door
-  const onyxHalo=new THREE.PointLight(0xffc77e,1.8,4,2);onyxHalo.position.set(-7.35,2.1,2.6);g.add(onyxHalo);
-  box(g,3.2,.045,.045,mats.brass,0,.18,-5.76);
-  const d = door(g, 'right', 3.4, 'Kitchen Countertops', 'kitchen');
-  registerRoom('gallery', g, {
-    stands: [[0, 4.2], [-4.2, -.2], [4.2, -.4]],
-    doors: [d],
-    products: [
-      { id:'calacatta-oro', pos:[-4.6, 1.9, -D/2 + .35] }, { id:'nero-marquina', pos:[0, 1.9, -D/2 + .35] },
-      { id:'arabescato-corchia', pos:[4.6, 1.9, -D/2 + .35] }, { id:'verde-alpi', pos:[-W/2 + .4, 1.9, -2.4] },
-      { id:'onice-miele', pos:[-W/2 + .4, 1.9, 2.6] },
+  downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
+  const perimeter=new THREE.Mesh(new THREE.BoxGeometry(11.8,.025,.035),mats.kitchenHardware);
+  perimeter.position.set(0,H-.22,-4.45);g.add(perimeter);
+
+  // Keep the visitor's first position open and the material island in clear view.
+  const d=door(g,'right',4.25,'Kitchen Countertops','kitchen');
+  registerRoom('gallery',g,{
+    stands:[[0,4.2],[-4.35,-.15],[4.35,-.15]],
+    doors:[d],
+    products:[
+      {id:'calacatta-oro',pos:[-5.55,1.95,-D/2+.34]},
+      {id:'nero-marquina',pos:[-1.85,1.95,-D/2+.34]},
+      {id:'arabescato-corchia',pos:[1.85,1.95,-D/2+.34]},
+      {id:'verde-alpi',pos:[5.55,1.95,-D/2+.34]},
+      {id:'travertino-navona',pos:[-W/2+.4,1.95,-2.65]},
+      {id:'onice-miele',pos:[-W/2+.4,1.95,2.25]}
     ],
-    lights: [[-4,3.5,-1],[4,3.5,-1],[0,3.6,3],[0,3.4,-4]],
+    lights:[[-4,3.5,-1],[4,3.5,-1],[0,3.6,3],[0,3.4,-4]]
   });
 }
 function buildKitchen(){
