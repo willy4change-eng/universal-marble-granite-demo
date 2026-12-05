@@ -1831,6 +1831,9 @@ function applyStoneToRoom(id,target){
 
 /* ---------- input ---------- */
 let dragging = false, lastX = 0, lastY = 0, moved = 0;
+const activePointers=new Map();
+let pinchStartDistance=0,pinchStartFov=0;
+const pointerDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function pick(e){
   const r = canvas.getBoundingClientRect(); pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
@@ -1838,21 +1841,43 @@ function pick(e){
   const hits = raycaster.intersectObjects(live, false); return hits.length ? hits[0] : null;
 }
 function setFov(v){ fov = Math.max(36, Math.min(88, v)); camera.fov = fov; camera.updateProjectionMatrix(); }
-canvas.addEventListener('pointerdown', e => { if (!running) return; dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY; canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener('pointermove', e => {
-  if (dragging){
-    const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-    const k = (fov / 68) * .0042; targetYaw += dx * k; targetPitch = Math.max(-1.1, Math.min(1.1, targetPitch + dy * k));
-  } else if (running && e.pointerType === 'mouse') canvas.classList.toggle('point', !!pick(e));
-});
-canvas.addEventListener('pointerup', e => {
-  if (!dragging) return; dragging = false; canvas.classList.remove('drag');
-  if (moved < 6 && running && !moving){
-    const hit = pick(e); if (!hit) return; const u = hit.object.userData;
-    if (u.kind === 'stand') moveTo(u.index); else if (u.kind === 'door') changeRoom(u.to); else if (u.kind === 'product') openPanel(u.id);
+canvas.addEventListener('pointerdown', e => {
+  if(!running)return;
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size===2){
+    const pts=[...activePointers.values()];
+    pinchStartDistance=pointerDistance(pts[0],pts[1]);pinchStartFov=camera.fov;
+    dragging=false;moved=10;canvas.classList.remove('drag');
+  }else if(activePointers.size===1){
+    dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;canvas.classList.add('drag');
   }
+  try{canvas.setPointerCapture(e.pointerId)}catch{}
 });
-canvas.addEventListener('pointercancel', () => { dragging = false; canvas.classList.remove('drag'); });
+canvas.addEventListener('pointermove', e => {
+  if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size>=2){
+    const pts=[...activePointers.values()],distance=pointerDistance(pts[0],pts[1]);
+    if(pinchStartDistance>0)setFov(pinchStartFov+(pinchStartDistance-distance)*.075);
+    moved=10;return;
+  }
+  if(dragging){
+    const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+    const k=(fov/68)*(e.pointerType==='touch'?.005:.0042);
+    targetYaw+=dx*k;targetPitch=Math.max(-.9,Math.min(.9,targetPitch+dy*k));
+  }else if(running&&e.pointerType==='mouse')canvas.classList.toggle('point',!!pick(e));
+});
+function endPointer(e){
+  const wasSingle=activePointers.size===1;activePointers.delete(e.pointerId);
+  if(activePointers.size<2)pinchStartDistance=0;
+  if(!wasSingle||!dragging){if(activePointers.size===0){dragging=false;canvas.classList.remove('drag')}return;}
+  dragging=false;canvas.classList.remove('drag');
+  if(moved<6&&running&&!moving){
+    const hit=pick(e);if(!hit)return;const u=hit.object.userData;
+    if(u.kind==='stand')moveTo(u.index);else if(u.kind==='door')changeRoom(u.to);else if(u.kind==='product')openPanel(u.id);
+  }
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);dragging=false;canvas.classList.remove('drag');pinchStartDistance=0;});
 canvas.addEventListener('wheel', e => { if (!running) return; e.preventDefault(); setFov(fov + e.deltaY * .04); }, { passive:false });
 addEventListener('keydown', e => {
   if (!running) return;
