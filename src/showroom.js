@@ -430,7 +430,7 @@ function buildGallery(){
     {x:5.55,id:'verde-alpi',name:'VERDE ALPI'}
   ];
   backPanels.forEach(({x,id,name})=>{
-    slab(g,id,3.48,3.16,x,1.93,-D/2+.16,0,id);
+    slab(g,id,3.48,3.16,x,1.93,-D/2+.16,0,null);
     brassFrame(g,x,1.93,-5.77,3.66,3.34);
     // Floating title rail with restrained engraved-style lettering.
     const plaque=new THREE.Group();plaque.position.set(x,.34,-5.76);
@@ -449,7 +449,7 @@ function buildGallery(){
   const sideDisplay=(side,z,id,name)=>{
     const x=side==='left'?-W/2+.16:W/2-.16;
     const rotation=side==='left'?Math.PI/2:-Math.PI/2;
-    slab(g,id,2.72,3.02,x,1.91,z,rotation,id);
+    slab(g,id,2.72,3.02,x,1.91,z,rotation,null);
     const frame=new THREE.Group();frame.position.set(x+(side==='left'?.065:-.065),1.91,z);frame.rotation.y=rotation;
     const t=.026,w=2.88,h=3.18;
     box(frame,t,h,.035,mats.brass,-w/2,0,0);box(frame,t,h,.035,mats.brass,w/2,0,0);
@@ -474,7 +474,7 @@ function buildGallery(){
   // viewing height, with generous circulation around all four sides.
   softBox(g,5.25,.62,1.72,mats.dark,0,.36,.15,.055);
   softBox(g,5.05,.09,1.55,mats.walnut,0,.715,.15,.035);
-  softStoneBox(g,5.12,.075,1.62,'travertino-navona',0,.795,.15,'gallery',.025);
+  softStoneBox(g,5.12,.075,1.62,'travertino-navona',0,.795,.15,null,.025);
   box(g,4.82,.018,.035,mats.brass,0,.84,-.63);
   box(g,4.82,.018,.035,mats.brass,0,.84,.93);
   // Six individual sample boards, each with a real stone face and a slim brass foot.
