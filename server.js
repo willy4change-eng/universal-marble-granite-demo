@@ -16,6 +16,7 @@ const INVENTORY = path.join(DATA_DIR, 'inventory.json');
 const NOTIFY_SETTINGS = path.join(DATA_DIR, 'notification-settings.json');
 if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_TOKEN || process.env.ADMIN_TOKEN.length < 32)) throw new Error('ADMIN_TOKEN must be configured in production and contain at least 32 characters.');
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || crypto.randomBytes(32).toString('hex');
+const PROVIDER_TIMEOUT_MS = Math.max(1000, Math.min(30000, Number(process.env.PROVIDER_TIMEOUT_MS || 10000)));
 const catalog = JSON.parse(fs.readFileSync(CATALOG, 'utf8'));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return d; throw e; } };
 const writeJson = (f, o) => { const t = f + '.' + process.pid + '.' + crypto.randomUUID() + '.tmp'; fs.writeFileSync(t, JSON.stringify(o, null, 2), { mode: 0o600 }); fs.renameSync(t, f); };
@@ -23,6 +24,14 @@ for (const [f, d] of [[QUOTES, []], [STATS, {room:{},stone:{},cta:{}}], [BOOKING
 
 const app = express();
 app.disable('x-powered-by');
+// Correlate requests without recording customer data, query strings, tokens, or IP addresses.
+app.use((req,res,next)=>{
+  req.requestId=crypto.randomUUID();
+  const started=Date.now();
+  res.set('X-Request-Id',req.requestId);
+  res.on('finish',()=>console.log(JSON.stringify({level:'info',event:'http_request',requestId:req.requestId,method:req.method,path:req.path,status:res.statusCode,durationMs:Date.now()-started})));
+  next();
+});
 // Render terminates TLS at its edge proxy; trust only the directly connected proxy hop.
 app.set('trust proxy', 1);
 app.use((req,res,next)=>{
@@ -57,7 +66,7 @@ const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const clean = (v,n=1000)=>String(v||'').trim().slice(0,n);
 const emailTransport = () => {
   if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) return null;
-  return nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:process.env.SMTP_SECURE==='true',auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}:undefined});
+  return nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT||587),secure:process.env.SMTP_SECURE==='true',auth:process.env.SMTP_USER?{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}:undefined,connectionTimeout:PROVIDER_TIMEOUT_MS,greetingTimeout:PROVIDER_TIMEOUT_MS,socketTimeout:PROVIDER_TIMEOUT_MS});
 };
 async function notify({to,subject,text,html}) {
   const tx=emailTransport(); if(!tx||!to)return false;
@@ -67,7 +76,7 @@ async function sms(to,body) {
   const {TWILIO_ACCOUNT_SID:sid,TWILIO_AUTH_TOKEN:token,TWILIO_API_KEY:key,TWILIO_API_SECRET:secret,TWILIO_FROM:from}=process.env;
   const username=key||sid,password=secret||token;
   if(!sid||!username||!password||!from||!to)return false;
-  try{const auth=Buffer.from(username+':'+password).toString('base64');const form=new URLSearchParams({To:to,From:from,Body:body});const r=await fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+auth,'Content-Type':'application/x-www-form-urlencoded'},body:form});if(!r.ok)console.error('SMS notification failed:',r.status);return r.ok;}catch(e){console.error('SMS notification failed:',e.message);return false;}
+  try{const auth=Buffer.from(username+':'+password).toString('base64');const form=new URLSearchParams({To:to,From:from,Body:body});const r=await fetch('https://api.twilio.com/2010-04-01/Accounts/'+sid+'/Messages.json',{method:'POST',headers:{Authorization:'Basic '+auth,'Content-Type':'application/x-www-form-urlencoded'},body:form,signal:AbortSignal.timeout(PROVIDER_TIMEOUT_MS)});if(!r.ok)console.error('SMS notification failed:',r.status);return r.ok;}catch(e){console.error('SMS notification failed:',e.message);return false;}
 }
 const pendingRecipientCodes = new Map();
 const notifySettings = () => readJson(NOTIFY_SETTINGS, {});
