@@ -993,6 +993,12 @@ function buildSpa(){
   towelRail.rotation.z=Math.PI/2;towelRail.position.set(6.45,1.04,-4.98);g.add(towelRail);
   const foldedTowel=softBox(g,.4,.08,.26,mats.fabric,6.1,1.0,-5.08,.025);
   const vanityGlow=new THREE.PointLight(0xffd8a8,1.15,3.8,2);vanityGlow.position.set(4.65,2.15,-5.0);g.add(vanityGlow);
+  // A fine bevel and concealed top-edge wash give the mirror a more convincing inset installation.
+  const mirrorBevelMat=new THREE.MeshStandardMaterial({color:0xd2b98e,metalness:.68,roughness:.28});
+  for(const [x,y,w,h] of [[4.65,3.045,3.48,.018],[4.65,1.315,3.48,.018],[2.91,2.18,.018,1.73],[6.39,2.18,.018,1.73]]){
+    const bevel=new THREE.Mesh(new THREE.BoxGeometry(w,h,.012),mirrorBevelMat);bevel.position.set(x,y,-5.70);g.add(bevel);
+  }
+  const mirrorTopWash=new THREE.PointLight(0xffdfb5,.32,2.8,2);mirrorTopWash.position.set(4.65,3.0,-5.28);g.add(mirrorTopWash);
   // Concealed under-vanity wash creates a believable floating shadow and soft floor bounce.
   const toeGlow=new THREE.PointLight(0xffc987,.42,2.6,2);toeGlow.position.set(4.65,.22,-4.92);g.add(toeGlow);
   const vanityFloorWash=new THREE.Mesh(new THREE.BoxGeometry(3.55,.012,.035),new THREE.MeshBasicMaterial({color:0xffd7a8,toneMapped:false}));
@@ -1045,6 +1051,11 @@ function buildSpa(){
   const tubStone=mats['travertino-navona'].clone();tubStone.roughness=.48;tubStone.envMapIntensity=.72;
   const tubOuter=new THREE.Mesh(new THREE.LatheGeometry(tubProfile,128),tubStone);
   tubOuter.scale.z=.72;tubOuter.position.set(2.2,0,0);g.add(tubOuter);
+  // A warm porcelain inner shell separates the bathing surface from the stone exterior.
+  const tubLinerMat=new THREE.MeshPhysicalMaterial({color:0xeee9df,roughness:.2,metalness:.015,clearcoat:.82,clearcoatRoughness:.12,side:THREE.DoubleSide});
+  const tubLinerProfile=[new THREE.Vector2(.43,.215),new THREE.Vector2(.57,.255),new THREE.Vector2(.69,.36),new THREE.Vector2(.765,.51),new THREE.Vector2(.79,.615),new THREE.Vector2(.805,.638)];
+  const tubLiner=new THREE.Mesh(new THREE.LatheGeometry(tubLinerProfile,128),tubLinerMat);
+  tubLiner.scale.z=.72;tubLiner.position.set(2.2,0,0);g.add(tubLiner);
   const tubRim=new THREE.Mesh(new THREE.TorusGeometry(.875,.032,16,128),tubStone);tubRim.scale.z=.72;tubRim.rotation.x=Math.PI/2;tubRim.position.set(2.2,.66,0);g.add(tubRim);
   // A fine inner lip catches the warm light and makes the cast-stone edge read as solid.
   const innerLip=new THREE.Mesh(new THREE.TorusGeometry(.815,.012,10,128),new THREE.MeshStandardMaterial({color:0xe9ddc9,roughness:.42}));
@@ -1067,6 +1078,7 @@ function buildSpa(){
   const bathBottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.19,20),mats.ceramic);bathBottle.position.set(2.48,.85,0);g.add(bathBottle);
   const bathCandle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.09,20),mats.warmGlow);bathCandle.position.set(1.95,.81,0);g.add(bathCandle);
   const tubGlow=new THREE.PointLight(0xffd7a2,.65,3.2,2);tubGlow.position.set(2.2,1.25,-.05);g.add(tubGlow);
+  const tubToeGlow=new THREE.PointLight(0xffc987,.24,2.4,2);tubToeGlow.position.set(2.2,.16,.02);g.add(tubToeGlow);
   const tubPlinth=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,.085,96),mats['travertino-navona']);
   tubPlinth.scale.z=.72;tubPlinth.position.set(2.2,.045,0);g.add(tubPlinth);
   floorShadow(g,2.2,0,2.15,1.55,.3);
