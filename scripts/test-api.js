@@ -53,6 +53,23 @@ after(() => {
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
+
+test('API rejects non-JSON, malformed, primitive and oversized request bodies safely', async () => {
+  const wrongType = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'text/plain'}, body:'name=attacker' });
+  assert.equal(wrongType.status, 415);
+  const primitive = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:'[]' });
+  assert.equal(primitive.status, 400);
+  const malformed = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:'{"name":' });
+  assert.equal(malformed.status, 400);
+  const oversized = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({message:'x'.repeat(5*1024*1024)}) });
+  assert.equal(oversized.status, 413);
+});
+
+test('server rejects object coercion in customer text fields', async () => {
+  const r = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:{toString:'malicious'},email:'valid@example.com'}) });
+  assert.equal(r.status, 400);
+});
+
 test('health and public catalog are available', async () => {
   const health = await fetch(base + '/api/healthz');
   assert.equal(health.status, 200);
