@@ -74,7 +74,7 @@ test('API rejects non-JSON, malformed, primitive and oversized request bodies sa
 });
 
 test('server rejects object coercion in customer text fields', async () => {
-  const r = await fetch(base + '/api/quotes', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:{toString:'malicious'},email:'valid@example.com'}) });
+  const r = await fetch(base + '/api/appointments', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:{toString:'malicious'},email:'valid@example.com'}) });
   assert.equal(r.status, 400);
 });
 
