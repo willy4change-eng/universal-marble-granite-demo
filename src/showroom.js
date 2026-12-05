@@ -1219,6 +1219,25 @@ function buildSpa(){
   const hoseGuide=new THREE.Mesh(new THREE.TorusGeometry(.032,.009,8,20),mats.brass);
   hoseGuide.position.set(7.78,.96,2.72);hoseGuide.rotation.y=Math.PI/2;g.add(hoseGuide);
   const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.84,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
+  // Two machined wall standoffs make the thermostatic column feel fixed to the slab.
+  for(const y of [.94,2.42]){
+    const boss=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.075,24),mats.brass);
+    boss.rotation.z=Math.PI/2;boss.position.set(7.925,y,2.72);g.add(boss);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.012,20),mats.steel);
+    cap.rotation.z=Math.PI/2;cap.position.set(7.969,y,2.72);g.add(cap);
+  }
+  // A discreet temperature scale and knurled selector add a manufactured finish.
+  for(let i=0;i<7;i++){
+    const tick=new THREE.Mesh(new THREE.BoxGeometry(.006,.018,.004),mats.warmGlow);
+    tick.position.set(7.805,1.12,2.52-.052+i*.017);g.add(tick);
+  }
+  const selectorGrip=new THREE.Mesh(new THREE.TorusGeometry(.052,.008,8,32),mats.brass);
+  selectorGrip.rotation.y=Math.PI/2;selectorGrip.position.set(7.79,1.12,2.52);g.add(selectorGrip);
+  // Slim glass-edge seals and a low-profile stabilizer keep the enclosure grounded.
+  const glassSeal=new THREE.Mesh(new THREE.BoxGeometry(.012,2.38,.018),new THREE.MeshStandardMaterial({color:0x87918e,roughness:.42,metalness:.24}));
+  glassSeal.position.set(6.17,1.28,3.36);g.add(glassSeal);
+  const stabilizer=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.46,12),mats.brass);
+  stabilizer.rotation.z=Math.PI/2;stabilizer.position.set(6.55,2.53,2.42);g.add(stabilizer);
   const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
   // A recessed shadow gap beneath the floating vanity keeps the cabinetry visually grounded.
   box(g,3.72,.035,.34,mats.dark,4.65,.075,-5.04);
@@ -1310,7 +1329,7 @@ function buildSpa(){
   for (const [x, z] of [[.8, .9], [1.1, 1.0], [3.5, -.6]]){ const c = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 12), mats.warmGlow); c.position.set(x, .05, z); g.add(c); }
   const d = door(g, 'left', 3.5, 'Kitchen Countertops', 'kitchen');
   registerRoom('spa', g, {
-    stands: [[.9, 4.35], [-3.8, .2], [3.6, 3.2]],
+    stands: [[3.15, 4.35], [-3.8, .2], [5.35, 3.15]],
     doors: [d],
     products: [ { id:'onice-miele', pos:[-2.2, 1.9, -D/2 + .4] }, { id:'nero-marquina', pos:[4.7, 1.12, -D/2 + .6] }, { id:'verde-alpi', pos:[4.7, 2.3, -D/2 + .4] }, { id:'travertino-navona', pos:[-1.2, .2, 1.6] } ],
     lights: [[-3,3.4,-1],[3,3.4,-1],[0,3.4,3],[-1,.9,-4.5]],
@@ -1362,7 +1381,7 @@ function showRoom(key, silent){
   camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
   camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.12 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
+  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.24 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
