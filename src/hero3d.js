@@ -93,3 +93,5 @@ export function initHero(canvas, opts = {}){
   requestAnimationFrame(frame);
   return { pause: v => { paused = v; }, go: reset => { if (reset) intro = 0; introGo = true; } };
 }
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
