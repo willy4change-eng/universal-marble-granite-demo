@@ -491,6 +491,15 @@ function buildKitchen(){
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[0,2],[5,2]]);
+  // Walnut ceiling fins echo the living-room architecture and frame the island lighting.
+  for(const z of [-4.65,-3.95,1.45,2.15]){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(13.2,.065,.055),mats.walnut);
+    fin.position.set(0,4.075,z);g.add(fin);
+  }
+  for(const z of [-4.65,-3.95,1.45,2.15]){
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(12.8,.012,.012),new THREE.MeshBasicMaterial({color:0xd0ad7c,toneMapped:false}));
+    reveal.position.set(0,4.035,z+.04);g.add(reveal);
+  }
 
   // A bright, tailored Shaker kitchen: warm ivory cabinetry, bookmatched marble,
   // brushed brass details and a large waterfall island as the room's centrepiece.
@@ -628,7 +637,7 @@ function buildKitchen(){
   const drainCore=new THREE.Mesh(new THREE.CircleGeometry(.043,24),mats.dark);
   drainCore.rotation.x=-Math.PI/2;drainCore.position.set(1.05,1.001,-.66);g.add(drainCore);
   // Three sculpted counter stools with rounded bucket backs, tailored seats and brass rails.
-  for(const [stoolIndex,x] of [-1.48,0,1.48].entries()){
+  for(const [stoolIndex,x] of [-1.55,1.55].entries()){
     const stool=new THREE.Group();stool.name='fallback-kitchen-stool-'+stoolIndex;stool.position.set(x,0,.92);
     const legMat=new THREE.MeshStandardMaterial({color:0x292622,metalness:.58,roughness:.32});
     for(const sx of [-1,1])for(const sz of [-1,1]){
