@@ -1176,9 +1176,12 @@ function buildSpa(){
   diverter.rotation.z=Math.PI/2;diverter.position.set(7.84,1.12,2.73);g.add(diverter);
   const diverterLever=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,.025),mats.brass);
   diverterLever.position.set(7.84,1.2,2.73);g.add(diverterLever);
-  box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
-  box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
-  box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
+  // Properly recessed niche on the shower's right-hand slab: its width runs
+  // along the wall, with a deep stone back, cut returns and a low brass sill.
+  box(g,.075,.62,.9,mats.dark,7.89,1.72,1.9);
+  box(g,.035,.54,.78,mats['travertino-navona'],7.845,1.72,1.9);
+  box(g,.055,.035,.84,mats.brass,7.82,1.42,1.9);
+
   // Thermostatic mixer: clean round escutcheon, tactile temperature dial
   // and a short lever aligned with the handheld outlet.
   const mixerPlate=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,40),mats.brass);
@@ -1266,25 +1269,24 @@ function buildSpa(){
   }
   const pullBar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.58,16),mats.brass);pullBar.position.set(5.92,1.42,2.25);g.add(pullBar);
   for(const y of [1.17,1.67]){const pullMount=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.07,16),mats.brass);pullMount.rotation.x=Math.PI/2;pullMount.position.set(5.92,y,2.25);g.add(pullMount);}
-  // Recessed shower niche styling: warm shelf wash, stone ledges and restrained bath products.
+  // Recessed niche: shelves, jambs and product bottles now follow the wall plane.
   const nicheShelfMat=new THREE.MeshStandardMaterial({color:0xc7b49a,roughness:.32,metalness:.08});
   for(const y of [1.53,1.91]){
-    const shelf=new THREE.Mesh(new THREE.BoxGeometry(.58,.035,.13),nicheShelfMat);shelf.position.set(7.62,y,1.9);g.add(shelf);
+    const shelf=new THREE.Mesh(new THREE.BoxGeometry(.13,.035,.62),nicheShelfMat);shelf.position.set(7.82,y,1.9);g.add(shelf);
   }
-  const nicheWash=new THREE.PointLight(0xffd39b,.48,1.25,2);nicheWash.position.set(7.58,2.02,1.72);g.add(nicheWash);
-  const nicheGlow=new THREE.Mesh(new THREE.BoxGeometry(.48,.012,.018),new THREE.MeshBasicMaterial({color:0xffd5a0,toneMapped:false}));
-  nicheGlow.position.set(7.62,2.115,1.82);g.add(nicheGlow);
-  // Stone return jambs and a fine metal sill give the niche a carved-in finish.
-  for(const x of [7.31,7.93]){
-    const jamb=new THREE.Mesh(new THREE.BoxGeometry(.025,.66,.055),mats['travertino-navona']);
-    jamb.position.set(x,1.82,1.91);g.add(jamb);
+  const nicheWash=new THREE.PointLight(0xffd39b,.38,1.1,2);nicheWash.position.set(7.72,2.02,1.9);g.add(nicheWash);
+  const nicheGlow=new THREE.Mesh(new THREE.BoxGeometry(.018,.012,.48),new THREE.MeshBasicMaterial({color:0xffd5a0,toneMapped:false}));
+  nicheGlow.position.set(7.77,2.115,1.9);g.add(nicheGlow);
+  for(const z of [1.57,2.23]){
+    const jamb=new THREE.Mesh(new THREE.BoxGeometry(.055,.66,.035),mats['travertino-navona']);
+    jamb.position.set(7.82,1.82,z);g.add(jamb);
   }
-  const nicheSill=new THREE.Mesh(new THREE.BoxGeometry(.66,.035,.16),mats.brass);
-  nicheSill.position.set(7.62,1.48,1.89);g.add(nicheSill);
+  const nicheSill=new THREE.Mesh(new THREE.BoxGeometry(.16,.035,.68),mats.brass);
+  nicheSill.position.set(7.82,1.48,1.9);g.add(nicheSill);
   const bottleMats=[new THREE.MeshStandardMaterial({color:0x8b6040,roughness:.28}),new THREE.MeshStandardMaterial({color:0xd8c9ae,roughness:.32}),new THREE.MeshStandardMaterial({color:0x56675e,roughness:.3})];
-  for(const [x,y,mi,h] of [[7.43,1.72,0,.19],[7.64,1.72,1,.23],[7.82,2.1,2,.2]]){
-    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,h,20),bottleMats[mi]);bottle.position.set(x,y,1.83);g.add(bottle);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,12),mats.brass);cap.position.set(x,y+h/2+.018,1.83);g.add(cap);
+  for(const [z,y,mi,h] of [[1.69,1.72,0,.19],[1.9,1.72,1,.23],[2.1,2.1,2,.2]]){
+    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.052,h,20),bottleMats[mi]);bottle.position.set(7.76,y,z);g.add(bottle);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.035,12),mats.brass);cap.position.set(7.76,y+h/2+.018,z);g.add(cap);
   }
   // A neatly folded hotel towel on a heated rail and a small robe hook by the shower.
   const heatedRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.76,14),mats.brass);heatedRail.rotation.x=Math.PI/2;heatedRail.position.set(7.72,1.12,-.15);g.add(heatedRail);
