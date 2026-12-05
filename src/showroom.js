@@ -560,6 +560,20 @@ function buildKitchen(){
   softBox(g,1.92,.16,.78,mats.appliance,-.58,2.56,-5.56,.055);
   box(g,1.9,.035,.79,mats.kitchenHardware,-.58,2.47,-5.55);
   box(g,1.68,.035,.04,mats.dark,-.58,2.63,-5.13);
+  // A wall-mounted articulated brass pot filler above the induction zone.
+  const fillerBase=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.035,24),mats.kitchenHardware);
+  fillerBase.rotation.x=Math.PI/2;fillerBase.position.set(-.58,1.83,-5.78);g.add(fillerBase);
+  const fillerArmA=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.42,16),mats.kitchenHardware);
+  fillerArmA.rotation.z=Math.PI/2;fillerArmA.position.set(-.79,1.83,-5.78);g.add(fillerArmA);
+  const fillerJoint=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),mats.kitchenHardware);
+  fillerJoint.position.set(-.99,1.83,-5.78);g.add(fillerJoint);
+  const fillerArmB=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.34,16),mats.kitchenHardware);
+  fillerArmB.rotation.z=Math.PI/2;fillerArmB.position.set(-1.16,1.83,-5.78);g.add(fillerArmB);
+  const fillerDrop=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.12,16),mats.kitchenHardware);
+  fillerDrop.position.set(-1.31,1.77,-5.78);g.add(fillerDrop);
+  const fillerKnob=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,20),mats.kitchenHardware);
+  fillerKnob.rotation.x=Math.PI/2;fillerKnob.position.set(-.58,1.83,-5.735);g.add(fillerKnob);
+
   // Induction surface, four subtle cooking zones and a built-in oven below.
   softBox(g,1.55,.025,.66,mats.applianceGlass,-.58,.96,-5.55,.025);
   for(const [x,z] of [[-.98,-5.34],[-.2,-5.34],[-.98,-5.76],[-.2,-5.76]]){
@@ -639,13 +653,29 @@ function buildKitchen(){
     cord.position.set(x,3.705,-.62);g.add(cord);
     const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),mats.kitchenHardware);
     canopy.position.set(x,4.16,-.62);g.add(canopy);
-    const globe=new THREE.Mesh(new THREE.SphereGeometry(.25,32,24),new THREE.MeshPhysicalMaterial({color:0xf6ead3,transparent:true,opacity:.22,roughness:.08,metalness:.05,transmission:.18,thickness:.12,depthWrite:false}));
-    globe.position.set(x,3.0,-.62);g.add(globe);
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(.205,32,24),new THREE.MeshPhysicalMaterial({color:0xf1e5d2,transparent:true,opacity:.12,roughness:.1,metalness:.02,transmission:.72,thickness:.055,ior:1.46,depthWrite:false,side:THREE.DoubleSide}));
+    globe.position.set(x,3.02,-.62);g.add(globe);
     const bulb=new THREE.Mesh(new THREE.SphereGeometry(.095,20,16),mats.warmGlow);
-    bulb.position.set(x,2.98,-.62);g.add(bulb);
-    const point=new THREE.PointLight(0xffd7a7,.62,3.8,2);point.position.set(x,2.9,-.62);g.add(point);
+    bulb.position.set(x,3.02,-.62);g.add(bulb);
+    const point=new THREE.PointLight(0xffd7a7,.62,3.8,2);point.position.set(x,2.91,-.62);g.add(point);
   }
 
+  // A honed stone upstand and shadow reveal make the island's seating face read as fitted joinery.
+  box(g,4.18,.018,.018,mats.kitchenHardware,0,.985,.115);
+  for(const x of [-1.88,-.94,0,.94,1.88]){
+    const reveal=new THREE.Mesh(new THREE.BoxGeometry(.009,.54,.004),new THREE.MeshBasicMaterial({color:0x9c8b72,transparent:true,opacity:.24}));
+    reveal.position.set(x,.47,.101);g.add(reveal);
+  }
+  // Discreet prep-board, oil bottle and a shallow stoneware bowl add believable scale.
+  const board=softBox(g,.72,.035,.36,mats.walnut,-1.55,.995,-.72,.035);board.rotation.y=-.12;
+  const boardGroove=new THREE.Mesh(new THREE.BoxGeometry(.56,.004,.006),mats.kitchenHardware);boardGroove.position.set(-1.55,1.014,-.72);boardGroove.rotation.y=-.12;g.add(boardGroove);
+  const oilBottle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.072,.24,20),new THREE.MeshPhysicalMaterial({color:0x66704a,roughness:.18,transmission:.12,clearcoat:.6}));
+  oilBottle.position.set(-1.82,1.13,-.68);g.add(oilBottle);
+  const oilNeck=new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,.075,16),mats.brass);oilNeck.position.set(-1.82,1.285,-.68);g.add(oilNeck);
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.16,28,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhysicalMaterial({color:0xd8cbb7,roughness:.24,clearcoat:.45}));
+  bowl.position.set(-2.25,.99,-.68);g.add(bowl);
+  // Slim under-cabinet LED extrusion with a soft, continuous reflected wash.
+  const ledExtrusion=new THREE.Mesh(new THREE.BoxGeometry(7.1,.025,.035),mats.dark);ledExtrusion.position.set(.35,2.68,-5.19);g.add(ledExtrusion);
   // Fine brass end panels and a discreet under-counter reveal sharpen the bespoke joinery.
   for(const x of [-3.62,4.32]){
     box(g,.035,.72,.045,mats.kitchenHardware,x,.48,-5.12);
@@ -691,7 +721,7 @@ function buildKitchen(){
   const d1=door(g,'right',2.5,'Vanities & Baths','spa');
   const d2=door(g,'left',4.0,'Slab Gallery','gallery');
   registerRoom('kitchen',g,{
-    stands:[[0,4.2],[-4.4,1.2],[4.4,1.0]],
+    stands:[[-4.15,4.25],[4.4,1.0],[0,-.25]],
     doors:[d1,d2],
     products:[
       {id:'calacatta-oro',pos:[0,1.15,-.62]},
@@ -1383,7 +1413,7 @@ function showRoom(key, silent){
   camera.position.set(s[0] + OFFSET[key], eye, s[1] + (key === 'living' && mobile ? 2.2 : 0));
   camera.fov = key === 'living' ? (mobile ? 78 : 72) : (mobile ? 64 : fov);
   camera.updateProjectionMatrix();
-  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? -.06 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
+  targetYaw = yaw = key === 'living' ? .12 : key === 'spa' ? -.72 : key === 'kitchen' ? -.72 : 0; targetPitch = pitch = key === 'living' ? (mobile ? -.15 : -.12) : (mobile ? -.11 : -.03);
   const def = catalog.rooms.find(r => r.id === key) || EXTRA_ROOMS.find(r => r.id === key), idx = ROOM_ORDER.indexOf(key) + 1;
   $('roomName').textContent = def.name; $('roomBlurb').textContent = def.blurb; $('roomIdx').textContent = `Room ${idx} of ${ROOM_ORDER.length}`;
   document.querySelectorAll('#sr-rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === key));
