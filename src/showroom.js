@@ -649,15 +649,17 @@ function buildKitchen(){
 
   // Three hand-blown glass and brass pendants cast warm pools across the marble.
   for(const x of [-1.48,0,1.48]){
-    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.91,8),mats.dark);
-    cord.position.set(x,3.705,-.62);g.add(cord);
+    const cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,1.02,8),mats.dark);
+    cord.position.set(x,3.65,-.62);g.add(cord);
     const canopy=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),mats.kitchenHardware);
     canopy.position.set(x,4.16,-.62);g.add(canopy);
-    const globe=new THREE.Mesh(new THREE.SphereGeometry(.205,32,24),new THREE.MeshPhysicalMaterial({color:0xf1e5d2,transparent:true,opacity:.12,roughness:.1,metalness:.02,transmission:.72,thickness:.055,ior:1.46,depthWrite:false,side:THREE.DoubleSide}));
-    globe.position.set(x,3.02,-.62);g.add(globe);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.095,20,16),mats.warmGlow);
-    bulb.position.set(x,3.02,-.62);g.add(bulb);
-    const point=new THREE.PointLight(0xffd7a7,.62,3.8,2);point.position.set(x,2.91,-.62);g.add(point);
+    const socket=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.12,20),mats.kitchenHardware);
+    socket.position.set(x,3.12,-.62);g.add(socket);
+    const globe=new THREE.Mesh(new THREE.SphereGeometry(.255,32,24),new THREE.MeshPhysicalMaterial({color:0xf3e9d8,transparent:true,opacity:.2,roughness:.08,metalness:.015,transmission:.58,thickness:.08,ior:1.46,depthWrite:false,side:THREE.DoubleSide}));
+    globe.position.set(x,2.99,-.62);g.add(globe);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.105,24,18),new THREE.MeshPhysicalMaterial({color:0xffd9a0,emissive:0xffb95e,emissiveIntensity:.65,roughness:.28}));
+    bulb.position.set(x,2.99,-.62);g.add(bulb);
+    const point=new THREE.PointLight(0xffd7a7,.48,3.4,2);point.position.set(x,2.88,-.62);g.add(point);
   }
 
   // A honed stone upstand and shadow reveal make the island's seating face read as fitted joinery.
@@ -689,23 +691,77 @@ function buildKitchen(){
     const vessel=new THREE.Mesh(new THREE.CylinderGeometry(.075,.1,.22,24),mats.ceramic);
     vessel.position.set(x,1.94,-5.19);g.add(vessel);
   }
-  const tray=softBox(g,.62,.035,.3,mats.kitchenHardware,-1.68,.99,-.52,.025);
-  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,.3,28),mats.ceramic);
-  vase.position.set(-1.68,1.16,-.52);g.add(vase);
-  const herbStemMat=new THREE.MeshStandardMaterial({color:0x65734d,roughness:.92});
-  const herbLeafMats=[new THREE.MeshStandardMaterial({color:0x536b42,roughness:.9,side:THREE.DoubleSide}),new THREE.MeshStandardMaterial({color:0x718354,roughness:.92,side:THREE.DoubleSide})];
-  for(let i=0;i<7;i++){
-    const bx=-1.68+(i-3)*.038,bz=-.52+(i%2)*.035,height=.37+(i%3)*.065,lean=(i-3)*.055;
-    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.004,.008,height,8),herbStemMat);
-    stem.position.set(bx+lean/2,1.28+height/2,bz);stem.rotation.z=lean;g.add(stem);
-    for(let n=0;n<3;n++)for(const side of [-1,1]){
-      const t=.34+n*.23,leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),herbLeafMats[(i+n+(side>0?1:0))%2]);
-      leaf.scale.set(.032,.085,.018);leaf.position.set(bx+lean*t+side*.045,1.28+height*t,bz+(n%2)*.012);
-      leaf.rotation.z=side*(.52+n*.12)+lean;leaf.rotation.x=side*.18;g.add(leaf);
+  // A low, sculptural centerpiece echoes the living-room arrangement: warm ivory ceramic,
+  // fine branching stems and layered ivory blossoms with restrained champagne centres.
+  const floralTray=softBox(g,.78,.035,.38,mats.kitchenHardware,-1.68,.99,-.52,.035);
+  const floralVase=new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0,0),new THREE.Vector2(.09,.025),new THREE.Vector2(.15,.11),
+    new THREE.Vector2(.16,.24),new THREE.Vector2(.12,.34),new THREE.Vector2(.075,.39),
+    new THREE.Vector2(.07,.44),new THREE.Vector2(.1,.47)
+  ],32),new THREE.MeshPhysicalMaterial({color:0xe7dfd1,roughness:.23,metalness:.025,clearcoat:.65,clearcoatRoughness:.2}));
+  floralVase.position.set(-1.68,1.0,-.52);g.add(floralVase);
+  const floralStemMat=new THREE.MeshStandardMaterial({color:0x68734f,roughness:.9});
+  const petalMats=[
+    new THREE.MeshPhysicalMaterial({color:0xf4eee2,roughness:.48,subsurface:0.12,side:THREE.DoubleSide}),
+    new THREE.MeshPhysicalMaterial({color:0xe8ddca,roughness:.52,subsurface:0.1,side:THREE.DoubleSide})
+  ];
+  const flowerCenterMat=new THREE.MeshStandardMaterial({color:0xc6a46b,roughness:.58,metalness:.12});
+  const flowerHeads=[[-1.91,1.98,-.54],[-1.53,2.13,-.58],[-1.72,2.24,-.43],[-1.38,1.99,-.48],[-1.88,2.18,-.35]];
+  for(let i=0;i<flowerHeads.length;i++){
+    const [fx,fy,fz]=flowerHeads[i],baseX=-1.68+(i-2)*.025,baseZ=-.52+(i%2)*.025;
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(baseX,1.42,baseZ),
+      new THREE.Vector3(baseX+(fx-baseX)*.35,1.62,baseZ+(fz-baseZ)*.35),
+      new THREE.Vector3(fx,fy-.12,fz)
+    ]);
+    const stem=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.009,7,false),floralStemMat);g.add(stem);
+    const bud=new THREE.Group();bud.position.set(fx,fy,fz);
+    for(let p=0;p<7;p++){
+      const angle=p*Math.PI*2/7,petal=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),petalMats[(i+p)%2]);
+      petal.scale.set(.055,.105,.027);petal.position.set(Math.cos(angle)*.075,Math.sin(angle)*.075,0);
+      petal.rotation.z=angle+Math.PI/2;bud.add(petal);
     }
-    const crown=new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),herbLeafMats[i%2]);
-    crown.scale.set(.045,.075,.025);crown.position.set(bx+lean,1.28+height,bz);g.add(crown);
+    const heart=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),flowerCenterMat);heart.position.z=.025;bud.add(heart);
+    const sepal=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),floralStemMat);sepal.scale.set(1,.65,1);sepal.position.y=-.065;bud.add(sepal);
+    g.add(bud);
   }
+
+  // A bespoke coffee and serving station fills the formerly blank right-hand wall.
+  // Its stone counter, walnut back panels and lit display shelves are aligned to the side wall.
+  softBox(g,.72,2.82,3.38,mats.walnut,7.42,1.48,-4.12,.045);
+  box(g,.045,2.62,3.16,mats.dark,7.035,1.52,-4.12);
+  box(g,.035,2.52,3.02,mats.kitchenIvory,7.0,1.52,-4.12);
+  softStoneBox(g,.94,.09,3.5,'calacatta-oro',6.98,.965,-4.12,'kitchen',.025);
+  // Vertical walnut battens and warm brass reveals make the niche read as crafted joinery.
+  for(let i=0;i<13;i++){
+    const z=-5.56+i*.24;
+    box(g,.035,2.35,.035,mats.walnut,6.968,1.62,z);
+  }
+  for(const y of [1.62,2.22,2.82]){
+    box(g,.42,.045,2.85,mats.kitchenHardware,6.72,y,-4.12);
+    const led=new THREE.Mesh(new THREE.BoxGeometry(.025,.014,2.72),new THREE.MeshBasicMaterial({color:0xffd7a3,toneMapped:false}));
+    led.position.set(6.48,y-.055,-4.12);g.add(led);
+  }
+  // Espresso machine, cup stack and serving vessels keep the coffee niche believable.
+  softBox(g,.52,.42,.58,mats.appliance,6.63,1.25,-4.62,.06);
+  box(g,.42,.16,.035,mats.applianceGlass,6.32,1.31,-4.62);
+  box(g,.38,.035,.025,mats.kitchenHardware,6.29,1.48,-4.62);
+  const espressoGroup=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const cup=new THREE.Mesh(new THREE.CylinderGeometry(.095,.075,.105,24),mats.ceramic);
+    cup.position.set(6.55,2.34+i*.0,-5.08);espressoGroup.add(cup);
+    const saucer=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.018,24),mats.kitchenHardware);
+    saucer.position.set(6.55,2.28,-5.08);espressoGroup.add(saucer);
+  }
+  g.add(espressoGroup);
+  const servingVase=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0,0),new THREE.Vector2(.08,.02),new THREE.Vector2(.13,.16),new THREE.Vector2(.09,.28),new THREE.Vector2(.06,.34)],24),mats.ceramic);
+  servingVase.position.set(6.55,2.24,-3.52);g.add(servingVase);
+  // Deep drawers and a toe-kick recess ground the wall cabinetry to the floor.
+  for(const z of [-5.15,-4.12,-3.09]){
+    box(g,.035,.26,.94,mats.kitchenIvory,6.97,.42,z);
+    box(g,.02,.018,.34,mats.kitchenHardware,6.935,.46,z);
+  }
+  box(g,.08,.055,3.15,mats.dark,7.0,.08,-4.12);
 
   // Tall glazing on the left opens the room visually; a soft skyline is kept as a background.
   const viewCanvas=document.createElement('canvas');viewCanvas.width=1024;viewCanvas.height=640;
