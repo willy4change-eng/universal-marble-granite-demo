@@ -1,5 +1,3 @@
-[Reading 158 lines from start (total: 158 lines, 0 remaining)]
-
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
