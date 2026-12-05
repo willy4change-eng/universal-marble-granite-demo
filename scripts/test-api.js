@@ -60,6 +60,7 @@ test('health and public catalog are available', async () => {
   assert.equal(health.headers.get('x-frame-options'), 'DENY');
   assert.match(health.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
   assert.equal(health.headers.get('x-powered-by'), null);
+  assert.match(health.headers.get('x-request-id') || '', /^[0-9a-f-]{36}$/i);
   assert.equal((await health.json()).ok, true);
   const catalog = await fetch(base + '/api/catalog');
   assert.equal(catalog.status, 200);
