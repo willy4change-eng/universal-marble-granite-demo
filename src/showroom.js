@@ -808,19 +808,32 @@ function buildKitchen(){
   // Real 3D exterior beyond the glazing: layered city blocks, recessed window grids,
   // rooflines, balconies and street trees create parallax instead of a painted backdrop.
   const exterior=new THREE.Group();
-  const skyMat=new THREE.MeshBasicMaterial({color:0x9bb8c4,side:THREE.DoubleSide});
+  // A softly graded blue-to-warm horizon gives the street view natural daylight.
+  const skyCanvas=document.createElement('canvas');skyCanvas.width=1024;skyCanvas.height=512;
+  const skyCtx=skyCanvas.getContext('2d');
+  const skyGradient=skyCtx.createLinearGradient(0,0,0,512);
+  skyGradient.addColorStop(0,'#8fb7ce');skyGradient.addColorStop(.55,'#c2d2d1');skyGradient.addColorStop(1,'#ead7bb');
+  skyCtx.fillStyle=skyGradient;skyCtx.fillRect(0,0,1024,512);
+  for(let i=0;i<7;i++){
+    const x=90+i*145,y=80+(i%3)*48,rx=95+(i%2)*38;
+    const cloud=skyCtx.createRadialGradient(x,y,8,x,y,rx);
+    cloud.addColorStop(0,'rgba(255,255,255,.22)');cloud.addColorStop(1,'rgba(255,255,255,0)');
+    skyCtx.fillStyle=cloud;skyCtx.fillRect(x-rx,y-rx/2,rx*2,rx);
+  }
+  const skyTexture=new THREE.CanvasTexture(skyCanvas);skyTexture.colorSpace=THREE.SRGBColorSpace;
+  const skyMat=new THREE.MeshBasicMaterial({map:skyTexture,side:THREE.DoubleSide});
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(58,24),skyMat);
-  sky.rotation.y=Math.PI/2;sky.position.set(-38,9,-1);exterior.add(sky);
+  sky.rotation.y=Math.PI/2;sky.position.set(-42,9,-1);exterior.add(sky);
   const hazeMat=new THREE.MeshBasicMaterial({color:0xd8d5c8,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false});
   const haze=new THREE.Mesh(new THREE.PlaneGeometry(38,7),hazeMat);
   haze.rotation.y=Math.PI/2;haze.position.set(-31,3.1,-1);exterior.add(haze);
   const buildingSpecs=[
-    {x:-13.2,z:-5.8,w:5.8,h:10.8,d:1.15,c:0x777f7d,rows:12,cols:5},
-    {x:-15.8,z:1.1,w:5.2,h:13.4,d:1.25,c:0x9b9a91,rows:15,cols:5},
-    {x:-20.8,z:-2.2,w:7.2,h:15.8,d:1.5,c:0x78858a,rows:17,cols:7},
-    {x:-24.5,z:6.3,w:6.5,h:12.2,d:1.35,c:0xaaa394,rows:13,cols:6},
-    {x:-29.5,z:-7.8,w:8.8,h:18.5,d:1.8,c:0x89979a,rows:19,cols:8},
-    {x:-32,z:3.8,w:9.5,h:16.4,d:1.8,c:0x9d9b90,rows:17,cols:8}
+    {x:-16.8,z:-6.8,w:4.8,h:10.2,d:1.15,c:0x8b8980,rows:12,cols:6},
+    {x:-19.5,z:.2,w:4.9,h:13.8,d:1.25,c:0x9a9a91,rows:16,cols:6},
+    {x:-24.5,z:-7.2,w:6.4,h:15.4,d:1.45,c:0x7e898b,rows:18,cols:7},
+    {x:-27.8,z:5.6,w:5.8,h:12.1,d:1.35,c:0xa69c8d,rows:14,cols:7},
+    {x:-33,z:-2.6,w:7.8,h:18.2,d:1.75,c:0x87969a,rows:20,cols:8},
+    {x:-37,z:6.5,w:8.2,h:16.2,d:1.8,c:0x9d9b91,rows:18,cols:8}
   ];
   const windowMats=[
     new THREE.MeshStandardMaterial({color:0x314b57,roughness:.24,metalness:.18,emissive:0x101d22,emissiveIntensity:.12}),
@@ -839,7 +852,7 @@ function buildKitchen(){
     const penthouse=new THREE.Mesh(new THREE.BoxGeometry(b.d*.72,.72,b.w*.25),ledgeMat);
     penthouse.position.set(b.x-.03,b.h-.78,b.z+(bi%2?-.35:.35));exterior.add(penthouse);
     // Instanced recessed-looking glazing keeps the detailed facade inexpensive to render.
-    const count=b.rows*b.cols, geo=new THREE.BoxGeometry(.025,.145,.115);
+    const count=b.rows*b.cols, geo=new THREE.BoxGeometry(.03,.27,.22);
     const panes=new THREE.InstancedMesh(geo,windowMats[bi%windowMats.length],count);
     const dummy=new THREE.Object3D();let n=0;
     for(let row=0;row<b.rows;row++)for(let col=0;col<b.cols;col++){
@@ -862,19 +875,31 @@ function buildKitchen(){
   // Street canopy sits between the window and the buildings; trunks and clustered crowns
   // have real volume and overlap naturally as the camera moves.
   const trunkMat=new THREE.MeshStandardMaterial({color:0x655344,roughness:1});
-  const leafMats=[0x526c58,0x667c60,0x78856a].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
-  for(let i=0;i<9;i++){
-    const z=-8.5+i*1.9,x=-10.8-(i%3)*.42,height=2.3+(i%4)*.28;
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055,.09,height,8),trunkMat);
+  const leafMats=[0x526c58,0x60765d,0x718365,0x7c896d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+  // Fewer, finer street trees leave the architecture visible between the crowns.
+  for(let i=0;i<5;i++){
+    const z=-6.8+i*3.05,x=-12.2-(i%2)*.38,height=2.35+(i%3)*.24;
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.075,height,10),trunkMat);
     trunk.position.set(x,height/2-.15,z);exterior.add(trunk);
-    for(let j=0;j<5;j++){
-      const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.48+(j%3)*.12,1),leafMats[(i+j)%leafMats.length]);
-      crown.position.set(x+(j%2-.5)*.42,height-.05+(j%3)*.18,z+(j-2)*.22);crown.scale.set(1.15,.88,1);exterior.add(crown);
+    for(let j=0;j<9;j++){
+      const angle=j*2.399+(i*.37),ring=j<6?.34:.18;
+      const radius=.29+(j%3)*.045;
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(radius,16,12),leafMats[(i+j)%leafMats.length]);
+      crown.position.set(x+Math.cos(angle)*ring,height-.02+(j%4)*.13,z+Math.sin(angle)*ring);
+      crown.scale.set(1.05,.88,.98);exterior.add(crown);
     }
   }
   // A distant street plane anchors the scene; the glazing itself remains subtly reflective.
-  const street=new THREE.Mesh(new THREE.PlaneGeometry(42,26),new THREE.MeshStandardMaterial({color:0x777a73,roughness:1}));
-  street.rotation.x=-Math.PI/2;street.position.set(-22,-.12,-1);exterior.add(street);
+  const street=new THREE.Mesh(new THREE.PlaneGeometry(46,30),new THREE.MeshStandardMaterial({color:0x666d6c,roughness:.98}));
+  street.rotation.x=-Math.PI/2;street.position.set(-25,-.12,-1);exterior.add(street);
+  // Fine floor bands and deeper window reveals keep the distant facades from reading as blank boxes.
+  buildingSpecs.forEach(b=>{
+    for(let row=3;row<b.rows;row+=3){
+      const y=-1.25+1.0+row*((b.h-2.1)/Math.max(1,b.rows-1))-.17;
+      const band=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,b.w*.84),ledgeMat);
+      band.position.set(b.x+b.d/2+.025,y,b.z);exterior.add(band);
+    }
+  });
   g.add(exterior);
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshPhysicalMaterial({
     color:0xdce7e7,transparent:true,opacity:.075,roughness:.12,metalness:.08,
