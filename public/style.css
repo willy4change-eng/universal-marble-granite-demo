@@ -122,8 +122,8 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 /* intro */
 #intro{position:fixed;inset:0;z-index:100;background:#050506;transition:opacity .9s ease,visibility .9s;animation:introFail 0s 12s forwards}
 #intro.out{opacity:0;pointer-events:none}#intro.off{display:none}#intro canvas{position:absolute;inset:0;display:block}
-#intro-sub{position:absolute;left:0;right:0;text-align:center;font:500 12px var(--sans);letter-spacing:.5em;text-transform:uppercase;color:var(--acc2);opacity:0;transform:translateY(8px);transition:opacity 1s,transform 1s,letter-spacing 2s;text-shadow:0 0 20px #ff9a4d88;padding-left:.5em}
-#intro-sub.show{opacity:.9;transform:none;letter-spacing:.62em}#intro-sub i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--acc);margin:0 14px 2px;box-shadow:0 0 10px var(--acc)}
+#intro-sub{position:absolute;left:18px;right:18px;text-align:center;font:600 10px var(--sans);letter-spacing:.34em;text-transform:uppercase;color:#e8d2aa;opacity:0;transform:translateY(10px);transition:opacity .9s,transform .9s,letter-spacing 1.4s;text-shadow:0 0 22px #d4a96c66;padding-left:.34em;line-height:1.8}
+#intro-sub.show{opacity:.94;transform:none;letter-spacing:.42em}#intro-sub i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#e7c58e;margin:0 12px 2px;box-shadow:0 0 12px #e7c58e}
 #skip{position:absolute;right:clamp(16px,3vw,36px);bottom:calc(24px + env(safe-area-inset-bottom));background:none;border:1px solid var(--line);color:var(--mute);font:500 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;border-radius:999px;cursor:pointer;transition:.25s}#skip:hover{color:var(--ink);border-color:var(--acc)}
 @keyframes introFail{to{opacity:0;visibility:hidden}}
 @keyframes failShow{to{opacity:1;transform:none}}
@@ -331,3 +331,4 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
 #sr-wrap .sr-finish button{border:1px solid rgba(220,184,112,.24);border-radius:999px;background:#171513;color:#d7c9b5;padding:8px 13px;font:600 10px var(--sans);cursor:pointer}
 #sr-wrap .sr-finish button.on{background:linear-gradient(135deg,#e5c58c,#bd8748);border-color:#e5c58c;color:#1b140c}
 #sr-wrap .sr-finish button:focus-visible{outline:2px solid #e5c58c;outline-offset:2px}
+\n@media(max-width:600px){#intro-sub{font-size:8px;letter-spacing:.2em;padding-inline:10px}#intro-sub.show{letter-spacing:.25em}}\n
