@@ -1086,11 +1086,19 @@ function buildSpa(){
   floorShadow(g,4.65,-5.12,3.85,.78,.22);
   const plinthReveal=new THREE.Mesh(new THREE.TorusGeometry(1.015,.009,8,96),mats.brass);
   plinthReveal.scale.z=.72;plinthReveal.rotation.x=Math.PI/2;plinthReveal.position.set(2.2,.084,0);g.add(plinthReveal);
-  // A compact floating shower bench sits fully inside the glass line,
-  // leaving the entry clear and keeping the wet-room circulation believable.
-  softBox(g,1.12,.22,.46,mats.dark,7.18,.34,4.02,.045);
-  softStoneBox(g,1.18,.075,.52,'travertino-navona',7.18,.485,4.02,'spa',.035);
-  box(g,.72,.045,.32,mats.dark,7.18,.19,4.02);
+  // A tailored floating shower perch: thick mitered stone seat, shadow-gap
+  // underside and two recessed bronze supports keep the entry and floor clear.
+  softBox(g,1.16,.19,.48,mats.dark,7.18,.325,4.02,.045);
+  softStoneBox(g,1.22,.085,.55,'travertino-navona',7.18,.455,4.02,'spa',.035);
+  const benchEdge=new THREE.Mesh(new THREE.BoxGeometry(1.12,.012,.018),mats.brass);
+  benchEdge.position.set(7.18,.414,4.292);g.add(benchEdge);
+  for(const x of [6.78,7.58]){
+    const support=new THREE.Mesh(new THREE.BoxGeometry(.055,.22,.07),mats.brass);
+    support.position.set(x,.205,4.0);g.add(support);
+  }
+  const benchGlow=new THREE.Mesh(new THREE.BoxGeometry(.82,.012,.025),new THREE.MeshBasicMaterial({color:0xffd6a0,toneMapped:false}));
+  benchGlow.position.set(7.18,.095,4.245);g.add(benchGlow);
+  const benchWash=new THREE.PointLight(0xffd2a0,.22,1.35,2);benchWash.position.set(7.18,.22,3.92);g.add(benchWash);
   // A quiet inset shower floor differentiates the wet zone from the main room.
   const showerFloor=new THREE.Mesh(new THREE.PlaneGeometry(1.42,2.12),mats['travertino-navona']);
   showerFloor.rotation.x=-Math.PI/2;showerFloor.position.set(7.18,.014,3.38);g.add(showerFloor);
@@ -1102,6 +1110,11 @@ function buildSpa(){
   const showerSlab=stonePlane(g,2.55,2.92,'travertino-navona',7.965,1.62,3.28,'spa',Math.PI/2);
   showerSlab.material=showerSlab.material.clone();
   showerSlab.material.roughness=.34;
+  showerSlab.material.bumpScale=.012;
+  // Fine vertical bookmatch seam and slim edge profiles make the full-height
+  // slab installation read as cut stone panels rather than a single flat texture.
+  const slabJoint=new THREE.Mesh(new THREE.BoxGeometry(.012,2.88,.012),new THREE.MeshStandardMaterial({color:0x9c896f,roughness:.9}));
+  slabJoint.position.set(7.944,1.62,3.28);g.add(slabJoint);
   for(const z of [1.98,4.58]){
     const reveal=new THREE.Mesh(new THREE.BoxGeometry(.025,2.96,.025),mats.brass);
     reveal.position.set(7.94,1.62,z);g.add(reveal);
@@ -1110,17 +1123,18 @@ function buildSpa(){
   box(g,.04,2.6,2.4,mats.glass,W/2-1.6,1.3,3.4);
   box(g,1.6,2.6,.04,mats.glass,W/2-.8,1.3,2.2);
   box(g,.05,2.65,.05,mats.brass,W/2-1.6,1.3,2.2);
-  // Rain head is mounted fully inside the glass enclosure and aligned to the stone wall.
-  const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.025,48),mats.steel);
+  // Oversized square rain head with a fine brushed-brass perimeter and a
+  // satin-metal face. Its thin profile reads as a premium ceiling-style fitting.
+  const showerHead=new THREE.Mesh(new THREE.BoxGeometry(.43,.035,.43),mats.brass);
   showerHead.position.set(7.34,2.62,3.3);g.add(showerHead);
-  const rainFace=new THREE.Mesh(new THREE.CircleGeometry(.172,48),new THREE.MeshStandardMaterial({color:0xd7d4ce,roughness:.28,metalness:.72}));
-  rainFace.rotation.x=-Math.PI/2;rainFace.position.set(7.34,2.603,3.3);g.add(rainFace);
+  const rainFace=new THREE.Mesh(new THREE.BoxGeometry(.392,.012,.392),new THREE.MeshStandardMaterial({color:0xd8d5ce,roughness:.34,metalness:.62}));
+  rainFace.position.set(7.34,2.598,3.3);g.add(rainFace);
   const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.42,16),mats.brass);
   showerArm.rotation.z=Math.PI/2;showerArm.position.set(7.56,2.62,3.3);g.add(showerArm);
-  // Dense, individually recessed silicone jets make the rain plate read at close range.
-  for(let row=0;row<7;row++)for(let col=0;col<7;col++){
-    const jet=new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),mats.dark);
-    jet.position.set(7.34+(col-3)*.043,2.594,3.3+(row-3)*.043);g.add(jet);
+  // Individually recessed silicone outlets in a precise nine-by-nine pattern.
+  for(let row=0;row<9;row++)for(let col=0;col<9;col++){
+    const jet=new THREE.Mesh(new THREE.SphereGeometry(.0065,8,6),mats.dark);
+    jet.position.set(7.34+(col-4)*.043,2.588,3.3+(row-4)*.043);g.add(jet);
   }
   // A braided flexible hose loops naturally from the thermostatic rail to the hand set.
   const hosePath=new THREE.CatmullRomCurve3([
@@ -1136,8 +1150,15 @@ function buildSpa(){
   box(g,.04,.62,.9,mats.dark,7.72,1.72,1.9);
   box(g,.035,.54,.78,mats['travertino-navona'],7.69,1.72,1.9);
   box(g,.055,.035,.84,mats.brass,7.65,1.42,1.9);
-  const showerControl=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.045,32),mats.brass);showerControl.rotation.z=Math.PI/2;showerControl.position.set(7.42,1.12,2.52);g.add(showerControl);
+  // Thermostatic mixer: clean round escutcheon, tactile temperature dial
+  // and a short lever aligned with the handheld outlet.
+  const mixerPlate=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,40),mats.brass);
+  mixerPlate.rotation.z=Math.PI/2;mixerPlate.position.set(7.42,1.12,2.52);g.add(mixerPlate);
+  const mixerInset=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.039,40),new THREE.MeshStandardMaterial({color:0x9d8053,roughness:.3,metalness:.82}));
+  mixerInset.rotation.z=Math.PI/2;mixerInset.position.set(7.397,1.12,2.52);g.add(mixerInset);
   const controlStem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.24,16),mats.brass);controlStem.position.set(7.42,1.3,2.52);g.add(controlStem);
+  const tempMark=new THREE.Mesh(new THREE.BoxGeometry(.008,.075,.012),mats.warmGlow);
+  tempMark.position.set(7.39,1.12,2.52);g.add(tempMark);
   const handRail=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,14),mats.brass);handRail.position.set(7.42,1.92,2.72);g.add(handRail);
   const handShower=new THREE.Mesh(new THREE.CylinderGeometry(.065,.045,.22,20),mats.steel);handShower.position.set(7.42,2.42,2.72);handShower.rotation.z=-.18;g.add(handShower);
   const glassTop=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,2.35),mats.brass);glassTop.position.set(6.4,2.62,3.4);g.add(glassTop);
