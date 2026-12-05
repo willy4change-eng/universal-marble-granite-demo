@@ -467,9 +467,11 @@ function buildGallery(){
   };
   sideDisplay('left',-2.65,'travertino-navona','TRAVERTINE');
   sideDisplay('left',2.25,'onice-miele','HONEY ONYX');
-  sideDisplay('right',-2.65,'arabescato-corchia','ARABESCATO');
-  // Pull the dark feature slab toward the gallery center to leave a clear gap by the kitchen door.
-  sideDisplay('right',1.05,'nero-marquina','NERO MARQUINA');
+  // Re-space the right-wall feature stones as a pair, leaving a broad, unobstructed
+  // approach to the kitchen doorway at z=4.25. The dark slab now sits well away
+  // from the door rather than crowding its entry zone.
+  sideDisplay('right',-3.45,'arabescato-corchia','ARABESCATO');
+  sideDisplay('right',-0.25,'nero-marquina','NERO MARQUINA');
 
   // A low central material island presents hand-sized samples at a comfortable
   // viewing height, with generous circulation around all four sides.
