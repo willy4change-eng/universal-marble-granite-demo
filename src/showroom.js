@@ -901,6 +901,28 @@ function buildKitchen(){
     }
   });
   g.add(exterior);
+  // Load a licensed real NYC streetscape as the distant view; the window frame,
+  // glazing and camera remain fully 3D. If the image is unavailable, the modeled
+  // city exterior above stays visible as a graceful fallback.
+  const streetViewLoader=new THREE.TextureLoader();
+  streetViewLoader.setCrossOrigin('anonymous');
+  streetViewLoader.load(
+    'https://images.pexels.com/photos/7078707/pexels-photo-7078707.jpeg?auto=compress&cs=tinysrgb&w=1800',
+    texture=>{
+      texture.colorSpace=THREE.SRGBColorSpace;
+      texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      exterior.children.forEach(child=>{child.visible=false;});
+      const photoView=new THREE.Mesh(
+        new THREE.PlaneGeometry(9.2,6.13),
+        new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
+      );
+      photoView.rotation.y=Math.PI/2;
+      photoView.position.set(-14.25,2.12,-9.05);
+      exterior.add(photoView);
+    },
+    undefined,
+    error=>console.warn('Photographic window view unavailable; keeping the modeled city view.',error)
+  );
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5,2.7),new THREE.MeshPhysicalMaterial({
     color:0xdce7e7,transparent:true,opacity:.075,roughness:.12,metalness:.08,
     transmission:.12,thickness:.025,side:THREE.DoubleSide,depthWrite:false
