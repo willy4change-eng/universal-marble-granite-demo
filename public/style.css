@@ -542,3 +542,85 @@ dl{margin:0 0 16px;border-top:1px solid var(--line)}dl div{display:flex;gap:20px
   #sr-wrap .sr-zoom button { width: 38px; height: 38px; }
   #sr-wrap .sr-lighting { top: calc(52px + env(safe-area-inset-top)); right: 9px; }
 }
+
+
+/* Surface Studio refinement: clearer room composition, richer stone rendering and fixed-header anchor clearance. */
+#surface-studio{scroll-margin-top:112px}
+#surface-studio>.head{position:relative;z-index:1;margin-bottom:38px}
+#surface-studio>.head .eyebrow{margin-bottom:14px}
+#surface-studio>.head h2{max-width:760px}
+#surface-studio>.head .sub{max-width:680px}
+.studio-shell{grid-template-columns:minmax(0,1.55fr) minmax(320px,.78fr);border-color:rgba(220,184,112,.22);box-shadow:0 28px 90px #0008,0 1px 0 #ffffff0b inset;background:#090909}
+.studio-stage{min-height:570px;background:#b9ad9c;box-shadow:inset -1px 0 #fff2}
+.studio-room{background:linear-gradient(180deg,#e5dfd4 0 60%,#b9ad9d 60% 100%)}
+.studio-room:before{height:62%;background:
+  radial-gradient(ellipse at 52% 4%,#fff9 0,transparent 52%),
+  linear-gradient(90deg,transparent 0 6.8%,#6f625333 7% 7.35%,transparent 7.6% 100%),
+  linear-gradient(180deg,#e9e3d8 0%,#d2c9bc 100%)}
+.studio-window{border:10px solid #65594d;border-bottom-width:13px;background:
+  linear-gradient(90deg,transparent 49%,#7a7064 49.4% 50.6%,transparent 51%),
+  linear-gradient(180deg,transparent 49%,#7a7064 49.4% 50.6%,transparent 51%),
+  linear-gradient(135deg,#cbd8d5,#f5f0e5 58%,#b9cbc7);
+  box-shadow:0 0 0 2px #f1e9dd,0 18px 35px #40372b35,inset 0 0 22px #fff8}
+.studio-window:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#fff5,transparent 45%,#6d827522);pointer-events:none}
+.studio-cabinet.upper{background:linear-gradient(110deg,#b3a48e,#887b69 55%,#766b5e);box-shadow:0 14px 28px #42372c40;border:1px solid #756858}
+.studio-cabinet.upper:after{background:
+  linear-gradient(90deg,transparent 32.6%,#5a5045 32.8% 33.2%,transparent 33.4% 65.8%,#5a5045 66% 66.4%,transparent 66.6%),
+  linear-gradient(180deg,#ffffff12,transparent 40%,#00000010)}
+.studio-backsplash{top:48%;height:13%;opacity:1;filter:none;box-shadow:inset 0 8px 14px #0001,inset 0 -5px 10px #0002}
+.studio-counter{top:60.4%;height:17px;border-top:2px solid #fff9;border-bottom:3px solid #7f7466;box-shadow:0 7px 13px #201a1540}
+.studio-island{left:17%;right:13%;top:69%;height:23%;filter:drop-shadow(0 24px 18px #28201855)}
+.island-top{top:-18px;height:25px;transform:perspective(240px) rotateX(8deg) skewX(-16deg);border:1px solid #fff9;box-shadow:inset 0 2px 3px #fff8,inset 0 -3px 5px #0002}
+.studio-island .island-front{border:1px solid #786d5e;box-shadow:inset 0 1px #fff5}
+.studio-island .island-front:after{background:linear-gradient(100deg,#0002,transparent 26%,#fff2 52%,transparent 76%),repeating-linear-gradient(90deg,transparent 0 24%,#665b4d18 24.2% 24.5%,transparent 24.8%)}
+.studio-island .island-side{background:linear-gradient(90deg,#766b5d,#51483e);box-shadow:inset 3px 0 #ffffff16}
+.studio-floor{height:10%;opacity:.72;background:
+  repeating-linear-gradient(90deg,transparent 0 24.8%,#665b4b22 25% 25.2%,transparent 25.4% 50%),
+  repeating-linear-gradient(0deg,transparent 0 48%,#665b4b18 49% 49.5%,transparent 50%),
+  linear-gradient(#b9ad9d,#998a78)}
+.studio-caption{left:28px;bottom:24px;padding:12px 17px;border:1px solid #ffffff44;border-radius:13px;background:linear-gradient(110deg,#f5eee2dd,#e4d9c9bb);backdrop-filter:blur(8px);box-shadow:0 10px 24px #3b302433}
+.studio-caption span{color:#716354}
+.studio-caption b{font-size:27px;color:#28231e}
+.studio-note{top:20px;right:20px;padding:9px 13px;background:#f8f4ecdd;border:1px solid #fff9;box-shadow:0 6px 18px #3b302422;letter-spacing:.06em}
+.studio-controls{padding:32px 30px;background:radial-gradient(ellipse at 100% 0,#241a12 0,transparent 42%),linear-gradient(155deg,#11100f,#080809 78%);gap:27px}
+.studio-step{min-width:0}
+.studio-step small,.studio-selected>span{font-size:10px;letter-spacing:.2em}
+.studio-step h3{font-size:25px;margin:5px 0 14px}
+.studio-options button{min-height:40px;padding:9px 15px;transition:background .2s,border-color .2s,transform .2s}
+.studio-options button:hover,.studio-stones button:hover{border-color:#c18a4e;background:#211911;transform:translateY(-1px)}
+.studio-options button:focus-visible,.studio-stones button:focus-visible,.studio-selected .btn:focus-visible{outline:2px solid #f3b76c;outline-offset:3px}
+.studio-stones{gap:9px}
+.studio-stones button{min-height:58px;border-radius:13px;padding:10px 11px;background:linear-gradient(145deg,#1b1917,#121111);border-color:#ffffff16}
+.studio-stones button.active{background:linear-gradient(145deg,#2a1c11,#18120e);box-shadow:0 0 0 1px #c7833c inset,0 7px 20px #0004}
+.studio-stones i{width:30px;height:30px;flex-basis:30px;box-shadow:inset 0 1px 4px #fff5,0 2px 6px #0007}
+.studio-stones span{font-size:12px}
+.studio-selected{padding-top:22px}
+.studio-selected b{font-size:25px}
+.studio-selected p{font-size:13px;line-height:1.65}
+.studio-selected .btn{min-height:48px;border-radius:13px}
+.studio-stage[data-room="bath"] .studio-backsplash{top:51%;height:12%}
+.studio-stage[data-room="bath"] .studio-counter{top:62%;left:8%;right:8%;height:16px}
+.studio-stage[data-room="bath"] .studio-island{left:22%;right:20%;top:70%;height:18%}
+.studio-stage[data-room="fireplace"] .studio-backsplash{top:20%;height:46%;box-shadow:0 14px 30px #30271f44,inset 0 0 0 1px #fff5}
+.studio-stage[data-room="fireplace"] .studio-counter{display:none}
+.studio-stage[data-room="fireplace"] .studio-island{left:20%;right:20%;top:78%;height:9%}
+.studio-stage[data-finish="honed"] .studio-backsplash,
+.studio-stage[data-finish="honed"] .studio-counter,
+.studio-stage[data-finish="honed"] .studio-island .island-top,
+.studio-stage[data-finish="honed"] .studio-island .island-front{filter:saturate(.62) brightness(.91)}
+@media(max-width:900px){
+  #surface-studio{scroll-margin-top:100px}
+  .studio-shell{grid-template-columns:1fr}
+  .studio-stage{min-height:500px}
+  .studio-controls{padding:26px}
+}
+@media(max-width:600px){
+  #surface-studio{padding-top:108px}
+  .studio-stage{min-height:390px}
+  .studio-controls{padding:20px 17px;gap:22px}
+  .studio-step h3{font-size:22px}
+  .studio-stones button{min-height:56px;padding:9px}
+  .studio-caption{left:12px;bottom:12px;padding:9px 12px}
+  .studio-caption b{font-size:19px}
+  .studio-note{top:12px;right:12px;font-size:8px}
+}
