@@ -913,11 +913,11 @@ function buildKitchen(){
       texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
       exterior.children.forEach(child=>{child.visible=false;});
       const photoView=new THREE.Mesh(
-        new THREE.PlaneGeometry(9.2,6.13),
+        new THREE.PlaneGeometry(10,6.67),
         new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide})
       );
       photoView.rotation.y=Math.PI/2;
-      photoView.position.set(-14.25,2.12,-9.05);
+      photoView.position.set(-11.85,2.0,-5.85);
       exterior.add(photoView);
     },
     undefined,
