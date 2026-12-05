@@ -14,8 +14,8 @@ const smooth = t => t * t * (3 - 2 * t);
 export function initHero(canvas, opts = {}){
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); } catch { return null; }
-  const small = innerWidth < 760, N = small ? 240 : 560;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1 : 1.2));
+  const small = innerWidth < 760, N = small ? 150 : 360;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? .85 : 1.05));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x040405);
   const camera = new THREE.PerspectiveCamera(38, 1, .1, 60); camera.position.set(0, 0, 11);
@@ -56,21 +56,21 @@ export function initHero(canvas, opts = {}){
   const dummy = new THREE.Object3D();
   const GROUP_POS = small ? [[0, 1.8, 0], [0, 1.3, -1], [0, 0, -2], [0, 1.4, 0]] : [[2.5, 0, 0], [0, .3, -.5], [0, 0, -1.5], [2.3, -.2, 0]];
 
-  let introGo = !opts.delayIntro, mx = 0, my = 0, tmx = 0, tmy = 0, intro = 0, paused = false, last = performance.now(), scrollF = 0;
+  let introGo = !opts.delayIntro, mx = 0, my = 0, tmx = 0, tmy = 0, intro = 0, paused = false, inView = true, last = performance.now(), scrollF = 0;
   addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; });
   function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
   let frameId=0;
   function scheduleFrame(){
-    if(!paused&&!document.hidden&&!frameId)frameId=requestAnimationFrame(frame);
+    if(!paused&&inView&&!document.hidden&&!frameId)frameId=requestAnimationFrame(frame);
   }
   function stopFrame(){
     if(frameId){cancelAnimationFrame(frameId);frameId=0;}
   }
   function frame(now){
     frameId=0;
-    if(paused||document.hidden){last=now;return;}
+    if(paused||!inView||document.hidden){last=now;return;}
     scheduleFrame();
     const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
     if (introGo) intro = Math.min(1, intro + dt / 2.8);
@@ -100,6 +100,8 @@ export function initHero(canvas, opts = {}){
     renderer.render(scene, camera);
   }
   scheduleFrame();
+  const viewObserver = new IntersectionObserver(entries=>{inView=!!entries[0]?.isIntersecting;if(!inView)stopFrame();else{last=performance.now();scheduleFrame();}},{threshold:0});
+  viewObserver.observe(canvas);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFrame();else{last=performance.now();scheduleFrame();}});
   return {
     pause: v => { paused=!!v;if(paused)stopFrame();else{last=performance.now();scheduleFrame();} },
