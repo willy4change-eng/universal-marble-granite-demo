@@ -127,7 +127,6 @@ async function main() {
     }
   });
 
-  const navigationStartedAt = Date.now();
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   // Exercise the skip control before the deliberately short cinematic intro
   // completes on its own; then measure the ready page independently.
@@ -238,7 +237,6 @@ async function main() {
   mobile.setDefaultNavigationTimeout(45000);
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
-  const mobileStartedAt = Date.now();
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click({ timeout: 3000 });
   await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
