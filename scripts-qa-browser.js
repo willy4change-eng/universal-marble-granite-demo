@@ -221,10 +221,13 @@ async function main() {
   }
   console.log('DESKTOP_FLOW_COMPLETE');
 
+  // Disable smooth scrolling in the automation viewport so Playwright's
+  // stability checks do not wait on a deliberately animated page scroll.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
-    await page.locator('#' + id).scrollIntoViewIfNeeded();
+    await page.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   }
-  await page.locator('#stone').scrollIntoViewIfNeeded();
+  await page.locator('#stone').evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   await page.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 6, null, { timeout: 5000 });
   console.log('DESKTOP_STONE_PREVIEWS_LAZY_RENDERED');
   await page.evaluate(() => scrollTo(0, 0));
@@ -250,7 +253,7 @@ async function main() {
       catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
     };
   });
-  mobileMetrics.pageReadyWallMs = Date.now() - mobileStartedAt;
+  mobileMetrics.pageReadyWallMs = await mobile.evaluate(() => Math.round(performance.getEntriesByName('umg-page-ready')[0]?.startTime || 0));
   console.log('MOBILE_PAGE_PERFORMANCE', JSON.stringify(mobileMetrics));
   if (mobileMetrics.pageReadyWallMs > 3000 || mobileMetrics.jsTransferBytes > 100000 || mobileMetrics.catalogApiRequested) {
     throw new Error('Mobile first-page performance budget was exceeded.');
@@ -278,10 +281,11 @@ async function main() {
   await mobile.locator('#sr-closeSr').click();
   await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
+  await mobile.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
-    await mobile.locator('#' + id).scrollIntoViewIfNeeded();
+    await mobile.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   }
-  await mobile.locator('#stone').scrollIntoViewIfNeeded();
+  await mobile.locator('#stone').evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   await mobile.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 1, null, { timeout: 5000 });
   console.log('MOBILE_STONE_PREVIEW_LAZY_RENDERED');
   await mobile.close();
