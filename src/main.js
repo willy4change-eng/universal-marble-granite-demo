@@ -6,7 +6,7 @@ let catalog = null;
 let catalogPromise = null;
 async function loadCatalog(){
   if(catalog) return catalog;
-  if(!catalogPromise) catalogPromise=fetch('/api/catalog').then(r=>{if(!r.ok)throw new Error('Catalog unavailable');return r.json();}).then(data=>(catalog=data));
+  if(!catalogPromise) catalogPromise=fetch('/api/catalog').then(r=>{if(!r.ok)throw new Error('Catalog unavailable');return r.json();}).then(data=>(catalog=data)).catch(error=>{catalogPromise=null;throw error;});
   return catalogPromise;
 }
 window.__track = (type, id) => { fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, id }), keepalive:true }).catch(() => {}); };
