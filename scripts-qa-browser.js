@@ -282,6 +282,11 @@ async function main() {
   // treating software-renderer initialization variance as an app hang.
   await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 30000 });
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 30000 });
+  const mobileGpu = await mobile.evaluate(() => {
+    const canvas=document.querySelector('#sr-stage'),gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
+    return gl?.getParameter(gl.RENDERER)||'unavailable';
+  });
+  console.log('MOBILE_WEBGL_RENDERER', mobileGpu);
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
