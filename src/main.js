@@ -11,8 +11,7 @@ const loadDisplayFonts=()=>{
   link.href='https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600;700&display=swap';
   document.head.append(link);
 };
-if('requestIdleCallback' in window)requestIdleCallback(loadDisplayFonts,{timeout:2500});
-else setTimeout(loadDisplayFonts,1500);
+document.addEventListener('DOMContentLoaded',loadDisplayFonts,{once:true});
 
 const $ = id => document.getElementById(id);
 // The public catalogue is already part of this deployment. Keep first paint and
