@@ -233,6 +233,10 @@ async function main() {
   await page.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 6, null, { timeout: 5000 });
   console.log('DESKTOP_STONE_PREVIEWS_LAZY_RENDERED');
   await page.evaluate(() => scrollTo(0, 0));
+  // Stop the desktop hero / WebGL render loop before exercising the mobile
+  // context so two simultaneous scenes do not distort the mobile smoke budget.
+  await page.close();
+  console.log('DESKTOP_PAGE_CLOSED_BEFORE_MOBILE');
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mobileRequests = [];
   mobile.on('request', request => mobileRequests.push(request.url()));
