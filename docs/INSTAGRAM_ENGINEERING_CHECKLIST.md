@@ -12,6 +12,12 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 - **OWNER / PROVIDER DEPENDENCY** — requires owner-approved accounts, configuration, business decisions, or recurring services.
 - **NOT VERIFIED** — source inspection alone is insufficient; requires a runtime, browser, load, security, or recovery test.
 
+## Public-site content and trust audit
+
+- The inspiration gallery is currently concept imagery and is labelled as such; it is not a verified portfolio of completed Universal projects. Replace it only with owner-approved photographs and captions.
+- No customer testimonial/review section is currently published. Do not copy anonymous or conflicting third-party ratings into the site. Before adding reviews, obtain the owner-approved review profile URL and permission for any quoted customer text.
+- A keyboard skip link and a demo data notice are being added as low-risk public-site improvements. The notice is a preview disclosure, not a production privacy policy.
+
 ## Current architecture facts
 
 - Node.js / Express application.

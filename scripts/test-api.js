@@ -1,4 +1,3 @@
-
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -77,6 +76,20 @@ test('API rejects non-JSON, malformed, primitive and oversized request bodies sa
 test('server rejects object coercion in customer text fields', async () => {
   const r = await fetch(base + '/api/appointments', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({name:{toString:'malicious'},email:'valid@example.com'}) });
   assert.equal(r.status, 400);
+});
+
+test('public site exposes keyboard skip navigation and an honest demo data notice', async () => {
+  const home = await fetch(base + '/');
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  assert.match(html, /class=\"skip-link\" href=\"#top\"/);
+  assert.match(html, /href=\"\/privacy\">Demo data notice/);
+  const notice = await fetch(base + '/privacy');
+  assert.equal(notice.status, 200);
+  const body = await notice.text();
+  assert.match(body, /Do not submit real customer/);
+  assert.match(body, /does not upload the room photo/);
+  assert.match(body, /demo disclosure only/);
 });
 
 test('health and public catalog are available', async () => {
