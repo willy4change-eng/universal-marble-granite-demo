@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v=luxury-editorial-13">
+<link rel="modulepreload" href="/assets/main.js">
 </head>
 <body>
 <div id="intro" class="on"><canvas id="introc"></canvas><p id="intro-sub">Natural Stone <i></i> Kitchens · Bathrooms · Fireplaces</p><button id="skip" type="button">Skip intro</button></div>
@@ -201,11 +202,11 @@
     document.body.classList.remove('lock');
   };
   /* Preserve the cinematic intro, with a hard fallback if any script or asset stalls. */
-  var safetyTimer=window.setTimeout(reveal,4200);
+  var safetyTimer=window.setTimeout(reveal,2600);
   window.addEventListener('error',function(){window.clearTimeout(safetyTimer);reveal();});
   window.addEventListener('unhandledrejection',function(){window.clearTimeout(safetyTimer);reveal();});
 })();
 </script>
-<script src="/bundle.js?v=mobile-layout-38" defer></script>
+<script type="module" src="/assets/main.js"></script>
 </body>
 </html>

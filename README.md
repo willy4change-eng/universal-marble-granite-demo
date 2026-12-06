@@ -6,7 +6,8 @@ This repository is intended for a temporary demo deployment only. Do not submit 
 
 ## Demo limitations
 
-- The current Render preview runs on the free web-service plan. Free instances can spin down when idle, so the first request after inactivity may be delayed.
+- The current Render preview runs on the free web-service plan. Free instances can spin down when idle, so the first request after inactivity may be delayed; a code change cannot remove this server wake-up delay. An always-on paid service or a separately hosted static frontend is required to avoid that cold start.
+- The frontend now uses a small ES-module entrypoint, loads the decorative hero and full 3D showroom code on demand, fetches inventory in the background, and caches content-hashed JavaScript chunks for repeat visits. The initial cinematic intro is shorter. The showroom also reuses and merges static geometry, and uses a lighter material path on constrained devices to reduce WebGL work. These changes reduce browser-side work but do not prevent a sleeping Render instance from delaying the first HTML/API response.
 - The preview does not have an approved persistent production database or durable file storage. Do not rely on demo inquiries, bookings, uploaded photos, or other records being retained across restarts or deployments.
 - Email and SMS delivery must not be treated as active until the business owner supplies and approves the sender credentials and verifies the intended staff recipients.
 - The admin area is protected by a server-side `ADMIN_TOKEN` environment variable. This is a demo access mechanism, not a separate owner-managed account system. Do not publish or share the token. The owner-only JSON backup export and restore endpoints are available for demo recovery; restore preserves the currently verified notification recipients and is not a substitute for scheduled off-site backups.

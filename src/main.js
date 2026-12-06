@@ -1,10 +1,14 @@
-import { initHero } from './hero3d.js';
-import { openShowroom } from './showroom.js';
 import { stoneCanvas } from './stones.js';
 import { playIntro } from './intro.js';
 
 const $ = id => document.getElementById(id);
 let catalog = null;
+let catalogPromise = null;
+async function loadCatalog(){
+  if(catalog) return catalog;
+  if(!catalogPromise) catalogPromise=fetch('/api/catalog').then(r=>{if(!r.ok)throw new Error('Catalog unavailable');return r.json();}).then(data=>(catalog=data)).catch(error=>{catalogPromise=null;throw error;});
+  return catalogPromise;
+}
 window.__track = (type, id) => { fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, id }), keepalive:true }).catch(() => {}); };
 const track = window.__track;
 
@@ -25,7 +29,7 @@ const ICONS = {
 };
 
 async function init(){
-  try { const r = await fetch('/api/catalog'); if (!r.ok) throw 0; catalog = await r.json(); } catch { document.body.classList.add('ready'); return; }
+  try { catalog = await loadCatalog(); } catch { document.body.classList.add('ready'); return; }
   const b = catalog.business;
   const projectSelect = $('a-project'); if (projectSelect) catalog.projects.forEach(p => { const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; projectSelect.appendChild(o); });
   document.querySelectorAll('[data-b]').forEach(el => { const v = b[el.dataset.b]; if (v) el.textContent = v; });
@@ -70,22 +74,25 @@ async function init(){
   });
   sw.addEventListener('click',e=>{const f=e.target.closest('[data-fav]'),c=e.target.closest('[data-compare]');if(f){const id=f.dataset.fav;saved.has(id)?saved.delete(id):saved.add(id);f.classList.toggle('on',saved.has(id));f.textContent=saved.has(id)?'♥ Saved':'♡ Save';}if(c){const id=c.dataset.compare;if(compared.has(id))compared.delete(id);else if(compared.size<3)compared.add(id);else{$('compare-notice').textContent='You can compare three stones at a time. Remove one to add another.';return;}c.classList.toggle('on',compared.has(id));c.textContent=compared.has(id)?'✓ Added':'＋ Compare';refreshStoneTools();}});
   $('compare-clear')?.addEventListener('click',()=>{compared.clear();sw.querySelectorAll('[data-compare]').forEach(b=>{b.classList.remove('on');b.textContent='＋ Compare';});refreshStoneTools();});
-  // Inventory is populated only from the stock feed, never inferred from sample renders.
-  try {
-    const ir = await fetch('/api/inventory'); const inv = await ir.json();
-    const list = $('inventory-list'), stamp = $('inventory-updated');
-    if (inv.updatedAt) stamp.textContent = 'Stock feed updated ' + new Date(inv.updatedAt).toLocaleString() + '. Confirm availability with the shop before purchase.';
-    if (Array.isArray(inv.items) && inv.items.length) {
-      inv.items.filter(x => x.status !== 'hidden' && x.quantity > 0).forEach(x => {
-        const card = document.createElement('article'); card.className='card glass';
-        const h=document.createElement('h3');h.textContent=x.name;
-        const p=document.createElement('p');p.textContent=[x.material,x.finish].filter(Boolean).join(' · ');
-        const q=document.createElement('p');q.textContent='Available: '+x.quantity+' '+(x.unit||'slabs');
-        card.append(h,p,q);list.appendChild(card);
-      });
-      if (!list.children.length) stamp.textContent='The latest stock feed reports no currently available items.';
-    }
-  } catch { $('inventory-updated').textContent='Live stock could not be loaded. Please ask the shop to confirm availability.'; }
+  // Inventory is non-critical: fetch it in the background so it cannot delay form setup or page interaction.
+  (async()=>{
+    try {
+      const ir = await fetch('/api/inventory'); const inv = await ir.json();
+      const list = $('inventory-list'), stamp = $('inventory-updated');
+      if (inv.updatedAt) stamp.textContent = 'Stock feed updated ' + new Date(inv.updatedAt).toLocaleString() + '. Confirm availability with the shop before purchase.';
+      if (Array.isArray(inv.items) && inv.items.length) {
+        inv.items.filter(x => x.status !== 'hidden' && x.quantity > 0).forEach(x => {
+          const card = document.createElement('article'); card.className='card glass';
+          const h=document.createElement('h3');h.textContent=x.name;
+          const p=document.createElement('p');p.textContent=[x.material,x.finish].filter(Boolean).join(' · ');
+          const q=document.createElement('p');q.textContent='Available: '+x.quantity+' '+(x.unit||'slabs');
+          card.append(h,p,q);list.appendChild(card);
+        });
+        if (!list.children.length) stamp.textContent='The latest stock feed reports no currently available items.';
+      }
+    } catch { $('inventory-updated').textContent='Live stock could not be loaded. Please ask the shop to confirm availability.'; }
+  
+  })();
   // Interactive surface studio: uses the approved illustrative stone catalogue only.
   const studio=$('studio-stage'), studioStones=$('studio-stones');
   if(studio&&studioStones){
@@ -207,24 +214,31 @@ document.querySelectorAll('[data-mag]').forEach(el => {
 });
 
 let hero = null;
-let heroStarted = false;
+let heroLoadPromise = null;
 function ensureHero(){
-  if (heroStarted) return hero;
-  heroStarted = true;
-  try { hero = initHero($('bg'), { delayIntro:true }); }
-  catch (error) { console.warn('Decorative hero animation unavailable; continuing with the website.', error); }
-  if (!hero) $('bg').style.display = 'none';
-  else if ($('sr-wrap')?.classList.contains('open')) hero.pause(true);
-  return hero;
+  if(heroLoadPromise) return heroLoadPromise;
+  heroLoadPromise = import('./hero3d.js').then(({initHero})=>{
+    hero = initHero($('bg'), { delayIntro:true });
+    if(!hero) $('bg').style.display = 'none';
+    else if($('sr-wrap')?.classList.contains('open')) hero.pause(true);
+    return hero;
+  }).catch(error=>{
+    console.warn('Decorative hero animation unavailable; continuing with the website.', error);
+    $('bg').style.display = 'none';
+    return null;
+  });
+  return heroLoadPromise;
 }
 async function startShowroom(from){
-  // A fast visitor can click before the catalog request finishes. Never silently
-  // discard that first click; fetch the small catalog and continue into the room.
-  if(!catalog){
-    try{const r=await fetch('/api/catalog');if(!r.ok)throw new Error('Catalog unavailable');catalog=await r.json();}
-    catch(error){console.error('Showroom catalog could not be loaded:',error);return;}
+  const wrap=$('sr-wrap'), loader=$('sr-loading');
+  wrap.classList.add('open'); document.body.classList.add('lock'); loader?.classList.add('show');
+  try{
+    const [cat, showroomModule]=await Promise.all([loadCatalog(),import('./showroom.js')]);
+    catalog=cat;track('cta',from);hero&&hero.pause(true);showroomModule.openShowroom(catalog);
+  }catch(error){
+    console.error('Showroom could not be loaded:',error);
+    loader?.classList.remove('show');$('sr-nogl').classList.add('show');
   }
-  track('cta',from);hero&&hero.pause(true);openShowroom(catalog);
 }
 document.querySelectorAll('[data-showroom]').forEach(b => b.addEventListener('click', () => startShowroom(b.dataset.showroom)));
 const wrap = $('sr-wrap'); new MutationObserver(() => { if (!wrap.classList.contains('open')) hero && hero.pause(false); }).observe(wrap, { attributes:true, attributeFilter:['class'] });
@@ -290,7 +304,11 @@ function runIntro(replay = false){
     document.body.classList.remove('lock');
     // Paint the real page first; initialize the decorative WebGL hero afterward.
     if (hero) hero.go(!!replay);
-    else setTimeout(() => { const h = ensureHero(); if (h) h.go(!!replay); }, 250);
+    else {
+      const startHero=()=>ensureHero().then(h=>h&&h.go(!!replay));
+      if ('requestIdleCallback' in window) requestIdleCallback(startHero,{timeout:1400});
+      else setTimeout(startHero,350);
+    }
   };
   const finish = () => {
     if (finished) return;
@@ -301,7 +319,7 @@ function runIntro(replay = false){
     document.body.classList.remove('lock');
   };
   // Never let the decorative intro hold the actual website hostage.
-  safetyTimer = setTimeout(finish, 2800);
+  safetyTimer = setTimeout(finish, 2200);
   try { playIntro({ onReveal: reveal, onDone: finish }); }
   catch (error) {
     console.warn('Cinematic intro unavailable; showing the full website.', error);
