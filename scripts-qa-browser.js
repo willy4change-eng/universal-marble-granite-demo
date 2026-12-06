@@ -299,7 +299,11 @@ async function main() {
   const navBefore = await mobileNav.evaluate(nav => ({ clientWidth:nav.clientWidth, scrollWidth:nav.scrollWidth, overflowX:getComputedStyle(nav).overflowX }));
   if (navBefore.scrollWidth > navBefore.clientWidth + 1 && !['auto','scroll'].includes(navBefore.overflowX)) throw new Error('Mobile navigation links are clipped without a horizontal scroll affordance.');
   await mobileNav.evaluate(nav => { nav.scrollLeft = nav.scrollWidth; });
-  if (!(await mobileNav.locator('a[href="#visit"]').isVisible())) throw new Error('The final mobile navigation link cannot be reached.');
+  const visitLinkVisible = await mobileNav.locator('a[href="#visit"]').evaluate(link => {
+    const nav = link.closest('nav'), linkRect = link.getBoundingClientRect(), navRect = nav.getBoundingClientRect();
+    return linkRect.left >= navRect.left - 1 && linkRect.right <= navRect.right + 1;
+  });
+  if (!visitLinkVisible) throw new Error('The final mobile navigation link cannot be scrolled fully into view.');
   await mobileNav.evaluate(nav => { nav.scrollLeft = 0; });
   console.log('MOBILE_NAVIGATION_SCROLL_REACHABLE_OK', JSON.stringify(navBefore));
   const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
