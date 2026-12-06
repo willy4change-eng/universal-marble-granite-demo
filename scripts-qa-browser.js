@@ -156,7 +156,11 @@ async function main() {
   await page.locator('#sr-closeSr').click();
   await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
 
-  await page.locator('#replay').scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    document.querySelector('#replay').scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  await page.waitForTimeout(1000);
   const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   console.log('PREFERS_REDUCED_MOTION', reducedMotion);
   console.log('REPLAY_LINK_BEFORE', await page.locator('#replay').evaluate(link => { const rect=link.getBoundingClientRect(); const top=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2); return { visible: !!(link.offsetWidth || link.offsetHeight), introClass: document.querySelector('#intro').className, bodyClass: document.body.className, hash: location.hash, handlerHit: window.__UMG_QA_REPLAY_HANDLER || false, topElement: top?.tagName, topId: top?.id, topClass: top?.className, pointerEvents: getComputedStyle(link).pointerEvents }; }));
