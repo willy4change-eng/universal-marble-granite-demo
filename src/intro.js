@@ -32,7 +32,7 @@ export function playIntro({ onReveal, onDone } = {}){
   const lowPower = coarsePointer || !!connection?.saveData ||
     (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
     (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
-  const targetFrameMs = 1000 / 24;
+  const targetFrameMs = 1000 / 30;
   let lastFrame = 0;
   if (lowPower) {
     // Phones, data-saver users and low-core devices get a still luxury title
@@ -79,7 +79,7 @@ export function playIntro({ onReveal, onDone } = {}){
 
     // sample the wordmark into target points
     const off = document.createElement('canvas'); off.width = w; off.height = h; const o = off.getContext('2d');
-    const WORD = 'UNIVERSAL'; let fs = 200; const family = 'Fraunces, Georgia, serif';
+    const WORD = 'UNIVERSAL'; let fs = 200; const family = 'Cormorant Garamond, Georgia, serif';
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     const mw = o.measureText(WORD).width; fs = Math.floor(fs * Math.min(1, (w * .86) / mw));
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
@@ -120,7 +120,7 @@ export function playIntro({ onReveal, onDone } = {}){
       ctx.globalAlpha=lineAlpha*.55;ctx.strokeStyle='rgba(225,199,154,.72)';ctx.lineWidth=1;
       const ruleW=Math.min(w*.42,420), ruleY=cy+fs*.55;
       ctx.beginPath();ctx.moveTo(w/2-ruleW/2,cy-fs*.62);ctx.lineTo(w/2+ruleW/2,cy-fs*.62);ctx.moveTo(w/2-ruleW/2,ruleY);ctx.lineTo(w/2+ruleW/2,ruleY);ctx.stroke();ctx.globalAlpha=1;
-      const sweepX = w * (-.1 + 1.2 * clamp((t - 2.0) / 1.2)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
+      const sweepX = w * (-.1 + 1.2 * clamp((t - .8) / .65)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
       if (t > .88 && !sub.classList.contains('show')) sub.classList.add('show');
       if (t > T_HOLD) { reveal(); el.classList.add('burst'); }
       for (let i = 0; i < N; i++){
