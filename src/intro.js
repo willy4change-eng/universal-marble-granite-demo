@@ -1,5 +1,3 @@
-[Reading 158 lines from start (total: 158 lines, 0 remaining)]
-
 // Cinematic intro: glowing particles converge into the wordmark, a light sweep, then a burst into the hero.
 const ease = t => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
