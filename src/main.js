@@ -215,8 +215,17 @@ document.querySelectorAll('[data-mag]').forEach(el => {
 
 let hero = null;
 let heroLoadPromise = null;
+const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+const skipDecorativeHero = matchMedia('(pointer: coarse)').matches || !!connection?.saveData ||
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
+  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
 function ensureHero(){
   if(heroLoadPromise) return heroLoadPromise;
+  if(skipDecorativeHero){
+    $('bg').style.display = 'none';
+    heroLoadPromise = Promise.resolve(null);
+    return heroLoadPromise;
+  }
   heroLoadPromise = import('./hero3d.js').then(({initHero})=>{
     hero = initHero($('bg'), { delayIntro:true });
     if(!hero) $('bg').style.display = 'none';
