@@ -10,6 +10,7 @@ const adminToken = process.env.QA_ADMIN_TOKEN || 'qa-only-token-that-is-long-eno
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umg-browser-qa-'));
 let server;
 let browser;
+let serverOutput = '';
 
 async function freePort() {
   return new Promise((resolve, reject) => {
@@ -48,8 +49,7 @@ async function main() {
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
-  let serverOutput = '';
-  server.stdout.on('data', chunk => { serverOutput = (serverOutput + chunk).slice(-6000); });
+    server.stdout.on('data', chunk => { serverOutput = (serverOutput + chunk).slice(-6000); });
   server.stderr.on('data', chunk => { serverOutput = (serverOutput + chunk).slice(-6000); });
   await waitReady(base);
 
