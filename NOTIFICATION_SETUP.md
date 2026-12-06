@@ -11,8 +11,9 @@ Render Free web services block outbound SMTP ports 25, 465 and 587. The current 
 3. Add the SPF/DKIM DNS records Resend provides, then wait until the domain is verified. Do not change existing MX records unless the owner explicitly intends to move their mailbox provider.
 4. Create a restricted API key for this website.
 5. Set these server-only environment variables in Render: `RESEND_API_KEY` and `SMTP_FROM`. Use a sender address on the verified domain, for example `Universal Marble & Granite <notifications@yourdomain.com>`.
-6. Keep the notification recipient separately configurable in the Operations dashboard and verify the recipient address before use.
-7. Send a test notification and confirm it arrives.
+6. Optionally set `EMAIL_REPLY_TO` to an inbox the owner already checks (for example, their existing Gmail address). This is where replies from customers will go; it does not need to be a paid business mailbox.
+7. Keep the staff notification recipient separately configurable in the Operations dashboard and verify the recipient address before use.
+8. Send a test notification and confirm it arrives.
 
 No paid mailbox is required just to send automated website notifications. The sending address must use a domain verified with the sending provider. Resend's current Free plan lists 3,000 emails/month and a 100-email daily limit; paid Pro is listed at $20/month for 50,000 emails/month. Check current pricing before the owner signs up.
 
