@@ -8,7 +8,7 @@
 - Inventory remains a non-critical background request. Quote submissions, appointment availability/submissions, tracking and other API-backed actions still depend on the web service being awake.
 - The 3D showroom module is loaded only after a visitor opens the showroom.
 - The decorative hero WebGL is deferred until after the intro and skipped on coarse-pointer, data-saver and low-capability devices. The interactive 3D showroom remains available on supported mobile devices.
-- Phones and constrained devices use a static luxury title card instead of the particle intro. Capable desktops use a shortened, lower-resolution, 30fps particle intro.
+- Phones and constrained devices use a static luxury title card instead of the particle intro. Capable desktops use a shortened, lower-resolution, 30fps particle intro. The page marks its core content ready before optional catalogue enhancements finish, and detailed stone-preview canvases are generated only as their cards approach the viewport.
 - Fingerprinted frontend chunks can be cached for repeat visits; the stable HTML and entrypoint remain revalidated.
 
 ## CI smoke measurements
