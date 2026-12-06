@@ -2009,8 +2009,14 @@ function prepareVisibleScene(){
   renderer?.compile(scene,camera);
   return Promise.resolve();
 }
-function frame(){
+const showroomFrameInterval=LOW_POWER_RENDER?1000/30:1000/60;
+let lastShowroomFrameAt=0;
+function frame(now=performance.now()){
   if (!running) return;
+  // Cap rendering to 30fps on phones / constrained devices. The animation
+  // remains continuous while avoiding redundant full-scene GPU work at 60fps.
+  if(lastShowroomFrameAt&&now-lastShowroomFrameAt<showroomFrameInterval){requestAnimationFrame(frame);return;}
+  lastShowroomFrameAt=now;
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
   yaw += (targetYaw - yaw) * Math.min(1, dt * 9); pitch += (targetPitch - pitch) * Math.min(1, dt * 9);
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
