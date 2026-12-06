@@ -114,6 +114,7 @@ async function main() {
   await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
   await page.locator('#sr-closeSr').click();
+  await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, { timeout: 10000 });
 
   await page.locator('#replay').scrollIntoViewIfNeeded();
   await page.locator('#replay').click();
@@ -145,6 +146,7 @@ async function main() {
   await mobile.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
+  await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, { timeout: 10000 });
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await mobile.locator('#' + id).scrollIntoViewIfNeeded();
