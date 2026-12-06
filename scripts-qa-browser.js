@@ -106,7 +106,9 @@ async function main() {
 
   const errors = [];
   const httpErrors = [];
+  const pageRequests = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+  page.on('request', request => pageRequests.push(request.url()));
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -119,9 +121,26 @@ async function main() {
     }
   });
 
+  const navigationStartedAt = Date.now();
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.locator('#skip').click().catch(() => {});
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
+  const initialMetrics = await page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\\.js(?:$|\\?)/.test(entry.name));
+    return {
+      domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
+      jsResourceCount: scripts.length,
+      jsTransferBytes: scripts.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
+      catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
+    };
+  });
+  initialMetrics.pageReadyWallMs = Date.now() - navigationStartedAt;
+  console.log('INITIAL_PAGE_PERFORMANCE', JSON.stringify(initialMetrics));
+  if (initialMetrics.catalogApiRequested || pageRequests.some(url => url.includes('/api/catalog'))) {
+    throw new Error('Public page initialization must not wait for the API catalogue endpoint.');
+  }
+  console.log('PAGE_INIT_API_INDEPENDENT_OK');
 
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#bg');
