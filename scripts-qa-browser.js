@@ -140,11 +140,11 @@ async function main() {
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
   await roomButtons.filter({ hasText: 'Kitchen' }).click();
   await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), null, { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
+  await waitForShowroomFade(page, 'desktop-kitchen');
   console.log('ROOM_KITCHEN', await page.locator('#sr-roomName').innerText());
   await roomButtons.filter({ hasText: 'Bathroom' }).click();
   await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
+  await waitForShowroomFade(page, 'desktop-bathroom');
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
   await page.locator('#sr-closeSr').click();
   await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
