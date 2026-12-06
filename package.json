@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test scripts/test-api.js",
-    "build": "esbuild src/main.js --bundle --minify --outfile=public/bundle.js",
+    "build": "rm -rf public/assets && esbuild src/main.js --bundle --minify --splitting --format=esm --outdir=public/assets --entry-names=main --chunk-names=chunks/[name]-[hash]",
     "qa:browser": "node scripts-qa-browser.js",
     "backup:data": "sh scripts/backup-data.sh"
   },
