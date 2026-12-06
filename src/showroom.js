@@ -427,7 +427,7 @@ function instanceRepeatedStaticMeshes(root){
   root.traverse(mesh=>{
     if(!mesh.isMesh||mesh.isInstancedMesh||mesh.visible===false||Object.keys(mesh.userData||{}).length||
        Array.isArray(mesh.material)||mesh.material.transparent||mesh.material.opacity!==1||
-       mesh.renderOrder!==0||mesh.morphTargetInfluences||mesh.onBeforeRender!==THREE.Mesh.prototype.onBeforeRender)return;
+       mesh.renderOrder!==0||mesh.morphTargetInfluences||mesh.children.length)return;
     let byMaterial=byGeometry.get(mesh.geometry);
     if(!byMaterial){byMaterial=new Map();byGeometry.set(mesh.geometry,byMaterial);}
     const list=byMaterial.get(mesh.material)||[];
