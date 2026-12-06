@@ -204,6 +204,7 @@ const stoneCanvases = {};
 const showroomSurfaces = []; // individually swappable stone surfaces
 const animatedFlames = [];
 const animatedFireLights = [];
+const qaRenderedRooms=new Set();
 
 /* ---------- helpers ---------- */
 function track(type, id){ if (window.__track) return window.__track(type, id); fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type, id}), keepalive:true }).catch(()=>{}); }
@@ -1945,7 +1946,9 @@ function frame(){
   animatedFlames.forEach(f=>{if(!f.parent?.visible)return;const p=t*8+f.userData.phase;f.scale.set(f.userData.baseX*(.91+Math.sin(p)*.12),f.userData.baseY*(.9+Math.sin(p*1.17)*.16),1);f.rotation.z=Math.sin(p*.7)*.09;});
   animatedFireLights.forEach((l,i)=>{if(l.parent?.visible)l.intensity=2.25+Math.sin(t*7+i)*.55+Math.sin(t*11+i*.7)*.18;});
   r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
+  const renderStarted=performance.now();
   renderer.render(scene, camera);
+  if(window.__UMG_QA&&!qaRenderedRooms.has(current)){qaRenderedRooms.add(current);console.info('UMG_RENDER_STATS',JSON.stringify({room:current,renderMs:Math.round(performance.now()-renderStarted),drawCalls:renderer.info.render.calls,programs:renderer.info.programs?.length||0}));}
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
   if(hideLoadingAfterRender){hideLoadingAfterRender=false;$('loading').classList.remove('show');}
