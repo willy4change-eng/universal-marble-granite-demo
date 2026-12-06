@@ -85,7 +85,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Semantic versioning | PARTIAL | package.json has a version; release tags and compatibility policy not established. |
 | API versioning | MISSING | The OpenAPI contract is documented, but endpoints remain unversioned; introduce `/api/v1` only with a backward-compatible migration plan. |
 | API documentation | IMPLEMENTED | `docs/openapi.yaml` documents the current public and protected API contract; update it whenever routes or schemas change. |
-| Unit vs integration vs end-to-end tests | PARTIAL | API integration tests and frontend build exist; broad unit and real-browser end-to-end coverage is incomplete. |
+| Unit vs integration vs end-to-end tests | PARTIAL | API integration tests, frontend build and Playwright Chromium browser smoke checks now run in CI (desktop page, WebGL showroom room switching, intro replay, mobile horizontal overflow and operations provider gates); broad unit coverage and physical-device/cross-browser end-to-end testing remain incomplete. |
 | Load testing | MISSING | No repeatable load test or capacity baseline found. |
 | Debugging | PARTIAL | Runtime logs, request IDs and structured error correlation are deployed; centralized diagnostics and retention remain unconfigured. |
 | Profiling | MISSING | No profiling baseline or performance report. |

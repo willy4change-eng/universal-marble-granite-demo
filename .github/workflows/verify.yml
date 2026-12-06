@@ -9,6 +9,7 @@ on:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -25,3 +26,7 @@ jobs:
         run: npm test
       - name: Build frontend
         run: npm run build
+      - name: Install Chromium for browser regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop, mobile and operations browser tests
+        run: npm run qa:browser

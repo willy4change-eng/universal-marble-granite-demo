@@ -40,10 +40,11 @@ Explain what needs the owner's approval or accounts before launch:
 - Decide who owns and pays for the domain, hosting, and any third-party services.
 
 ## Accurate status to disclose
-- Automated API tests: 8 passed in the latest local run.
-- Production bundle build: successful in the latest local run.
-- The deployed demo responds successfully at the homepage and health endpoint.
-- A fresh end-to-end browser pass against the latest local changes is still outstanding; do not claim full mobile/Safari/3D interaction sign-off until that pass completes.
+- Automated API integration tests and the production bundle build pass in the GitHub Actions verification workflow.
+- A Playwright Chromium browser smoke suite now passes in CI for desktop WebGL initialization, 3D showroom room switching, intro replay, mobile viewport overflow, and operations notification-provider safeguards.
+- The browser suite uses a temporary local test server and isolated test data; it does not verify real email/SMS delivery or production customer-data persistence.
+- This automated smoke pass is not physical-device QA or cross-browser certification. Real iPhone Safari/Android checks, independent security testing, and production cutover validation remain outstanding.
+- The deployed demo responds successfully at the homepage and health endpoint; verify the current deployment separately before presenting a new release as live.
 - The showroom is procedural 3D, not a photorealistic scan of the company's actual stock.
 - Supplier inventory integration is not connected to a live supplier.
 - Email/SMS delivery requires owner-authorized provider credentials and verification; do not represent it as active.

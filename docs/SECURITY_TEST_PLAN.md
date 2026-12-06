@@ -53,6 +53,8 @@ Current demo has only a shared token, so role tests cannot pass until individual
 
 ## Browser/device tests
 
+Automated CI browser smoke coverage (Playwright Chromium) checks the public desktop page, WebGL initialization, showroom room switching, intro replay, mobile viewport horizontal overflow, and operations notification-provider gates. This is a regression smoke suite, not cross-browser certification.
+
 - Desktop current Safari, Chrome and Firefox.
 - iPhone Safari portrait and landscape on physical device.
 - Android Chrome on physical device.

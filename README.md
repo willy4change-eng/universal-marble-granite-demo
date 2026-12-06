@@ -25,6 +25,17 @@ npm run build
 
 The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests. The CI workflow runs a dependency audit, API integration tests and a frontend build on pushes and pull requests.
 
+## Browser regression QA
+
+Install the Playwright-managed Chromium browser and run the desktop/mobile/operations smoke suite:
+
+```bash
+npx playwright install chromium
+npm run qa:browser
+```
+
+The browser suite starts its own local test server on an available port and uses a temporary data directory plus a test-only admin token. It does not need `.env.local` and does not send real email or SMS. GitHub Actions installs Chromium with system dependencies and runs the suite after the dependency audit, API tests and frontend build.
+
 ## Before any production launch
 
 1. Obtain written owner approval for the scope, business identity, authorized content, and launch date.
