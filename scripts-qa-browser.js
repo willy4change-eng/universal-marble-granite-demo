@@ -141,6 +141,10 @@ async function main() {
     throw new Error('Public page initialization must not wait for the API catalogue endpoint.');
   }
   console.log('PAGE_INIT_API_INDEPENDENT_OK');
+  if (pageRequests.some(url => /\\/chunks\\/showroom-/.test(url))) {
+    throw new Error('The 3D showroom module must remain unloaded until a visitor opens the showroom.');
+  }
+  console.log('SHOWROOM_MODULE_LAZY_LOAD_OK');
   await page.locator('#skip').click({ timeout: 3000 });
   await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   console.log('INTRO_DISMISS_RESPONSIVE_OK');
@@ -215,14 +219,36 @@ async function main() {
   }
   await page.evaluate(() => scrollTo(0, 0));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const mobileRequests = [];
+  mobile.on('request', request => mobileRequests.push(request.url()));
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
+  const mobileStartedAt = Date.now();
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await mobile.locator('#skip').click().catch(() => {});
-  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
-  console.log('MOBILE_PAGE_READY');
+  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
+  const mobileMetrics = await mobile.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\\.js(?:$|\\?)/.test(entry.name));
+    return {
+      domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
+      jsResourceCount: scripts.length,
+      jsTransferBytes: scripts.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
+      catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
+    };
+  });
+  mobileMetrics.pageReadyWallMs = Date.now() - mobileStartedAt;
+  console.log('MOBILE_PAGE_PERFORMANCE', JSON.stringify(mobileMetrics));
+  if (mobileMetrics.pageReadyWallMs > 3000 || mobileMetrics.jsTransferBytes > 100000 || mobileMetrics.catalogApiRequested) {
+    throw new Error('Mobile first-page performance budget was exceeded.');
+  }
+  await mobile.locator('#skip').click({ timeout: 3000 });
+  await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  if (mobileRequests.some(url => /\\/chunks\\/(?:hero3d|showroom)-/.test(url))) {
+    throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
+  }
+  console.log('MOBILE_PAGE_READY_AND_LAZY_MODULES_OK');
   const mobileWidth = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
