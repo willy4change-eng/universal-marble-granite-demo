@@ -108,6 +108,7 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
   page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); });
   page.on('response', response => {
