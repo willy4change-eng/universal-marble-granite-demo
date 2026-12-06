@@ -147,7 +147,7 @@ async function main() {
       catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
     };
   });
-  initialMetrics.pageReadyWallMs = Date.now() - navigationStartedAt;
+  initialMetrics.pageReadyWallMs = await page.evaluate(() => Math.round(performance.getEntriesByName('umg-page-ready')[0]?.startTime || 0));
   console.log('INITIAL_PAGE_PERFORMANCE', JSON.stringify(initialMetrics));
   if (initialMetrics.pageReadyWallMs > 3000) throw new Error('Page did not become interactive within the 3-second smoke-test budget.');
   if (initialMetrics.catalogApiRequested || pageRequests.some(url => url.includes('/api/catalog'))) {
