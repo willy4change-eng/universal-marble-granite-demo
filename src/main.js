@@ -315,6 +315,7 @@ init().catch(error => {
 runIntro(false);
 $('replay').addEventListener('click', e => {
   e.preventDefault();
+  if (window.__UMG_QA) window.__UMG_QA_REPLAY_HANDLER = true;
   scrollTo({ top:0, behavior:'smooth' });
   runIntro(true);
 });
