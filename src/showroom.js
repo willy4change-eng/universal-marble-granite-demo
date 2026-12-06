@@ -421,10 +421,38 @@ function addHotspots(room, key){
     s.userData = { kind:'product', id:p.id, base:.46 }; room.add(s); clickables.push(s); r.sprites.push(s);
   });
 }
+function instanceRepeatedStaticMeshes(root){
+  root.updateWorldMatrix(true,true);
+  const inverseRoot=root.matrixWorld.clone().invert(),byGeometry=new Map();
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh||mesh.visible===false||Object.keys(mesh.userData||{}).length||
+       Array.isArray(mesh.material)||mesh.material.transparent||mesh.material.opacity!==1||
+       mesh.renderOrder!==0||mesh.morphTargetInfluences||mesh.onBeforeRender!==THREE.Mesh.prototype.onBeforeRender)return;
+    let byMaterial=byGeometry.get(mesh.geometry);
+    if(!byMaterial){byMaterial=new Map();byGeometry.set(mesh.geometry,byMaterial);}
+    const list=byMaterial.get(mesh.material)||[];
+    list.push(mesh);byMaterial.set(mesh.material,list);
+  });
+  let instances=0,drawsSaved=0;
+  for(const [geometry,byMaterial] of byGeometry)for(const [material,meshes] of byMaterial){
+    if(meshes.length<2)continue;
+    const batch=new THREE.InstancedMesh(geometry,material,meshes.length);
+    batch.name='optimized-static-batch';
+    meshes.forEach((mesh,index)=>{
+      mesh.updateWorldMatrix(true,false);
+      batch.setMatrixAt(index,inverseRoot.clone().multiply(mesh.matrixWorld));
+      mesh.parent?.remove(mesh);
+    });
+    batch.instanceMatrix.needsUpdate=true;
+    root.add(batch);instances++;drawsSaved+=meshes.length-1;
+  }
+  return {instances,drawsSaved};
+}
 function registerRoom(key, group, def){
   let meshCount=0;
   group.traverse(o=>{if(o.isMesh){meshCount++;o.castShadow=false;o.receiveShadow=false;}});
-  if(window.__UMG_QA)console.info('UMG_ROOM_GEOMETRY',JSON.stringify({room:key,meshes:meshCount,boxGeometries:boxGeometryCache.size,roundedGeometries:roundedGeometryCache.size}));
+  const batching=instanceRepeatedStaticMeshes(group);
+  if(window.__UMG_QA)console.info('UMG_ROOM_GEOMETRY',JSON.stringify({room:key,meshes:meshCount,instancedBatches:batching.instances,drawCallsSaved:batching.drawsSaved,boxGeometries:boxGeometryCache.size,roundedGeometries:roundedGeometryCache.size}));
   group.position.x = OFFSET[key]; group.visible = false; scene.add(group);
   rooms[key] = { group, rings:[], sprites:[], ...def };
   addHotspots(group, key);
