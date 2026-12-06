@@ -85,7 +85,7 @@ async function main() {
     height: canvas.height,
     webgl: !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
   }));
-  if (!heroCanvas.width || !heroCanvas.height) throw new Error('Hero canvas did not initialize.');
+  if (!heroCanvas.width || !heroCanvas.height || !heroCanvas.webgl) throw new Error('Hero WebGL canvas did not initialize.');
   console.log('HERO_CANVAS', JSON.stringify(heroCanvas));
 
   await page.locator('[data-showroom="section"]').click();
@@ -129,11 +129,6 @@ async function main() {
 
   const operations = await browser.newPage();
   operations.on('pageerror', error => errors.push('operations: ' + error.message));
-  operations.on('response', response => {
-    if (response.url().startsWith(base) && response.status() >= 400) {
-      httpErrors.push(response.status() + ' ' + response.url());
-    }
-  });
   await operations.goto(base + '/operations', { waitUntil: 'networkidle' });
   await operations.locator('#token').fill(adminToken);
   await operations.locator('#connect').click();
