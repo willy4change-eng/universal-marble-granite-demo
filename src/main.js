@@ -300,9 +300,7 @@ function runIntro(replay = false){
   const reveal = () => {
     if (revealed) return;
     revealed = true;
-    document.body.classList.add('ready');
     document.body.classList.remove('lock');
-    performance.mark?.('umg-page-ready');
   };
   const startHero = () => {
     if (heroStartScheduled) return;
@@ -330,9 +328,15 @@ function runIntro(replay = false){
     finish();
   }
 }
-init().catch(error => {
+init().then(() => {
+  // "ready" means page content and its controls are initialized, not merely
+  // that the decorative intro has started to fade.
+  document.body.classList.add('ready');
+  performance.mark?.('umg-page-ready');
+}).catch(error => {
   console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
+  performance.mark?.('umg-page-ready');
 });
 runIntro(false);
 $('replay').addEventListener('click', e => {
