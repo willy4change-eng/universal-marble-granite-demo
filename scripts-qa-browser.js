@@ -156,19 +156,16 @@ async function main() {
   const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   console.log('PREFERS_REDUCED_MOTION', reducedMotion);
   await page.locator('#replay').evaluate(link => link.click());
-  await page.waitForFunction(() => {
-    const intro = document.querySelector('#intro');
-    return intro.classList.contains('on') || intro.classList.contains('off');
-  }, null, { timeout: 15000 });
-  const introIsAnimating = await page.locator('#intro').evaluate(intro => intro.classList.contains('on'));
-  if (introIsAnimating) {
+  if (reducedMotion) {
+    await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
+    console.log('INTRO_REPLAY_REDUCED_MOTION_OK');
+  } else {
+    // The intro begins asynchronously after the click; the existing .off class
+    // can remain for a short moment, so wait specifically for the .on state.
+    await page.waitForFunction(() => document.querySelector('#intro').classList.contains('on'), null, { timeout: 15000 });
     await page.locator('#skip').evaluate(button => button.click());
     await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
     console.log('INTRO_REPLAY_OK');
-  } else if (reducedMotion) {
-    console.log('INTRO_REPLAY_REDUCED_MOTION_OK');
-  } else {
-    throw new Error('Intro replay did not start and reduced motion is not enabled.');
   }
   console.log('DESKTOP_FLOW_COMPLETE');
 
