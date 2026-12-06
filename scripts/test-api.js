@@ -1,3 +1,4 @@
+
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -84,6 +85,7 @@ test('health and public catalog are available', async () => {
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(health.headers.get('x-frame-options'), 'DENY');
   assert.match(health.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+  assert.match(health.headers.get('content-security-policy') || '', /connect-src 'self' blob:/, 'blob: is required for local GLTF texture URLs');
   assert.equal(health.headers.get('x-powered-by'), null);
   assert.match(health.headers.get('x-request-id') || '', /^[0-9a-f-]{36}$/i);
   assert.equal((await health.json()).ok, true);
