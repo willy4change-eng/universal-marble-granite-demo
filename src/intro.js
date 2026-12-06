@@ -24,7 +24,7 @@ export function playIntro({ onReveal, onDone } = {}){
   el.classList.remove('off', 'out'); el.classList.add('on'); document.body.classList.add('lock');
   skip.onclick = finish; addEventListener('keydown', onKey);
 
-  const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('300 120px Fraunces'), new Promise(r => setTimeout(r, 700))]) : Promise.resolve();
+  const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('300 120px Fraunces'), new Promise(r => setTimeout(r, 350))]) : Promise.resolve();
   fontReady.then(() => {
     if (finished) return;
     const dpr = Math.min(devicePixelRatio || 1, 1.5), w = innerWidth, h = innerHeight;
@@ -49,7 +49,7 @@ export function playIntro({ onReveal, onDone } = {}){
     }
     const sprites = [sprite(205, 157, 91), sprite(238, 207, 151), sprite(255, 246, 226)];
     sub.style.top = (cy + fs * .62) + 'px';
-    const T_CONV = 1.82, T_HOLD = 2.72, T_END = 3.62, t0 = performance.now();
+    const T_CONV = 1.05, T_HOLD = 1.55, T_END = 2.15, t0 = performance.now();
 
     function frame(now){
       if (finished) return; const t = (now - t0) / 1000;
