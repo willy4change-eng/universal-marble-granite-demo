@@ -1,3 +1,4 @@
+
 # Security Test Plan — Universal Marble & Granite
 
 This plan defines evidence needed before production acceptance. A passing CI run is not a penetration test.
@@ -8,6 +9,7 @@ This plan defines evidence needed before production acceptance. A passing CI run
 - Reject cross-origin writes and cross-site Fetch Metadata.
 - Confirm all admin endpoints return 401 without a valid credential.
 - Confirm all admin responses use Cache-Control: no-store.
+- Confirm Content-Security-Policy permits blob: in connect-src for locally generated GLTF texture URLs while keeping other connections same-origin.
 - Confirm inventory sync rejects missing, short, malformed and incorrect credentials.
 - Confirm rate limits behave as documented and are tested behind the production proxy.
 - Confirm unknown API routes return JSON 404 and do not fall through to public HTML.
@@ -53,7 +55,7 @@ Current demo has only a shared token, so role tests cannot pass until individual
 
 ## Browser/device tests
 
-Automated CI browser smoke coverage (Playwright Chromium) checks the public desktop page, WebGL initialization, showroom room switching, intro replay, mobile viewport horizontal overflow, and operations notification-provider gates. This is a regression smoke suite, not cross-browser certification.
+Automated Playwright Chromium smoke coverage checks the public desktop page, WebGL initialization, showroom room switching, desktop armchair/sofa GLBs and embedded textures, mobile procedural-furniture fallback, intro replay, mobile viewport horizontal overflow, Surface Studio heading clearance, and operations notification-provider gates. The 2026-12-06 local run passed with no browser console or HTTP errors; see [QA evidence](evidence/QA-2026-12-06.md). This is a regression smoke suite, not cross-browser certification.
 
 - Desktop current Safari, Chrome and Firefox.
 - iPhone Safari portrait and landscape on physical device.
@@ -66,6 +68,6 @@ Automated CI browser smoke coverage (Playwright Chromium) checks the public desk
 
 | Test run | Commit / deploy | Environment | Result | Evidence link | Reviewer |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-06 | 55b3623 + local working-tree changes | macOS, Node, Playwright/system Chrome 158, SwiftShader | PASS: 15 API tests, build, audit (0 vulnerabilities), desktop/mobile/operations browser suite; no browser or HTTP errors | [Local QA evidence](evidence/QA-2026-12-06.md) | Local automated run |
 
 Do not mark a test as passed unless the run was executed and its evidence retained.
