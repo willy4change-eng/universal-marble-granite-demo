@@ -277,8 +277,11 @@ async function main() {
   await mobileShowroomButton.evaluate(button => button.click());
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   console.log('MOBILE_SHOWROOM_OPEN');
-  await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
-  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 15000 });
+  // Headless Chromium may use SwiftShader rather than a phone GPU. Keep a
+  // generous startup ceiling so this test measures the real path without
+  // treating software-renderer initialization variance as an app hang.
+  await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 30000 });
+  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 30000 });
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
