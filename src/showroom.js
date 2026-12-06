@@ -2072,7 +2072,7 @@ export function openShowroom(cat){
   const loader=$('loading');loader?.classList.add('show');
   // Give Safari two paint frames to show a real loading state before GPU and
   // texture setup begins; the browser no longer appears to ignore the click.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
     try{
       if(!boot()){loader?.classList.remove('show');return;}
       resize();showRoom('gallery');
