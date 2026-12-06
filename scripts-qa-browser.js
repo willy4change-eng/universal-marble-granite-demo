@@ -40,7 +40,7 @@ async function waitForShowroomFade(page, label) {
     await page.waitForFunction(() => {
       const fade = document.querySelector('#sr-fade');
       return fade && !fade.classList.contains('on');
-    }, null, null, { timeout: 30000 });
+    }, null, { timeout: 30000 });
   } catch (error) {
     const state = await page.evaluate(() => {
       const wrap = document.querySelector('#sr-wrap');
@@ -120,7 +120,7 @@ async function main() {
 
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.locator('#skip').click().catch(() => {});
-  await page.waitForFunction(() => document.body.classList.contains('ready'), null, null, { timeout: 15000 });
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
 
   const heroCanvas = await page.locator('#bg').evaluate(canvas => ({
     width: canvas.width,
@@ -133,21 +133,21 @@ async function main() {
   await page.locator('[data-showroom="section"]').click();
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
-  await page.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, null, { timeout: 45000 });
+  await page.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 45000 });
   await waitForShowroomFade(page, 'desktop');
   const roomButtons = page.locator('#sr-rooms button');
   const roomLabels = await roomButtons.allTextContents();
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
   await roomButtons.filter({ hasText: 'Kitchen' }).click();
-  await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), null, null, { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, null, { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), null, { timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
   console.log('ROOM_KITCHEN', await page.locator('#sr-roomName').innerText());
   await roomButtons.filter({ hasText: 'Bathroom' }).click();
-  await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), null, null, { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, null, { timeout: 30000 });
+  await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
   await page.locator('#sr-closeSr').click();
-  await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
 
   await page.locator('#replay').scrollIntoViewIfNeeded();
   await page.locator('#replay').click();
@@ -167,7 +167,7 @@ async function main() {
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
-  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, null, { timeout: 15000 });
+  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
   const mobileWidth = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
@@ -177,11 +177,11 @@ async function main() {
   await mobile.locator('[data-showroom="section"]').click();
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
-  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, null, { timeout: 15000 });
+  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 15000 });
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
-  await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, null, { timeout: 10000 });
+  await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await mobile.locator('#' + id).scrollIntoViewIfNeeded();
