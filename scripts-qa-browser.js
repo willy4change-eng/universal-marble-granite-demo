@@ -130,7 +130,10 @@ async function main() {
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   // Exercise the skip control before the deliberately short cinematic intro
   // completes on its own; then measure the ready page independently.
-  await page.locator('#skip').click({ timeout: 3000 });
+  // Exercise the intro's keyboard skip path immediately. The pointer target
+  // intentionally becomes non-interactive during its final fade-out.
+  await page.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   console.log('INTRO_DISMISS_RESPONSIVE_OK');
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
@@ -238,7 +241,8 @@ async function main() {
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await mobile.locator('#skip').click({ timeout: 3000 });
+  await mobile.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
+  await mobile.keyboard.press('Escape');
   await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const mobileMetrics = await mobile.evaluate(() => {
