@@ -54,7 +54,7 @@ Explain what needs the owner's approval or accounts before launch:
 - Open the deployed demo on a real phone and check the navigation, hero, material cards, 3D showroom controls, room switching, visualizer, estimate form, and contact details.
 - Rotate the phone to landscape and repeat the showroom checks.
 - The current free preview can sleep when idle; allow for a cold-start delay. This is a hosting-plan limitation, not proof that the website is broken.
-- The first page experience has been optimized: the intro is shorter, the hero animation is deferred, the full 3D showroom is loaded only when opened, inventory loads in the background, and repeated showroom geometry is batched to reduce rendering work. Constrained devices use a lighter material path. The Render free-plan wake-up delay can still affect the first visit after inactivity; an always-on hosting plan is needed to remove that platform-level delay.
+- The first page experience has been optimized: the public catalogue is bundled with the page so initial content and controls do not wait for the API server to wake; the cinematic intro is shorter and uses fewer particles / a lower frame rate on constrained devices; the hero animation is deferred; the full 3D showroom is loaded only when opened; inventory loads in the background; and repeated showroom geometry is batched to reduce rendering work. Constrained devices use a lighter material and render-resolution path. The Render free-plan wake-up delay can still affect background inventory, form submissions, and other API-backed actions after inactivity; an always-on hosting plan is needed to remove that platform-level delay.
 - The demo still uses temporary file storage. Never enter real customer records.
 
 ## Questions for the owner
