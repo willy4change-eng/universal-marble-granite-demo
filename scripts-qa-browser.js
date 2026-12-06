@@ -159,7 +159,9 @@ async function main() {
   await page.locator('#replay').scrollIntoViewIfNeeded();
   const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   console.log('PREFERS_REDUCED_MOTION', reducedMotion);
-  await page.locator('#replay').evaluate(link => link.click());
+  console.log('REPLAY_LINK_BEFORE', await page.locator('#replay').evaluate(link => ({ visible: !!(link.offsetWidth || link.offsetHeight), introClass: document.querySelector('#intro').className, bodyClass: document.body.className })));
+  await page.locator('#replay').click();
+  console.log('REPLAY_LINK_AFTER', await page.locator('#replay').evaluate(link => ({ introClass: document.querySelector('#intro').className, bodyClass: document.body.className })));
   if (reducedMotion) {
     await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
     console.log('INTRO_REPLAY_REDUCED_MOTION_OK');
