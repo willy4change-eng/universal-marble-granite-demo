@@ -2055,9 +2055,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function boot(){
+  const bootStarted=performance.now();
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','renderer',Math.round(performance.now()-bootStarted));
   // A controlled render scale keeps Safari and mid-range phones responsive.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, LOW_POWER_RENDER ? (mobile ? .72 : .78) : (mobile ? .9 : 1)));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -2066,8 +2068,15 @@ function boot(){
   // Static contact-shadow decals are used instead of expensive real-time shadow maps.
   renderer.shadowMap.enabled=false;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
-  const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
-  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+  if(!LOW_POWER_RENDER){
+    const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
+    scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+  }else{
+    // Avoid the costly PMREM environment bake on phones. The stone color maps
+    // and direct studio lighting retain the material read without blocking entry.
+    scene.environment=null;scene.environmentIntensity=0;
+  }
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','environment',Math.round(performance.now()-bootStarted));
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
   hemiLightRef=new THREE.HemisphereLight(0xfff4e6, 0x51483c, .58);scene.add(hemiLightRef);
   const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);
@@ -2076,11 +2085,15 @@ function boot(){
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
   for (let i = 0; i < 2; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
   makeMaterials(); setStoneFinish('polished');
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','materials',Math.round(performance.now()-bootStarted));
   // Build only the first room on open. The other detailed interiors are created
   // the first time they are selected, preventing one long frozen startup on Safari.
   buildGallery();
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','gallery',Math.round(performance.now()-bootStarted));
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
-  showRoom('gallery', true); setLightingMode('day'); started = true; return true;
+  showRoom('gallery', true); setLightingMode('day'); started = true;
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','complete',Math.round(performance.now()-bootStarted));
+  return true;
 }
 export function openShowroom(cat){
   catalog = cat; $('wrap').classList.add('open'); document.body.classList.add('lock');
