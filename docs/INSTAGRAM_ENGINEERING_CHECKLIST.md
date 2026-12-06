@@ -55,9 +55,9 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | SQL injection | NOT APPLICABLE TO CURRENT STORAGE | No SQL database or SQL queries exist. Re-audit when PostgreSQL is introduced. |
 | XSS | PARTIAL | CSP and escaping protections exist in parts; complete output-context review and browser security tests are needed. |
 | CSRF | PARTIAL / DESIGN-DEPENDENT | Admin API uses a custom token header rather than cookie authentication; there is no cookie session CSRF model. Review again when sessions are introduced. |
-| Dependency vulnerabilities | NOT VERIFIED | A current dependency audit must run against the current lockfile and be recorded. |
+| Dependency vulnerabilities | IMPLEMENTED / CI VERIFIED | GitHub Actions runs `npm audit --audit-level=high`; latest main workflow passed. This is not a guarantee against zero-day or transitive runtime risks. |
 | Principle of least privilege | PARTIAL | Admin token gates all admin APIs; no scoped roles, storage IAM or service-specific credentials. |
-| Race conditions | MISSING FOR PRODUCTION | JSON read/modify/write appointment flow is not transactional; concurrent bookings can race. |
+| Race conditions | PARTIAL — SINGLE INSTANCE TESTED | Automated test submits five simultaneous same-slot requests and verifies one accepted / four rejected on one Node instance. JSON storage is still not transaction-safe across multiple instances/processes; production requires PostgreSQL transaction + unique constraint. |
 | Connection pooling | NOT APPLICABLE YET | No database connection exists; configure pool when PostgreSQL is adopted. |
 | Database normalization | NOT APPLICABLE YET | No relational database schema exists. |
 | Soft deletes | MISSING | Records are not modeled with soft-delete lifecycle/audit fields. |
@@ -71,10 +71,10 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Horizontal vs vertical scaling | NOT APPLICABLE NOW | No capacity measurements; first establish durable storage and load baseline. |
 | Stateless services | PARTIAL | App code is mostly request-based, but JSON data and in-memory limits/codes are instance-local. |
 | Health checks | IMPLEMENTED | `/api/healthz` responds with service health metadata; dependency/readiness health is not included. |
-| Graceful shutdown | IMPLEMENTED | Bounded SIGTERM/SIGINT drain proposed; needs CI/runtime verification. |
+| Graceful shutdown | IMPLEMENTED / CI BUILD VERIFIED | Bounded SIGTERM/SIGINT drain and HTTP server timeouts are present; long-running production shutdown behavior still needs runtime observation. |
 | Alerting | MISSING | No external alerts for downtime, provider failure or error-rate thresholds. |
 | Distributed tracing | NOT APPLICABLE NOW | Single service; request IDs are the initial correlation foundation. |
-| Structured logging | IMPLEMENTED | Structured request/error logs proposed; no log aggregation or retention policy. |
+| Structured logging | IMPLEMENTED | Request IDs and structured request/error logs are present; no durable log aggregation or retention policy is configured. |
 | Error tracking | MISSING | No Sentry-like or provider-native error tracking configured. |
 | Uptime monitoring | MISSING | No external uptime monitor/alert destination configured. |
 | Feature flags | MISSING | No centralized feature-flag system. |
@@ -83,15 +83,15 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Code review | PARTIAL | GitHub pull requests are used for changes; branch protection and mandatory review rules not verified. |
 | Branching strategies | PARTIAL | Feature branches and PRs are used; formal release strategy not defined. |
 | Semantic versioning | PARTIAL | package.json has a version; release tags and compatibility policy not established. |
-| API versioning | MISSING | Endpoints are unversioned. |
-| API documentation | MISSING | No maintained OpenAPI/Swagger contract found. |
+| API versioning | MISSING | The OpenAPI contract is documented, but endpoints remain unversioned; introduce `/api/v1` only with a backward-compatible migration plan. |
+| API documentation | IMPLEMENTED | `docs/openapi.yaml` documents the current public and protected API contract; update it whenever routes or schemas change. |
 | Unit vs integration vs end-to-end tests | PARTIAL | API integration tests and frontend build exist; broad unit and real-browser end-to-end coverage is incomplete. |
 | Load testing | MISSING | No repeatable load test or capacity baseline found. |
 | Debugging | PARTIAL | Runtime logs exist; structured diagnostics and error correlation are being added in PR #8. |
 | Profiling | MISSING | No profiling baseline or performance report. |
 | Time zones | PARTIAL | Appointment availability uses America/New_York; date/time edge cases need dedicated tests. |
 | Character encoding | PARTIAL | UTF-8 JSON and HTML are used; no dedicated encoding test suite. |
-| Concurrency | MISSING FOR PRODUCTION BOOKINGS | File-backed writes are not transactional or multi-instance safe. |
+| Concurrency | PARTIAL — SINGLE INSTANCE TESTED | Same-slot concurrent HTTP requests are covered in CI for one process; multi-process and multi-instance safety remains unimplemented until transactional database migration. |
 | Async / await | IMPLEMENTED | Async notification handlers and fetch are used. |
 | Memory leaks | NOT VERIFIED | Requires long-running runtime monitoring and profiling. |
 | Cost monitoring | MISSING | No budget/usage alerts or recurring-cost dashboard. |
@@ -137,7 +137,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 
 Branch: `audit/production-resilience-phase-1`
 
-Proposed changes:
+Implemented changes:
 - SMTP connection/greeting/socket timeouts.
 - Twilio request timeout.
 - Request IDs and structured request/error logs that avoid customer payloads, query strings, tokens and IP addresses.
@@ -149,6 +149,14 @@ Proposed changes:
 PR: https://github.com/willy4change-eng/universal-marble-granite-demo/pull/8
 
 Merged and deployed on 2026-12-05. CI passed. This closes the initial resilience-foundation work, but does not add durable log aggregation or a background job system.
+
+## Latest verified additions (2026-12-06)
+
+- `npm audit --audit-level=high` is now part of CI; latest main run passed.
+- `docs/openapi.yaml` documents the current API surface.
+- Same-instance concurrent appointment test is in CI: five simultaneous requests for one slot must yield one `201` and four `409` responses.
+- Latest main CI run for commit `d74050bdc382242108be921f56508e0fe0356237` passed dependency audit, API tests and frontend build; Render deployment was confirmed `live`.
+- This test does **not** establish cross-instance booking safety. JSON-file persistence and shared-token administration remain demo limitations.
 
 ## Production implementation sequence
 
