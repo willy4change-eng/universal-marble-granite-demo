@@ -18,11 +18,12 @@ Run the same checks used by GitHub Actions:
 
 ```bash
 npm ci --include=dev
+npm audit --audit-level=high
 npm test
 npm run build
 ```
 
-The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests. The latest CI API test run completed with 9 passing tests.
+The GitHub Actions workflow in `.github/workflows/verify.yml` runs these checks on pushes to `main` and pull requests. The CI workflow runs a dependency audit, API integration tests and a frontend build on pushes and pull requests.
 
 ## Before any production launch
 
