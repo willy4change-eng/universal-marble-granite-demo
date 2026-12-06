@@ -41,6 +41,11 @@ async function init(){
   // hours table with today highlighted
   const { dow } = nyNow(), names = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], order = [1,2,3,4,5,6,0];
   $('hours').innerHTML = order.map(d => { const t = b.hours[d]; const txt = t ? `${t[0]}:00am – ${t[1] - 12}:00pm` : d === 6 ? 'By appointment' : 'Closed'; return `<li class="${d === dow ? 'today' : ''}"><span>${names[d]}</span><span>${txt}</span></li>`; }).join('');
+  // Core content and the main navigation / form / showroom handlers are ready.
+  // Yield one paint before non-critical catalogue previews are progressively built.
+  document.body.classList.add('ready');
+  performance.mark?.('umg-page-ready');
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   // cards
   const cards = $('cards');
   catalog.projects.filter(p => p.id !== 'other').forEach((p, i) => {
@@ -48,11 +53,23 @@ async function init(){
     a.innerHTML = `${ICONS[p.id] || ''}<span class="num">0${i + 1}</span><h3>${p.name}</h3><p>${p.text}</p><button class="link" data-project="${p.id}">Ask about this project →</button>`;
     cards.appendChild(a);
   });
-  // swatches
+  // swatches — generate detailed stone canvases only as cards approach the viewport.
   const sw = $('swatches');
+  const stonePreviewObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const target = entry.target, id = target.dataset.stonePreview;
+      const rendered = stoneCanvas(id, 320, 210); rendered.dataset.stoneRendered = 'true';
+      target.replaceWith(rendered); stonePreviewObserver.unobserve(target);
+    });
+  }, { rootMargin:'280px 0px' }) : null;
   catalog.stones.forEach((s, i) => {
     const el = document.createElement('article'); el.className = 'sw glass reveal'; el.style.transitionDelay = (i * 70) + 'ms'; el.setAttribute('aria-label', s.name + ' – open in the 3D showroom');
-    const ph = document.createElement('div'); ph.className = 'ph'; ph.appendChild(stoneCanvas(s.id));
+    const ph = document.createElement('div'); ph.className = 'ph';
+    const preview = document.createElement('canvas'); preview.width = 320; preview.height = 210; preview.dataset.stonePreview = s.id;
+    if (stonePreviewObserver) stonePreviewObserver.observe(preview);
+    else { const rendered = stoneCanvas(s.id, 320, 210); rendered.dataset.stoneRendered = 'true'; preview.replaceWith(rendered); }
+    ph.appendChild(preview);
     const tx = document.createElement('div'); tx.className = 'tx'; tx.innerHTML = `<small>${s.type}</small><b>${s.name}</b><span>${s.use}</span>`;
     const actions=document.createElement('div');actions.className='stone-actions';const fav=document.createElement('button');fav.type='button';fav.textContent='♡ Save';fav.dataset.fav=s.id;const cmp=document.createElement('button');cmp.type='button';cmp.textContent='＋ Compare';cmp.dataset.compare=s.id;actions.append(fav,cmp);const view=document.createElement('button');view.type='button';view.className='stone-card-view';view.append(ph,tx);view.addEventListener('click',()=>{track('stone',s.id);startShowroom('swatch');});el.append(view,actions);sw.appendChild(el);
   });
@@ -337,12 +354,7 @@ function runIntro(replay = false){
     finish();
   }
 }
-init().then(() => {
-  // "ready" means page content and its controls are initialized, not merely
-  // that the decorative intro has started to fade.
-  document.body.classList.add('ready');
-  performance.mark?.('umg-page-ready');
-}).catch(error => {
+init().catch(error => {
   console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
   performance.mark?.('umg-page-ready');
