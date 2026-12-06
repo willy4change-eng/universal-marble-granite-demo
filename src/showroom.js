@@ -1,3 +1,4 @@
+
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -1169,6 +1170,9 @@ function buildKitchen(){
 }
 function buildLiving(){
   makeSecondaryMaterials();
+  livingFallbackGroup=new THREE.Group();livingFallbackGroup.name='living-chair-fallbacks';
+  livingSofaFallbackGroup=new THREE.Group();livingSofaFallbackGroup.name='living-sofa-fallback';
+  livingFallbacks.chairs=[];
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
@@ -1267,7 +1271,7 @@ function buildLiving(){
   }
   // Set the sectional against the right side and turn it inward; the fireplace's
   // full central sightline stays open from the entrance and the main camera.
-  sofaGroup.position.set(3.2,0,-.72);sofaGroup.rotation.y=-1.0;sofaGroup.scale.set(.74,.92,.84);g.add(sofaGroup);
+  sofaGroup.position.set(3.2,0,-.72);sofaGroup.rotation.y=-1.0;sofaGroup.scale.set(.74,.92,.84);livingSofaFallbackGroup.add(sofaGroup);
   // A floating, full-width stone hearth gives the fireplace a believable architectural base.
   softBox(g,4.28,.16,.78,mats.dark,-1.28,.105,-4.72,.065);
   softStoneBox(g,4.42,.105,.88,'nero-marquina',-1.28,.235,-4.72,'living',.055);
@@ -1304,25 +1308,57 @@ function buildLiving(){
   const chairPlacements=[[-3.65,-1.85],[-3.75,.95]];
   for(const [chairIndex,[x,z]] of chairPlacements.entries()){
     const chair=new THREE.Group();chair.name='sculpted-barrel-lounge-chair-'+chairIndex;
-    softBox(chair,1.24,.16,1.02,mats.walnut,0,.24,0,.09);
-    softBox(chair,1.12,.2,.94,mats.sofa,0,.49,.04,.18);
-    softBox(chair,1.02,.15,.84,mats.fabric,0,.61,.06,.16);
-    // Continuous upholstered horseshoe back and arms: a softer designer barrel-chair silhouette.
+    // Layered timber plinth, upholstered shell and separate leather cushions
+    // give the procedural fallback a believable furniture silhouette.
+    softBox(chair,1.18,.13,.96,mats.dark,0,.235,0,.085);
+    softBox(chair,1.12,.24,.94,mats.walnut,0,.405,.015,.12);
+    softBox(chair,1.08,.24,.9,mats.sofa,0,.51,.025,.17);
+    const seatCushion=softBox(chair,.91,.19,.78,mats.leather,0,.655,.105,.12);
+    seatCushion.rotation.x=-.025;
+    const seatEdge=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.43,.735,-.27),new THREE.Vector3(-.39,.748,-.31),
+      new THREE.Vector3(.39,.748,-.31),new THREE.Vector3(.43,.735,-.27),
+      new THREE.Vector3(.43,.735,.43),new THREE.Vector3(-.43,.735,.43)
+    ],true,'centripetal');
+    chair.add(new THREE.Mesh(new THREE.TubeGeometry(seatEdge,72,.008,7,true),new THREE.MeshStandardMaterial({color:0x9d8b75,roughness:.92})));
+    // Continuous padded horseshoe arms rise into a curved, supportive barrel back.
     const wrapCurve=new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-.58,.72,-.04),new THREE.Vector3(-.58,.94,-.25),
-      new THREE.Vector3(-.42,1.08,-.48),new THREE.Vector3(0,1.12,-.56),
-      new THREE.Vector3(.42,1.08,-.48),new THREE.Vector3(.58,.94,-.25),
-      new THREE.Vector3(.58,.72,-.04)
+      new THREE.Vector3(-.58,.62,.16),new THREE.Vector3(-.62,.83,-.08),
+      new THREE.Vector3(-.55,1.04,-.34),new THREE.Vector3(-.34,1.17,-.51),
+      new THREE.Vector3(0,1.2,-.55),new THREE.Vector3(.34,1.17,-.51),
+      new THREE.Vector3(.55,1.04,-.34),new THREE.Vector3(.62,.83,-.08),
+      new THREE.Vector3(.58,.62,.16)
     ]);
-    chair.add(new THREE.Mesh(new THREE.TubeGeometry(wrapCurve,56,.13,16,false),mats.sofa));
-    softBox(chair,.86,.42,.14,mats.fabric,0,.91,-.39,.1);
-    for(const sx of [-.53,.53])softBox(chair,.2,.27,.68,mats.sofa,sx,.68,.1,.09);
-    for(const sx of [-.48,.48])for(const sz of [-.34,.34]){
-      const foot=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.2,16),mats.brass);
-      foot.position.set(sx,.1,sz);chair.add(foot);
+    chair.add(new THREE.Mesh(new THREE.TubeGeometry(wrapCurve,88,.155,20,false),mats.sofa));
+    const backPad=softBox(chair,.82,.43,.16,mats.leather,0,.94,-.385,.105);
+    backPad.rotation.x=-.12;
+    const backSeam=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.35,.77,-.48),new THREE.Vector3(-.4,.91,-.49),
+      new THREE.Vector3(-.32,1.12,-.49),new THREE.Vector3(0,1.145,-.49),
+      new THREE.Vector3(.32,1.12,-.49),new THREE.Vector3(.4,.91,-.49),
+      new THREE.Vector3(.35,.77,-.48)
+    ]);
+    chair.add(new THREE.Mesh(new THREE.TubeGeometry(backSeam,64,.007,7,false),new THREE.MeshStandardMaterial({color:0x9d8b75,roughness:.94})));
+    for(const sx of [-.53,.53]){
+      const armPad=softBox(chair,.19,.16,.58,mats.sofa,sx,.76,.015,.075);
+      armPad.rotation.x=-.035;
     }
-    const dx=tableX-x,dz=tableZ-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);g.add(chair);
-    floorShadow(g,x,z,.98,1.18,.3);
+    const buttonMat=new THREE.MeshStandardMaterial({color:0x76634f,roughness:.88});
+    for(const xButton of [-.19,.19]){
+      const button=new THREE.Mesh(new THREE.SphereGeometry(.018,12,8),buttonMat);
+      button.position.set(xButton,.94,-.485);chair.add(button);
+    }
+    // Tapered walnut legs with small brass ferrules complete the two-tone finish.
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.038,.29,18),mats.walnut);
+      leg.position.set(sx*.45,.16,sz*.35);leg.rotation.z=sx*.075;leg.rotation.x=-sz*.055;chair.add(leg);
+      const ferrule=new THREE.Mesh(new THREE.CylinderGeometry(.035,.039,.055,16),mats.kitchenHardware);
+      ferrule.position.set(sx*.46,.035,sz*.36);chair.add(ferrule);
+    }
+    const dx=tableX-x,dz=tableZ-z;chair.rotation.y=Math.atan2(dx,dz);chair.position.set(x,0,z);
+    livingFallbackGroup.add(chair);
+    livingFallbacks.chairs.push({position:[x,0,z],rotationY:chair.rotation.y});
+    floorShadow(g,x,z,1.12,1.26,.34);
   }
   // A pair of restrained stone-and-brass nesting details completes the coffee-table vignette.
   const coasterMat=new THREE.MeshStandardMaterial({color:0xc9b99f,roughness:.72});
@@ -1390,11 +1426,20 @@ function buildLiving(){
   const shade=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,.42,32,1,true),mats.fabric);shade.position.set(6.55,1.92,-4.05);g.add(shade);
   const d=door(g,'left',-3.6,'The Slab Gallery','gallery');
   registerRoom('living',g,{stands:[[0,5.8],[-4.5,.8],[4.3,.8]],doors:[d],products:[{id:'arabescato-corchia',pos:[-1.28,2.05,-5.35]},{id:'nero-marquina',pos:[-.72,.75,.18]},{id:'calacatta-oro',pos:[-2.82,2.05,-5.35]}],lights:[[-4.2,3.4,-1.8],[3.8,3.4,-1.8],[-.8,3.4,3.6],[-.8,3.4,-4.2]]});
+  // Keep the two replaceable fallback chairs in their own optimized group.
+  // This lets a detailed desktop model replace them without touching the room's merged geometry.
+  instanceRepeatedStaticMeshes(livingFallbackGroup);mergeStaticMeshes(livingFallbackGroup);
+  instanceRepeatedStaticMeshes(livingSofaFallbackGroup);mergeStaticMeshes(livingSofaFallbackGroup);
+  livingFallbackGroup.position.x=OFFSET.living;livingFallbackGroup.visible=false;scene.add(livingFallbackGroup);
+  livingSofaFallbackGroup.position.x=OFFSET.living;livingSofaFallbackGroup.visible=false;scene.add(livingSofaFallbackGroup);
 }
 
-// Load detailed, physically based furniture only when the living room is first opened.
-// The hand-built pieces remain visible until the assets arrive, so the showroom never blanks.
-let livingAssetsRequested=false;
+// Load detailed living-room furniture only when a capable desktop enters the room.
+// Mobile and data-saver visitors keep the optimized procedural sofa and armchairs.
+let livingAssetsLoaded={chairs:false,sofa:false};
+let livingAssetsPromises={chairs:null,sofa:null};
+let livingFallbackGroup=null,livingSofaFallbackGroup=null;
+const livingFallbacks={chairs:[]};
 function placeLoadedModel(model,targetWidth,position,rotationY=0){
   model.updateMatrixWorld(true);
   const initial=new THREE.Box3().setFromObject(model),size=initial.getSize(new THREE.Vector3());
@@ -1402,15 +1447,62 @@ function placeLoadedModel(model,targetWidth,position,rotationY=0){
   model.scale.setScalar(targetWidth/size.x);model.rotation.y=rotationY;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
   model.position.set(position[0]-center.x,-bounds.min.y,position[2]-center.z);model.updateMatrixWorld(true);
-  model.traverse(o=>{if(!o.isMesh)return;const desktop=!matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;o.castShadow=desktop;o.receiveShadow=desktop;});
+  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;});
   return model;
 }
-function loadLivingAssets(){
-  // Living-room seating is deliberately procedural: no delayed model swap,
-  // no chair jump, and the fireplace sightline remains identical on desktop/mobile.
-  livingAssetsRequested=true;
+function styleLoadedFurniture(model){
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    const source=Array.isArray(o.material)?o.material:[o.material];
+    const materials=source.map(material=>{
+      const copy=material.clone(),label=(copy.name||'').toLowerCase();
+      if(label.includes('pillow')){copy.color.set(0xa96f48);copy.roughness=.62;copy.metalness=.02;}
+      else if(label.includes('legs')){copy.color.set(0xb08a5a);copy.roughness=.66;}
+      else if(label.includes('oatmeal')){copy.color.set(0xd7c3a5);copy.roughness=.82;}
+      else if(label.includes('linen cord')){copy.color.set(0xc3a783);copy.roughness=.86;}
+      else if(label.includes('smoked walnut')){copy.color.set(0x98734d);copy.roughness=.58;}
+      copy.needsUpdate=true;return copy;
+    });
+    o.material=Array.isArray(o.material)?materials:materials[0];
+  });
 }
-
+function loadOneLivingAsset(key,url,targetWidth,placements,fallbackGroup){
+  return new Promise(resolve=>{
+    const loader=new GLTFLoader();let settled=false;
+    const timeout=setTimeout(()=>{
+      settled=true;console.warn('Detailed '+key+' model timed out; keeping the procedural fallback.');resolve(false);
+    },3500);
+    loader.load(url,gltf=>{
+      if(settled)return;
+      clearTimeout(timeout);
+      const models=placements.map(item=>placeLoadedModel(gltf.scene.clone(true),targetWidth,item.position,item.rotationY||0));
+      if(models.some(model=>!model)){settled=true;resolve(false);return;}
+      models.forEach(model=>{styleLoadedFurniture(model);rooms.living.group.add(model);});
+      livingAssetsLoaded[key]=true;
+      if(fallbackGroup)fallbackGroup.visible=false;
+      settled=true;resolve(true);
+    },undefined,error=>{
+      if(settled)return;
+      clearTimeout(timeout);settled=true;
+      console.warn('Detailed '+key+' model unavailable; keeping the procedural fallback.',error);
+      resolve(false);
+    });
+  });
+}
+function loadLivingAssets(){
+  const constrained=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches||navigator.connection?.saveData===true;
+  if(constrained||!rooms.living)return Promise.resolve(false);
+  const tasks=[];
+  if(livingAssetsLoaded.chairs){}else if(livingAssetsPromises.chairs)tasks.push(livingAssetsPromises.chairs);else{
+    livingAssetsPromises.chairs=loadOneLivingAsset('armchair','/models/oak-leather-armchair.glb',1.28,livingFallbacks.chairs,livingFallbackGroup).then(ok=>{livingAssetsPromises.chairs=null;return ok;});
+    tasks.push(livingAssetsPromises.chairs);
+  }
+  if(livingAssetsLoaded.sofa){}else if(livingAssetsPromises.sofa)tasks.push(livingAssetsPromises.sofa);else{
+    livingAssetsPromises.sofa=loadOneLivingAsset('sofa','/models/haven-sofa.glb',3.2,[{position:[3.2,0,-.72],rotationY:-1.0}],livingSofaFallbackGroup).then(ok=>{livingAssetsPromises.sofa=null;return ok;});
+    tasks.push(livingAssetsPromises.sofa);
+  }
+  return tasks.length?Promise.all(tasks).then(results=>results.every(Boolean)):Promise.resolve(true);
+}
 function buildSpa(){
   makeSecondaryMaterials();
   const g = new THREE.Group();
@@ -1857,7 +1949,8 @@ function mobileRoomCamera(key, index=standIdx){
 function showRoom(key, silent){
   Object.entries(rooms).forEach(([k, r]) => r.group.visible = k === key);
   current = key; standIdx = 0; setRoomLights(key);
-  if(key==='living')loadLivingAssets();
+  if(livingFallbackGroup)livingFallbackGroup.visible=key==='living'&&!livingAssetsLoaded.chairs;
+  if(livingSofaFallbackGroup)livingSofaFallbackGroup.visible=key==='living'&&!livingAssetsLoaded.sofa;
 
   const s = rooms[key].stands[0], mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   const eye = key === 'living' ? 1.62 : EYE;
@@ -1891,9 +1984,10 @@ function changeRoom(key){
       if(needsBuild)roomBuilders[key]?.();
       if(needsBuild&&window.__UMG_QA)console.info('UMG_ROOM_BUILD_MS',key,Math.round(performance.now()-buildStarted));
       showRoom(key);
-      // Keep the loading/fade layer visible while shaders compile asynchronously.
-      // This avoids a long, blocking first render when a room introduces new materials.
+      // Pause drawing while a first-visit room and its optional desktop furniture are prepared.
+      // The loading veil remains visible, so no partially built scene is exposed.
       running=false;
+      if(key==='living')await loadLivingAssets();
       const compileStarted=performance.now();
       await prepareVisibleScene();
       if(window.__UMG_QA)console.info('UMG_SHADER_PREPARE_MS',key,Math.round(performance.now()-compileStarted));

@@ -1,3 +1,5 @@
+[Reading 158 lines from start (total: 158 lines, 0 remaining)]
+
 // Cinematic intro: glowing particles converge into the wordmark, a light sweep, then a burst into the hero.
 const ease = t => 1 - Math.pow(1 - t, 3);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -5,7 +7,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 function sprite(r, g, b){
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, `rgba(255,255,255,1)`); gr.addColorStop(.18, `rgba(${r},${g},${b},.95)`); gr.addColorStop(.5, `rgba(${r},${g},${b},.28)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  gr.addColorStop(0, `rgba(255,255,255,.58)`); gr.addColorStop(.14, `rgba(${r},${g},${b},.62)`); gr.addColorStop(.38, `rgba(${r},${g},${b},.16)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c;
 }
 
@@ -98,12 +100,12 @@ export function playIntro({ onReveal, onDone } = {}){
     for (let i = 0; i < N; i++){
       const a = Math.random() * 6.2832, r = R * (.55 + Math.random() * .7);
       sx[i] = w / 2 + Math.cos(a) * r; sy[i] = h / 2 + Math.sin(a) * r * .75; dl[i] = Math.random() * .55; sd[i] = Math.random() * 6.28;
-      ci[i] = Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2; sz[i] = (step * 1.9) * (.7 + Math.random() * .7); bv[i] = 160 + Math.random() * 520;
+      ci[i] = Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2; sz[i] = (step * .82) * (.75 + Math.random() * .5); bv[i] = 160 + Math.random() * 520;
     }
     const sprites = [sprite(205, 157, 91), sprite(238, 207, 151), sprite(255, 246, 226)];
     sub.style.top = ((cy + fs * .62) / renderScale) + 'px';
     // Keep the brand moment cinematic but short; cap low-power devices at 30fps.
-    const T_CONV = .78, T_HOLD = 1.05, T_END = 1.55, t0 = performance.now();
+    const T_CONV = .78, T_HOLD = 1.05, T_END = 1.8, t0 = performance.now();
 
     function frame(now){
       if (finished) return;
@@ -120,7 +122,7 @@ export function playIntro({ onReveal, onDone } = {}){
       ctx.globalAlpha=lineAlpha*.55;ctx.strokeStyle='rgba(225,199,154,.72)';ctx.lineWidth=1;
       const ruleW=Math.min(w*.42,420), ruleY=cy+fs*.55;
       ctx.beginPath();ctx.moveTo(w/2-ruleW/2,cy-fs*.62);ctx.lineTo(w/2+ruleW/2,cy-fs*.62);ctx.moveTo(w/2-ruleW/2,ruleY);ctx.lineTo(w/2+ruleW/2,ruleY);ctx.stroke();ctx.globalAlpha=1;
-      const sweepX = w * (-.1 + 1.2 * clamp((t - .8) / .65)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
+      const sweepX = w * (-.1 + 1.2 * clamp((t - .8) / .65)), bt = clamp((t - 1.48) / (T_END - 1.48));
       if (t > .88 && !sub.classList.contains('show')) sub.classList.add('show');
       if (t > T_HOLD) { reveal(); el.classList.add('burst'); }
       for (let i = 0; i < N; i++){
@@ -129,12 +131,23 @@ export function playIntro({ onReveal, onDone } = {}){
         let x = sx[i] + (tx - sx[i]) * p + Math.cos(sd[i] + t * 3) * sw * 46, y = sy[i] + (ty - sy[i]) * p + Math.sin(sd[i] + t * 3) * sw * 46;
         let a = .25 + .75 * p, s = sz[i];
         if (p >= 1){ x += Math.sin(t * 2.4 + sd[i]) * .6; y += Math.cos(t * 2.1 + sd[i]) * .6; }
-        const d = (tx - sweepX) / 64, boost = Math.exp(-d * d); s *= 1 + boost * 1.25; a = Math.min(1, a + boost * .42);
+        const d = (tx - sweepX) / 80, boost = Math.exp(-d * d); s *= 1 + boost * .35; a = Math.min(.78, a + boost * .12);
         if (bt > 0){ const dx = tx - w / 2, dy = ty - cy, L = Math.hypot(dx, dy) || 1, k = Math.pow(bt, 1.35) * Math.min(42,bv[i]*.09); x = tx + dx / L * k + Math.cos(sd[i]) * k * .12; y = ty + dy / L * k * .7 + Math.sin(sd[i]) * k * .12; a *= 1 - bt; s *= 1 + bt * .22; }
         ctx.globalAlpha = a; ctx.drawImage(sprites[ci[i]], x - s, y - s, s * 2, s * 2);
       }
+      // Resolve the particle field into a genuinely readable wordmark. The crisp
+      // type sits above the glow so the brand is never lost in the light effects.
+      const titleAlpha = clamp((t - .72) / .24) * (1 - clamp((t - 1.52) / .18));
+      if (titleAlpha > 0) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = titleAlpha;
+        ctx.font = `300 ${fs}px ${family}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f2e6d1'; ctx.shadowColor = 'rgba(214,174,112,.16)';
+        ctx.shadowBlur = 3; ctx.fillText(WORD, w / 2, cy); ctx.shadowBlur = 0;
+      }
       ctx.globalAlpha = 1;
-      if (t > T_HOLD + .05) el.classList.add('out');
+      if (t > T_HOLD + .42) el.classList.add('out');
       if (t >= T_END) return finish();
       raf = requestAnimationFrame(frame);
     }
@@ -145,3 +158,5 @@ export function playIntro({ onReveal, onDone } = {}){
     finish();
   });
 }
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
