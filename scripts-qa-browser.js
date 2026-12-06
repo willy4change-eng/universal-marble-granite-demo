@@ -54,7 +54,8 @@ async function waitForShowroomFade(page, label) {
         loaderClass: loader?.className || null,
         roomName: document.querySelector('#sr-roomName')?.textContent || null,
         canvasSize: canvas ? [canvas.width, canvas.height] : null,
-        webglContextLost: gl ? gl.isContextLost() : null
+        webglContextLost: gl ? gl.isContextLost() : null,
+        showroomState: window.__UMG_QA_STATE || null
       };
     });
     console.error('SHOWROOM_FADE_TIMEOUT', label, JSON.stringify(state));
@@ -109,6 +110,7 @@ async function main() {
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => { window.__UMG_QA = true; });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
   page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); });
   page.on('response', response => {
