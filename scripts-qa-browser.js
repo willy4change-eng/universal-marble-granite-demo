@@ -120,7 +120,7 @@ async function main() {
     Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 8 });
   });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
-  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('SHOWROOM_PERF', message.text()); });
+  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS') || message.text().includes('UMG_BOOT_STEP')) console.log('SHOWROOM_PERF', message.text()); });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
       httpErrors.push(response.status() + ' ' + response.url());
@@ -236,10 +236,11 @@ async function main() {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mobileRequests = [];
   mobile.on('request', request => mobileRequests.push(request.url()));
+  await mobile.addInitScript(() => { window.__UMG_QA = true; });
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
-  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
+  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
   await mobile.keyboard.press('Escape');
