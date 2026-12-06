@@ -32,8 +32,37 @@ export function playIntro({ onReveal, onDone } = {}){
   const lowPower = coarsePointer || !!connection?.saveData ||
     (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
     (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
-  const targetFrameMs = lowPower ? 1000 / 24 : 1000 / 30;
+  const targetFrameMs = 1000 / 24;
   let lastFrame = 0;
+  if (lowPower) {
+    // Phones, data-saver users and low-core devices get a still luxury title
+    // card instead of thousands of particle draw calls and a blocking canvas scan.
+    const dpr = Math.min(devicePixelRatio || 1, .9), w = innerWidth, h = innerHeight;
+    cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d');
+    if (ctx) {
+      ctx.scale(dpr, dpr);
+      const glow = ctx.createRadialGradient(w / 2, h * .46, 0, w / 2, h * .46, Math.max(w * .5, 220));
+      glow.addColorStop(0, 'rgba(180,139,82,.16)'); glow.addColorStop(1, 'rgba(5,5,6,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+      const size = Math.min(112, Math.max(42, w * .155));
+      ctx.font = '300 ' + size + 'px "Cormorant Garamond", Georgia, serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f2e6d1';
+      ctx.shadowColor = 'rgba(214,174,112,.42)'; ctx.shadowBlur = 22;
+      ctx.fillText('UNIVERSAL', w / 2, h * .46);
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(225,199,154,.62)'; ctx.lineWidth = 1;
+      const rule = Math.min(w * .42, 420), y = h * .46 + size * .62;
+      ctx.beginPath(); ctx.moveTo(w / 2 - rule / 2, h * .46 - size * .68);
+      ctx.lineTo(w / 2 + rule / 2, h * .46 - size * .68);
+      ctx.moveTo(w / 2 - rule / 2, y); ctx.lineTo(w / 2 + rule / 2, y); ctx.stroke();
+      sub.style.top = y + 'px';
+    }
+    sub.classList.add('show');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) finish(); else setTimeout(finish, 650);
+    return;
+  }
   const fontReady = (document.fonts && document.fonts.load)
     ? Promise.race([document.fonts.load('300 120px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 120))])
     : Promise.resolve();
