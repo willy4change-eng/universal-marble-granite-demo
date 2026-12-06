@@ -127,7 +127,7 @@ async function main() {
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
   const initialMetrics = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
-    const scripts = performance.getEntriesByType('resource').filter(entry => /\\.js(?:$|\\?)/.test(entry.name));
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
     return {
       domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
       jsResourceCount: scripts.length,
