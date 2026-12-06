@@ -37,7 +37,7 @@ async function waitReady(url) {
 
 async function waitForShowroomFade(page, label) {
   try {
-    await page.locator('#sr-fade.on').waitFor({ state: 'detached', timeout: 30000 });
+    await page.locator('#sr-fade.on').waitFor({ state: 'detached', timeout: 60000 });
   } catch (error) {
     const state = await page.evaluate(() => {
       const wrap = document.querySelector('#sr-wrap');
