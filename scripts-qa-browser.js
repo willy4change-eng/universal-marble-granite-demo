@@ -133,6 +133,7 @@ async function main() {
   await page.locator('[data-showroom="section"]').click();
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
+  await page.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, { timeout: 45000 });
   await waitForShowroomFade(page, 'desktop');
   const roomButtons = page.locator('#sr-rooms button');
   const roomLabels = await roomButtons.allTextContents();
