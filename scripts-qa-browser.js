@@ -295,6 +295,13 @@ async function main() {
   }
   await mobile.setViewportSize({width:390,height:844});
   console.log('MOBILE_WIDTH_OK');
+  const mobileNav = mobile.locator('.nav nav');
+  const navBefore = await mobileNav.evaluate(nav => ({ clientWidth:nav.clientWidth, scrollWidth:nav.scrollWidth, overflowX:getComputedStyle(nav).overflowX }));
+  if (navBefore.scrollWidth > navBefore.clientWidth + 1 && !['auto','scroll'].includes(navBefore.overflowX)) throw new Error('Mobile navigation links are clipped without a horizontal scroll affordance.');
+  await mobileNav.evaluate(nav => { nav.scrollLeft = nav.scrollWidth; });
+  if (!(await mobileNav.locator('a[href="#visit"]').isVisible())) throw new Error('The final mobile navigation link cannot be reached.');
+  await mobileNav.evaluate(nav => { nav.scrollLeft = 0; });
+  console.log('MOBILE_NAVIGATION_SCROLL_REACHABLE_OK', JSON.stringify(navBefore));
   const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
   if (!(await mobileShowroomButton.isVisible())) throw new Error('Mobile showroom entry control is not visible.');
   await mobileShowroomButton.evaluate(button => button.click());
