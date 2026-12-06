@@ -142,6 +142,7 @@ async function main() {
   await mobile.locator('[data-showroom="section"]').click();
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, { timeout: 15000 });
+  await mobile.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
