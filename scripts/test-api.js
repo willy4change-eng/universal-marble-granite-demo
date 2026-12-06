@@ -270,3 +270,31 @@ test('simultaneous appointment requests for the same slot cannot both be accepte
   assert.equal(responses.filter(r => r.status === 201).length, 1);
   assert.equal(responses.filter(r => r.status === 409).length, 4);
 });
+
+test('Resend HTTPS sender is recognized without SMTP credentials', async () => {
+  const port = await freePort();
+  const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umg-resend-test-'));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), DATA_DIR: isolatedDir,
+      ADMIN_TOKEN: adminToken, RESEND_API_KEY: 're_test_key_not_a_real_secret',
+      SMTP_FROM: 'Universal Marble & Granite <notifications@example.com>' },
+    stdio: 'ignore'
+  });
+  const url = 'http://127.0.0.1:' + port;
+  try {
+    await waitReady(url, child);
+    const response = await fetch(url + '/api/admin/notification-status', { headers: adminHeaders });
+    assert.equal(response.status, 200);
+    const status = await response.json();
+    assert.equal(status.email, true);
+    assert.equal(status.emailProvider, 'resend');
+    assert.equal(status.staffEmail, false);
+  } finally {
+    if (child.exitCode === null) {
+      child.kill('SIGTERM');
+      await new Promise(resolve => { child.once('exit', resolve); setTimeout(resolve, 1500).unref(); });
+    }
+    fs.rmSync(isolatedDir, { recursive: true, force: true });
+  }
+});
