@@ -23,20 +23,23 @@ export function playIntro({ onReveal, onDone } = {}){
 
   el.classList.remove('off', 'out'); el.classList.add('on'); document.body.classList.add('lock');
   skip.onclick = finish; addEventListener('keydown', onKey);
+  // Make the actual page interactive immediately; the cinematic layer is only
+  // decorative and must never gate content behind font loading or canvas work.
+  reveal();
 
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   const coarsePointer = matchMedia('(pointer: coarse)').matches;
   const lowPower = coarsePointer || !!connection?.saveData ||
     (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
     (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
-  const targetFrameMs = lowPower ? 1000 / 30 : 1000 / 60;
+  const targetFrameMs = lowPower ? 1000 / 24 : 1000 / 30;
   let lastFrame = 0;
   const fontReady = (document.fonts && document.fonts.load)
     ? Promise.race([document.fonts.load('300 120px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 120))])
     : Promise.resolve();
   fontReady.then(() => {
     if (finished) return;
-    const dpr = Math.min(devicePixelRatio || 1, lowPower ? 1 : 1.5), w = innerWidth, h = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, lowPower ? .85 : 1.15), w = innerWidth, h = innerHeight;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
 
@@ -48,7 +51,7 @@ export function playIntro({ onReveal, onDone } = {}){
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
     const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
-    const particleBudget = lowPower ? 680 : (innerWidth < 700 ? 1050 : 1650);
+    const particleBudget = lowPower ? 420 : (innerWidth < 700 ? 650 : 900);
     for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= particleBudget) break; step++; }
     const N = pts.length / 2, R = Math.max(w, h);
     const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
