@@ -67,9 +67,8 @@ async function init(){
     const el = document.createElement('article'); el.className = 'sw glass reveal'; el.style.transitionDelay = (i * 70) + 'ms'; el.setAttribute('aria-label', s.name + ' – open in the 3D showroom');
     const ph = document.createElement('div'); ph.className = 'ph';
     const preview = document.createElement('canvas'); preview.width = 320; preview.height = 210; preview.dataset.stonePreview = s.id;
-    if (stonePreviewObserver) stonePreviewObserver.observe(preview);
-    else { const rendered = stoneCanvas(s.id, 320, 210); rendered.dataset.stoneRendered = 'true'; preview.replaceWith(rendered); }
-    ph.appendChild(preview);
+    if (stonePreviewObserver) { ph.appendChild(preview); stonePreviewObserver.observe(preview); }
+    else { const rendered = stoneCanvas(s.id, 320, 210); rendered.dataset.stoneRendered = 'true'; ph.appendChild(rendered); }
     const tx = document.createElement('div'); tx.className = 'tx'; tx.innerHTML = `<small>${s.type}</small><b>${s.name}</b><span>${s.use}</span>`;
     const actions=document.createElement('div');actions.className='stone-actions';const fav=document.createElement('button');fav.type='button';fav.textContent='♡ Save';fav.dataset.fav=s.id;const cmp=document.createElement('button');cmp.type='button';cmp.textContent='＋ Compare';cmp.dataset.compare=s.id;actions.append(fav,cmp);const view=document.createElement('button');view.type='button';view.className='stone-card-view';view.append(ph,tx);view.addEventListener('click',()=>{track('stone',s.id);startShowroom('swatch');});el.append(view,actions);sw.appendChild(el);
   });
