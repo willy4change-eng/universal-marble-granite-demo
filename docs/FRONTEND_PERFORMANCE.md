@@ -19,14 +19,14 @@ Latest passing Playwright Chromium run (2026-12-06):
 
 | Measurement | Desktop test context | Mobile test context |
 |---|---:|---:|
-| DOMContentLoaded | 46 ms | 106 ms |
-| Application-ready mark | 46 ms | 105 ms |
+| DOMContentLoaded | 42 ms | 67 ms |
+| Application-ready mark | 42 ms | 67 ms |
 | Initial JavaScript transfer | 39,823 bytes | 34,379 bytes |
 | Initial `/api/catalog` request | None | None |
 
 The browser checks also confirm that the showroom chunk is not requested before the showroom is opened, the mobile constrained-device path avoids loading the decorative hero / showroom chunks before use, and the mobile showroom can still be opened and navigated.
 
-The latest CI run took about 2.2 seconds to initialize the mobile showroom and 7.1 seconds for the desktop test context. Those are headless CI WebGL measurements, not estimates for a real phone or desktop GPU; the software-rendered test environment can be highly variable. The mobile browser test uses a generous startup ceiling to validate that the room eventually initializes, not to certify a hardware frame rate or startup SLA.
+The latest CI run took about 1.8 seconds to initialize the mobile showroom and 7.0 seconds for the desktop test context. Those are headless CI WebGL measurements, not estimates for a real phone or desktop GPU; the software-rendered test environment can be highly variable. The mobile browser test uses a generous startup ceiling to validate that the room eventually initializes, not to certify a hardware frame rate or startup SLA.
 
 The `umg-page-ready` measurement is the application's core initialization mark after its initial content / control setup; it is not a browser Time-to-Interactive metric and does not include completion of the decorative intro or later optional assets. The short intro remains visible until its animation finishes or the visitor dismisses it.
 
