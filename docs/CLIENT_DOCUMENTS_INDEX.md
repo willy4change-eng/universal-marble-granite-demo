@@ -21,6 +21,14 @@ These are working templates for discussion, not legal advice or signed agreement
 6. [Owner handover guide](client/06-owner-handover-guide.md) — owner account, domain, hosting, backups and operating instructions.
 7. [Business content approval](client/07-content-and-brand-approval.md) — sign-off for logos, inventory, photos, pricing and claims.
 
+## Engineering and production-control documents
+
+- [Production gap register](PRODUCTION_GAP_REGISTER.md) — ranked launch blockers and remaining risks.
+- [Production cutover runbook](PRODUCTION_CUTOVER_RUNBOOK.md) — owner approvals, database migration, account setup, launch and rollback gates.
+- [Security test plan](SECURITY_TEST_PLAN.md) — required API, identity, upload, booking, resilience and browser tests.
+- [Instagram engineering checklist](INSTAGRAM_ENGINEERING_CHECKLIST.md) — item-by-item status of the six reference screenshots.
+- [OpenAPI contract](openapi.yaml) — current demo API description.
+
 ## Additional documents required before production launch
 
 - Privacy notice and website terms, reviewed by the business's attorney.
