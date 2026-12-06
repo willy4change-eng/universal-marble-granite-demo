@@ -2060,7 +2060,7 @@ document.addEventListener('visibilitychange',()=>{
 function boot(){
   const bootStarted=performance.now();
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:LOW_POWER_RENDER?'low-power':'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
   if(window.__UMG_QA)console.info('UMG_BOOT_STEP','renderer',Math.round(performance.now()-bootStarted));
   // A controlled render scale keeps Safari and mid-range phones responsive.
