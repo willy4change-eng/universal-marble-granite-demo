@@ -1,13 +1,24 @@
 import { stoneCanvas } from './stones.js';
 import { playIntro } from './intro.js';
+import catalogData from '../data/catalog.json';
+
+// Load web fonts only after the first page has had time to become interactive.
+// The stylesheet is third-party and should never sit on the page's critical path.
+const loadDisplayFonts=()=>{
+  if(document.querySelector('[data-display-fonts]'))return;
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.dataset.displayFonts='true';
+  link.href='https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600;700&display=swap';
+  document.head.append(link);
+};
+document.addEventListener('DOMContentLoaded',loadDisplayFonts,{once:true});
 
 const $ = id => document.getElementById(id);
-let catalog = null;
-let catalogPromise = null;
+// The public catalogue is already part of this deployment. Keep first paint and
+// event binding independent of the API server waking from an idle state.
+let catalog = catalogData;
 async function loadCatalog(){
-  if(catalog) return catalog;
-  if(!catalogPromise) catalogPromise=fetch('/api/catalog').then(r=>{if(!r.ok)throw new Error('Catalog unavailable');return r.json();}).then(data=>(catalog=data)).catch(error=>{catalogPromise=null;throw error;});
-  return catalogPromise;
+  return catalog;
 }
 window.__track = (type, id) => { fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, id }), keepalive:true }).catch(() => {}); };
 const track = window.__track;
@@ -41,6 +52,11 @@ async function init(){
   // hours table with today highlighted
   const { dow } = nyNow(), names = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], order = [1,2,3,4,5,6,0];
   $('hours').innerHTML = order.map(d => { const t = b.hours[d]; const txt = t ? `${t[0]}:00am – ${t[1] - 12}:00pm` : d === 6 ? 'By appointment' : 'Closed'; return `<li class="${d === dow ? 'today' : ''}"><span>${names[d]}</span><span>${txt}</span></li>`; }).join('');
+  // Core content and the main navigation / form / showroom handlers are ready.
+  // Yield one paint before non-critical catalogue previews are progressively built.
+  document.body.classList.add('ready');
+  performance.mark?.('umg-page-ready');
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   // cards
   const cards = $('cards');
   catalog.projects.filter(p => p.id !== 'other').forEach((p, i) => {
@@ -48,11 +64,22 @@ async function init(){
     a.innerHTML = `${ICONS[p.id] || ''}<span class="num">0${i + 1}</span><h3>${p.name}</h3><p>${p.text}</p><button class="link" data-project="${p.id}">Ask about this project →</button>`;
     cards.appendChild(a);
   });
-  // swatches
+  // swatches — generate detailed stone canvases only as cards approach the viewport.
   const sw = $('swatches');
+  const stonePreviewObserver = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const target = entry.target, id = target.dataset.stonePreview;
+      const rendered = stoneCanvas(id, 320, 210); rendered.dataset.stoneRendered = 'true';
+      target.replaceWith(rendered); stonePreviewObserver.unobserve(target);
+    });
+  }, { rootMargin:'280px 0px' }) : null;
   catalog.stones.forEach((s, i) => {
     const el = document.createElement('article'); el.className = 'sw glass reveal'; el.style.transitionDelay = (i * 70) + 'ms'; el.setAttribute('aria-label', s.name + ' – open in the 3D showroom');
-    const ph = document.createElement('div'); ph.className = 'ph'; ph.appendChild(stoneCanvas(s.id));
+    const ph = document.createElement('div'); ph.className = 'ph';
+    const preview = document.createElement('canvas'); preview.width = 320; preview.height = 210; preview.dataset.stonePreview = s.id;
+    if (stonePreviewObserver) { ph.appendChild(preview); stonePreviewObserver.observe(preview); }
+    else { const rendered = stoneCanvas(s.id, 320, 210); rendered.dataset.stoneRendered = 'true'; ph.appendChild(rendered); }
     const tx = document.createElement('div'); tx.className = 'tx'; tx.innerHTML = `<small>${s.type}</small><b>${s.name}</b><span>${s.use}</span>`;
     const actions=document.createElement('div');actions.className='stone-actions';const fav=document.createElement('button');fav.type='button';fav.textContent='♡ Save';fav.dataset.fav=s.id;const cmp=document.createElement('button');cmp.type='button';cmp.textContent='＋ Compare';cmp.dataset.compare=s.id;actions.append(fav,cmp);const view=document.createElement('button');view.type='button';view.className='stone-card-view';view.append(ph,tx);view.addEventListener('click',()=>{track('stone',s.id);startShowroom('swatch');});el.append(view,actions);sw.appendChild(el);
   });
@@ -215,8 +242,17 @@ document.querySelectorAll('[data-mag]').forEach(el => {
 
 let hero = null;
 let heroLoadPromise = null;
+const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+const skipDecorativeHero = matchMedia('(pointer: coarse)').matches || !!connection?.saveData ||
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
+  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
 function ensureHero(){
   if(heroLoadPromise) return heroLoadPromise;
+  if(skipDecorativeHero){
+    $('bg').style.display = 'none';
+    heroLoadPromise = Promise.resolve(null);
+    return heroLoadPromise;
+  }
   heroLoadPromise = import('./hero3d.js').then(({initHero})=>{
     hero = initHero($('bg'), { delayIntro:true });
     if(!hero) $('bg').style.display = 'none';
@@ -294,21 +330,19 @@ if (apptForm) {
 }
 // Run the original cinematic particle intro, but never let it trap visitors on a blank screen.
 function runIntro(replay = false){
-  let revealed = false, finished = false;
+  let revealed = false, finished = false, heroStartScheduled = false;
   const intro = $('intro');
   let safetyTimer;
   const reveal = () => {
     if (revealed) return;
     revealed = true;
-    document.body.classList.add('ready');
     document.body.classList.remove('lock');
-    // Paint the real page first; initialize the decorative WebGL hero afterward.
+  };
+  const startHero = () => {
+    if (heroStartScheduled) return;
+    heroStartScheduled = true;
     if (hero) hero.go(!!replay);
-    else {
-      const startHero=()=>ensureHero().then(h=>h&&h.go(!!replay));
-      if ('requestIdleCallback' in window) requestIdleCallback(startHero,{timeout:1400});
-      else setTimeout(startHero,350);
-    }
+    else ensureHero().then(h=>h&&h.go(!!replay));
   };
   const finish = () => {
     if (finished) return;
@@ -317,6 +351,10 @@ function runIntro(replay = false){
     reveal();
     if (intro){ intro.classList.remove('on','out'); intro.classList.add('off'); }
     document.body.classList.remove('lock');
+    // Decorative WebGL must not compete with the page's first interactive paint
+    // or the intro animation. Start it only after the intro has fully finished.
+    if ('requestIdleCallback' in window) requestIdleCallback(startHero,{timeout:1800});
+    else setTimeout(startHero,250);
   };
   // Never let the decorative intro hold the actual website hostage.
   safetyTimer = setTimeout(finish, 2200);
@@ -329,6 +367,7 @@ function runIntro(replay = false){
 init().catch(error => {
   console.error('Optional page enhancement failed; keeping the website visible.', error);
   document.body.classList.add('ready');
+  performance.mark?.('umg-page-ready');
 });
 runIntro(false);
 $('replay').addEventListener('click', e => {

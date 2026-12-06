@@ -245,52 +245,54 @@ function labelTexture(text){
 
 /* ---------- room building ---------- */
 function makeMaterials(){
-  const plasterMap=tex(plasterCanvas(),2.2,1.4);
-  mats.plaster = standardSurfaceMaterial({ color:0xffffff, map:plasterMap, roughness:.98, bumpMap:plasterMap, bumpScale:.006 });
-  mats.ceiling = new THREE.MeshBasicMaterial({ color:0xf3eee5, side:THREE.DoubleSide });
-  mats.dark    = new THREE.MeshStandardMaterial({ color:0x1c1a17, roughness:.6, metalness:.3 });
-  mats.brass   = new THREE.MeshStandardMaterial({ color:0xc9a15a, roughness:.3, metalness:.9 });
-  const woodMap=tex(woodCanvas(),1.2,1.8);
-  mats.walnut  = standardSurfaceMaterial({ color:0xffffff, map:woodMap, roughness:.58, metalness:0, bumpMap:woodMap, bumpScale:.018 });
-  mats.glow    = new THREE.MeshBasicMaterial({ color:0xfff0d0 });
-  mats.warmGlow= new THREE.MeshBasicMaterial({ color:0xffd9a0 });
-  mats.glass   = physicalSurfaceMaterial({ color:0xe2e9e8, transparent:true, opacity:.16, roughness:.12, metalness:.02, transmission:.24, thickness:.18, depthWrite:false, envMapIntensity:1.05, side:THREE.DoubleSide });
-  const linenMap=tex(textileCanvas('#cbbfa9'),2.5,2.5);
-  const rugMap=tex(rugCanvas(),3.2,2.2);
-  const leatherMap=tex(leatherCanvas(),2.4,1.6);
-  mats.fabric  = standardSurfaceMaterial({ color:0xffffff, map:linenMap, roughness:.96, bumpMap:linenMap, bumpScale:.018 });
-  mats.upholstery = standardSurfaceMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
-  mats.rug = standardSurfaceMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
-  mats.leather = physicalSurfaceMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
-  const sofaMap=tex(textileCanvas('#b5a38e'),3.1,2.1);
-  mats.sofa = standardSurfaceMaterial({color:0xb5a38e,map:sofaMap,roughness:.96,bumpMap:sofaMap,bumpScale:.01});
-  mats.ceramic = physicalSurfaceMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
-  mats.blackGlass = physicalSurfaceMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
-  mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
-  mats.kitchenIvory = physicalSurfaceMaterial({color:0xece7dd,roughness:.72,metalness:0,clearcoat:.08,clearcoatRoughness:.7});
-  mats.kitchenInset = new THREE.MeshStandardMaterial({color:0xf8f5ee,roughness:.82});
-  mats.kitchenHardware = new THREE.MeshStandardMaterial({color:0xb78d51,roughness:.27,metalness:.86});
-  mats.appliance = new THREE.MeshStandardMaterial({color:0x9ba2a4,roughness:.24,metalness:.84});
-  mats.applianceGlass = physicalSurfaceMaterial({color:0x101416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
-  const floorTexture=tex(floorCanvas(),2.2,2.2);
-  mats.floor = standardSurfaceMaterial({ map:floorTexture, roughness:.78, metalness:0, bumpMap:floorTexture, bumpScale:.009 });
-  const contactTexture=new THREE.CanvasTexture(contactShadowCanvas());contactTexture.colorSpace=THREE.SRGBColorSpace;
+  // Smaller procedural maps on phones reduce CPU texture generation and GPU upload
+  // work while remaining sharp at the mobile showroom's reduced render scale.
+  const textureSize=LOW_POWER_RENDER?160:256;
+  const plasterMap=tex(plasterCanvas(textureSize),2.2,1.4);
+  mats.plaster=standardSurfaceMaterial({color:0xffffff,map:plasterMap,roughness:.98,bumpMap:plasterMap,bumpScale:.006});
+  mats.ceiling=new THREE.MeshBasicMaterial({color:0xf3eee5,side:THREE.DoubleSide});
+  mats.dark=new THREE.MeshStandardMaterial({color:0x1c1a17,roughness:.6,metalness:.3});
+  mats.brass=new THREE.MeshStandardMaterial({color:0xc9a15a,roughness:.3,metalness:.9});
+  const woodMap=tex(woodCanvas(textureSize),1.2,1.8);
+  mats.walnut=standardSurfaceMaterial({color:0xffffff,map:woodMap,roughness:.58,metalness:0,bumpMap:woodMap,bumpScale:.018});
+  mats.glow=new THREE.MeshBasicMaterial({color:0xfff0d0});
+  mats.warmGlow=new THREE.MeshBasicMaterial({color:0xffd9a0});
+  mats.kitchenHardware=new THREE.MeshStandardMaterial({color:0xb78d51,roughness:.27,metalness:.86});
+  const floorTexture=tex(floorCanvas(textureSize),2.2,2.2);
+  mats.floor=standardSurfaceMaterial({map:floorTexture,roughness:.78,metalness:0,bumpMap:floorTexture,bumpScale:.009});
+  const contactTexture=new THREE.CanvasTexture(contactShadowCanvas(textureSize));contactTexture.colorSpace=THREE.SRGBColorSpace;
   mats.contactShadow=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
-  for (const [id, spec] of Object.entries(STONES)){
-    const cv = stoneCanvas(spec, 256, id.length * 97 + id.charCodeAt(0));
-    stoneCanvases[id] = cv;
-    const colorMap = tex(cv);
-    // One shared slab texture keeps the stone detailed without expensive layered
-    // clearcoat/roughness shaders that stall slower browsers on first render.
-    const polished=spec.rough<.3;
-    mats[id] = new THREE.MeshStandardMaterial({
-      map:colorMap,bumpMap:colorMap,bumpScale:spec.rough>.4?.009:.004,
-      roughness:spec.rough,metalness:0,envMapIntensity:polished?1.35:.78
-    });
+  for(const [id,spec] of Object.entries(STONES)){
+    const cv=stoneCanvas(spec,textureSize,id.length*97+id.charCodeAt(0));
+    stoneCanvases[id]=cv;
+    const colorMap=tex(cv),polished=spec.rough<.3;
+    mats[id]=new THREE.MeshStandardMaterial({map:colorMap,bumpMap:colorMap,bumpScale:spec.rough>.4?.009:.004,roughness:spec.rough,metalness:0,envMapIntensity:polished?1.35:.78});
     mats[id].userData.stoneId=id;
-    // Floor uses quiet large-format stone tile so the room does not compete with the slabs.
-    mats[id + ':floor'] = mats.floor;
+    mats[id+':floor']=mats.floor;
   }
+}
+let secondaryMaterialsReady=false;
+function makeSecondaryMaterials(){
+  if(secondaryMaterialsReady)return;
+  const textureSize=LOW_POWER_RENDER?160:256;
+  mats.glass=physicalSurfaceMaterial({color:0xe2e9e8,transparent:true,opacity:.16,roughness:.12,metalness:.02,transmission:.24,thickness:.18,depthWrite:false,envMapIntensity:1.05,side:THREE.DoubleSide});
+  const linenMap=tex(textileCanvas('#cbbfa9',textureSize),2.5,2.5);
+  const rugMap=tex(rugCanvas(textureSize),3.2,2.2);
+  const leatherMap=tex(leatherCanvas(textureSize),2.4,1.6);
+  mats.fabric=standardSurfaceMaterial({color:0xffffff,map:linenMap,roughness:.96,bumpMap:linenMap,bumpScale:.018});
+  mats.upholstery=standardSurfaceMaterial({color:0xffffff,map:tex(textileCanvas('#938879',textureSize),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
+  mats.rug=standardSurfaceMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
+  mats.leather=physicalSurfaceMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
+  const sofaMap=tex(textileCanvas('#b5a38e',textureSize),3.1,2.1);
+  mats.sofa=standardSurfaceMaterial({color:0xb5a38e,map:sofaMap,roughness:.96,bumpMap:sofaMap,bumpScale:.01});
+  mats.ceramic=physicalSurfaceMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
+  mats.blackGlass=physicalSurfaceMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
+  mats.steel=new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
+  mats.kitchenIvory=physicalSurfaceMaterial({color:0xece7dd,roughness:.72,metalness:0,clearcoat:.08,clearcoatRoughness:.7});
+  mats.kitchenInset=new THREE.MeshStandardMaterial({color:0xf8f5ee,roughness:.82});
+  mats.appliance=new THREE.MeshStandardMaterial({color:0x9ba2a4,roughness:.24,metalness:.84});
+  mats.applianceGlass=physicalSurfaceMaterial({color:0x101416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
+  secondaryMaterialsReady=true;
 }
 // Reuse immutable geometry for repeated cabinet panels, trim, frames and rounded details.
 const boxGeometryCache=new Map(), roundedGeometryCache=new Map();
@@ -641,6 +643,7 @@ function buildGallery(){
   });
 }
 function buildKitchen(){
+  makeSecondaryMaterials();
   const g=new THREE.Group();
   shell(g,mats.floor);
 
@@ -1165,6 +1168,7 @@ function buildKitchen(){
   });
 }
 function buildLiving(){
+  makeSecondaryMaterials();
   const g=new THREE.Group();
   shell(g,mats.floor);
   downlights(g,[[-5,-3],[0,-3],[5,-3],[-5,2],[5,2]]);
@@ -1408,6 +1412,7 @@ function loadLivingAssets(){
 }
 
 function buildSpa(){
+  makeSecondaryMaterials();
   const g = new THREE.Group();
   shell(g, mats.floor);
   const spaFloor=g.children.find(o=>o.isMesh && o.geometry?.type==='PlaneGeometry');
@@ -2009,8 +2014,14 @@ function prepareVisibleScene(){
   renderer?.compile(scene,camera);
   return Promise.resolve();
 }
-function frame(){
+const showroomFrameInterval=LOW_POWER_RENDER?1000/30:1000/60;
+let lastShowroomFrameAt=0;
+function frame(now=performance.now()){
   if (!running) return;
+  // Cap rendering to 30fps on phones / constrained devices. The animation
+  // remains continuous while avoiding redundant full-scene GPU work at 60fps.
+  if(lastShowroomFrameAt&&now-lastShowroomFrameAt<showroomFrameInterval){requestAnimationFrame(frame);return;}
+  lastShowroomFrameAt=now;
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
   yaw += (targetYaw - yaw) * Math.min(1, dt * 9); pitch += (targetPitch - pitch) * Math.min(1, dt * 9);
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
@@ -2049,9 +2060,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function boot(){
+  const bootStarted=performance.now();
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:LOW_POWER_RENDER?'low-power':'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','renderer',Math.round(performance.now()-bootStarted));
   // A controlled render scale keeps Safari and mid-range phones responsive.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, LOW_POWER_RENDER ? (mobile ? .72 : .78) : (mobile ? .9 : 1)));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -2060,8 +2073,15 @@ function boot(){
   // Static contact-shadow decals are used instead of expensive real-time shadow maps.
   renderer.shadowMap.enabled=false;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
-  const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
-  scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+  if(!LOW_POWER_RENDER){
+    const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
+    scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+  }else{
+    // Avoid the costly PMREM environment bake on phones. The stone color maps
+    // and direct studio lighting retain the material read without blocking entry.
+    scene.environment=null;scene.environmentIntensity=0;
+  }
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','environment',Math.round(performance.now()-bootStarted));
   camera = new THREE.PerspectiveCamera(mobile ? 64 : fov, innerWidth / innerHeight, .05, 80);
   hemiLightRef=new THREE.HemisphereLight(0xfff4e6, 0x51483c, .58);scene.add(hemiLightRef);
   const keyLight=new THREE.DirectionalLight(0xffedcf,1.65);keyLightRef=keyLight;keyLight.position.set(-3,7,5);
@@ -2070,11 +2090,15 @@ function boot(){
   const fillLight=new THREE.DirectionalLight(0xc8d7e8,.22);fillLightRef=fillLight;fillLight.position.set(5,4,-3);scene.add(fillLight);
   for (let i = 0; i < 2; i++){ const l = new THREE.PointLight(0xffdfb8, 3.8, 19, 2); scene.add(l); lightPool.push(l); }
   makeMaterials(); setStoneFinish('polished');
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','materials',Math.round(performance.now()-bootStarted));
   // Build only the first room on open. The other detailed interiors are created
   // the first time they are selected, preventing one long frozen startup on Safari.
   buildGallery();
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','gallery',Math.round(performance.now()-bootStarted));
   const nav = $('rooms'); [...catalog.rooms,...EXTRA_ROOMS].forEach(r => { const b = document.createElement('button'); b.textContent = r.name; b.dataset.room = r.id; b.onclick = () => changeRoom(r.id); nav.appendChild(b); });
-  showRoom('gallery', true); setLightingMode('day'); started = true; return true;
+  showRoom('gallery', true); setLightingMode('day'); started = true;
+  if(window.__UMG_QA)console.info('UMG_BOOT_STEP','complete',Math.round(performance.now()-bootStarted));
+  return true;
 }
 export function openShowroom(cat){
   catalog = cat; $('wrap').classList.add('open'); document.body.classList.add('lock');

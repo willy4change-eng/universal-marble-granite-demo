@@ -106,13 +106,21 @@ async function main() {
 
   const errors = [];
   const httpErrors = [];
+  const pageRequests = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+  page.on('request', request => pageRequests.push(request.url()));
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => { window.__UMG_QA = true; });
+  await page.addInitScript(() => {
+    window.__UMG_QA = true;
+    // Keep the desktop smoke path on the high-capability renderer; the separate
+    // mobile context intentionally exercises the constrained-device fallback.
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 8 });
+  });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
-  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('SHOWROOM_PERF', message.text()); });
+  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS') || message.text().includes('UMG_BOOT_STEP')) console.log('SHOWROOM_PERF', message.text()); });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
       httpErrors.push(response.status() + ' ' + response.url());
@@ -120,9 +128,36 @@ async function main() {
   });
 
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#skip').click().catch(() => {});
-  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
-
+  // Exercise the skip control before the deliberately short cinematic intro
+  // completes on its own; then measure the ready page independently.
+  // Exercise the intro's keyboard skip path immediately. The pointer target
+  // intentionally becomes non-interactive during its final fade-out.
+  await page.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  console.log('INTRO_DISMISS_RESPONSIVE_OK');
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
+  const initialMetrics = await page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
+    return {
+      domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
+      jsResourceCount: scripts.length,
+      jsTransferBytes: scripts.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
+      catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
+    };
+  });
+  initialMetrics.pageReadyWallMs = await page.evaluate(() => Math.round(performance.getEntriesByName('umg-page-ready')[0]?.startTime || 0));
+  console.log('INITIAL_PAGE_PERFORMANCE', JSON.stringify(initialMetrics));
+  if (initialMetrics.pageReadyWallMs > 3000) throw new Error('Page did not become interactive within the 3-second smoke-test budget.');
+  if (initialMetrics.catalogApiRequested || pageRequests.some(url => url.includes('/api/catalog'))) {
+    throw new Error('Public page initialization must not wait for the API catalogue endpoint.');
+  }
+  console.log('PAGE_INIT_API_INDEPENDENT_OK');
+  if (pageRequests.some(url => /\/chunks\/showroom-/.test(url))) {
+    throw new Error('The 3D showroom module must remain unloaded until a visitor opens the showroom.');
+  }
+  console.log('SHOWROOM_MODULE_LAZY_LOAD_OK');
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#bg');
     return canvas && canvas.width > innerWidth * .8 && canvas.height > innerHeight * .8;
@@ -188,19 +223,52 @@ async function main() {
   }
   console.log('DESKTOP_FLOW_COMPLETE');
 
+  // Disable smooth scrolling in the automation viewport so Playwright's
+  // stability checks do not wait on a deliberately animated page scroll.
+  await page.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
-    await page.locator('#' + id).scrollIntoViewIfNeeded();
+    await page.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   }
+  await page.locator('#stone').evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
+  await page.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 6, null, { timeout: 5000 });
+  console.log('DESKTOP_STONE_PREVIEWS_LAZY_RENDERED');
   await page.evaluate(() => scrollTo(0, 0));
+  // Stop the desktop hero / WebGL render loop before exercising the mobile
+  // context so two simultaneous scenes do not distort the mobile smoke budget.
+  await page.close();
+  console.log('DESKTOP_PAGE_CLOSED_BEFORE_MOBILE');
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const mobileRequests = [];
+  mobile.on('request', request => mobileRequests.push(request.url()));
+  await mobile.addInitScript(() => { window.__UMG_QA = true; });
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
-  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
+  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await mobile.locator('#skip').click().catch(() => {});
-  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
-  console.log('MOBILE_PAGE_READY');
+  // The mobile intro is decorative; isolate showroom QA from its animation
+  // after the actual page-ready mark has been reached.
+  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
+  await mobile.evaluate(() => { document.querySelector('#intro')?.classList.add('off'); document.body.classList.remove('lock'); });
+  const mobileMetrics = await mobile.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
+    return {
+      domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
+      jsResourceCount: scripts.length,
+      jsTransferBytes: scripts.reduce((sum, entry) => sum + (entry.transferSize || 0), 0),
+      catalogApiRequested: performance.getEntriesByType('resource').some(entry => entry.name.includes('/api/catalog'))
+    };
+  });
+  mobileMetrics.pageReadyWallMs = await mobile.evaluate(() => Math.round(performance.getEntriesByName('umg-page-ready')[0]?.startTime || 0));
+  console.log('MOBILE_PAGE_PERFORMANCE', JSON.stringify(mobileMetrics));
+  if (mobileMetrics.pageReadyWallMs > 3000 || mobileMetrics.jsTransferBytes > 100000 || mobileMetrics.catalogApiRequested) {
+    throw new Error('Mobile first-page performance budget was exceeded.');
+  }
+  if (mobileRequests.some(url => /\/chunks\/(?:hero3d|showroom)-/.test(url))) {
+    throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
+  }
+  console.log('MOBILE_PAGE_READY_AND_LAZY_MODULES_OK');
   const mobileWidth = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
@@ -213,16 +281,28 @@ async function main() {
   await mobileShowroomButton.evaluate(button => button.click());
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   console.log('MOBILE_SHOWROOM_OPEN');
-  await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
-  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 15000 });
+  // Headless Chromium may use SwiftShader rather than a phone GPU. Keep a
+  // generous startup ceiling so this test measures the real path without
+  // treating software-renderer initialization variance as an app hang.
+  await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 30000 });
+  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 30000 });
+  const mobileGpu = await mobile.evaluate(() => {
+    const canvas=document.querySelector('#sr-stage'),gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
+    return gl?.getParameter(gl.RENDERER)||'unavailable';
+  });
+  console.log('MOBILE_WEBGL_RENDERER', mobileGpu);
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
   await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
+  await mobile.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
-    await mobile.locator('#' + id).scrollIntoViewIfNeeded();
+    await mobile.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   }
+  await mobile.locator('#stone').evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
+  await mobile.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 1, null, { timeout: 5000 });
+  console.log('MOBILE_STONE_PREVIEW_LAZY_RENDERED');
   await mobile.close();
   console.log('MOBILE_SCROLL_AND_CLOSE_COMPLETE');
 
