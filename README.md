@@ -1,3 +1,4 @@
+
 # Universal Marble & Granite — Demo
 
 Unofficial website concept for review. This is not an authorized production website. Product imagery and stone renders are illustrative; inventory, services, prices, business details, supplier integrations, and notification delivery require owner verification and approval.
@@ -53,3 +54,6 @@ Until these steps are completed and accepted by the owner, keep this project lab
 
 ## Visual asset credits
 - New York City street photograph in the kitchen window: Laura Tancredi via [Pexels](https://www.pexels.com/photo/residential-buildings-and-towers-on-city-street-7078707/), used under the Pexels free license.
+
+
+For local browser QA, the script uses Playwright's installed Chromium by default. If you already have Chrome installed and do not want a second browser download, set PLAYWRIGHT_CHROMIUM_EXECUTABLE to its executable path before running npm run qa:browser. CI continues to use its pinned Playwright browser.
