@@ -2,6 +2,13 @@ import { stoneCanvas } from './stones.js';
 import { playIntro } from './intro.js';
 import catalogData from '../data/catalog.json';
 
+// Load web fonts after the entry module starts instead of blocking module
+// execution and DOMContentLoaded on a third-party stylesheet request.
+const displayFontLink=document.createElement('link');
+displayFontLink.rel='stylesheet';
+displayFontLink.href='https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600;700&display=swap';
+document.head.append(displayFontLink);
+
 const $ = id => document.getElementById(id);
 // The public catalogue is already part of this deployment. Keep first paint and
 // event binding independent of the API server waking from an idle state.
