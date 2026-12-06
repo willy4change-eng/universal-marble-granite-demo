@@ -295,6 +295,17 @@ async function main() {
   }
   await mobile.setViewportSize({width:390,height:844});
   console.log('MOBILE_WIDTH_OK');
+  const mobileNav = mobile.locator('.nav nav');
+  const navBefore = await mobileNav.evaluate(nav => ({ clientWidth:nav.clientWidth, scrollWidth:nav.scrollWidth, overflowX:getComputedStyle(nav).overflowX }));
+  if (navBefore.scrollWidth > navBefore.clientWidth + 1 && !['auto','scroll'].includes(navBefore.overflowX)) throw new Error('Mobile navigation links are clipped without a horizontal scroll affordance.');
+  await mobileNav.evaluate(nav => { nav.scrollLeft = nav.scrollWidth; });
+  const visitLinkVisible = await mobileNav.locator('a[href="#visit"]').evaluate(link => {
+    const nav = link.closest('nav'), linkRect = link.getBoundingClientRect(), navRect = nav.getBoundingClientRect();
+    return linkRect.left >= navRect.left - 1 && linkRect.right <= navRect.right + 1;
+  });
+  if (!visitLinkVisible) throw new Error('The final mobile navigation link cannot be scrolled fully into view.');
+  await mobileNav.evaluate(nav => { nav.scrollLeft = 0; });
+  console.log('MOBILE_NAVIGATION_SCROLL_REACHABLE_OK', JSON.stringify(navBefore));
   const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
   if (!(await mobileShowroomButton.isVisible())) throw new Error('Mobile showroom entry control is not visible.');
   await mobileShowroomButton.evaluate(button => button.click());
@@ -349,7 +360,7 @@ async function main() {
   }
   await operations.locator('#staffEmail').fill('qa@example.com');
   await operations.locator('#requestEmailCode').click();
-  await operations.waitForFunction(() => document.querySelector('#emailRecipientMsg').textContent.includes('Configure the SMTP sender'));
+  await operations.waitForFunction(() => document.querySelector('#emailRecipientMsg').textContent.includes('Configure an email sender'));
   await operations.locator('#staffPhone').fill('+12125550123');
   await operations.locator('#requestPhoneCode').click();
   await operations.waitForFunction(() => document.querySelector('#phoneRecipientMsg').textContent.includes('Could not send verification SMS'));

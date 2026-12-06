@@ -2,24 +2,30 @@
 
 The site keeps the sending accounts separate from the staff recipients. SMTP/Twilio secrets belong only in the server environment (local `.env.local` or the hosting provider's secret environment settings). Never paste them into the website, browser, GitHub, or chat.
 
-## 1. Gmail SMTP sender
+## 1. Recommended: Resend email API (works on Render Free)
 
-1. Sign in to the Google account that the business authorizes for sending website messages.
-2. Enable Google 2-Step Verification.
-3. If the account offers App passwords, create one for this website. Google creates a 16-character app password. Use that value as `SMTP_PASS`, not the normal Gmail password.
-4. If App passwords are unavailable (for example, some managed Workspace accounts or Advanced Protection), ask the Workspace administrator to approve an OAuth-based mail integration instead; do not weaken the account's security.
-5. Configure these server environment values:
+Render Free web services block outbound SMTP ports 25, 465 and 587. The current demo runs on Render Free, so Gmail SMTP will not work from that deployment. Use Resend's HTTPS API instead; it uses normal outbound HTTPS and has a free tier for low-volume transactional messages.
 
-```dotenv
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=authorized-sender@gmail.com
-SMTP_PASS=the-google-app-password
-SMTP_FROM="Universal Marble & Granite <authorized-sender@gmail.com>"
-```
+1. The business owner creates the Resend account in an email they control.
+2. Add a sending domain the business owns (ideally the same domain used by the website).
+3. Add the SPF/DKIM DNS records Resend provides, then wait until the domain is verified. Do not change existing MX records unless the owner explicitly intends to move their mailbox provider.
+4. Create a restricted API key for this website.
+5. Set these server-only environment variables in Render: `RESEND_API_KEY` and `SMTP_FROM`. Use a sender address on the verified domain, for example `Universal Marble & Granite <notifications@yourdomain.com>`.
+6. Keep the notification recipient separately configurable in the Operations dashboard and verify the recipient address before use.
+7. Send a test notification and confirm it arrives.
 
-Port 587 uses STARTTLS. If the provider specifically supplies implicit TLS on port 465, use `SMTP_PORT=465` and `SMTP_SECURE=true`.
+No paid mailbox is required just to send automated website notifications. The sending address must use a domain verified with the sending provider. Resend's current Free plan lists 3,000 emails/month and a 100-email daily limit; paid Pro is listed at $20/month for 50,000 emails/month. Check current pricing before the owner signs up.
+
+## 1A. Alternative: Gmail SMTP on a host that permits SMTP
+
+Gmail SMTP is supported by the application but **will not work from Render Free**, because Render blocks outbound SMTP ports. If the site is moved to a host that allows SMTP, the owner can use an authorized Gmail account:
+
+1. Enable Google 2-Step Verification.
+2. If the account offers App passwords, create one for this website. Use that 16-character app password as `SMTP_PASS`, not the normal Gmail password.
+3. If App passwords are unavailable, use an approved OAuth-based integration instead; do not weaken the account's security.
+4. Configure `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
+
+Port 587 uses STARTTLS. If a provider specifically supplies implicit TLS on port 465, use `SMTP_PORT=465` and `SMTP_SECURE=true`.
 
 Google reference: https://support.google.com/mail/answer/185833
 
@@ -61,4 +67,4 @@ Recipient settings are stored in the private server data directory with restrict
 
 ## 5. Deployment
 
-For production, put these secrets in the host's environment-variable/secret manager. Do not add them to `.env.example`, source files, Git commits or the distributable ZIP. Keep the private data directory on persistent storage so verified recipient settings survive deployments.
+For production, put `RESEND_API_KEY` (or approved SMTP credentials on an SMTP-capable host) and `SMTP_FROM` in the host's secret environment settings. Never put credentials in the browser, source files, Git commits or distributable ZIP. Keep the private recipient settings in durable storage so verified destinations survive deployments.

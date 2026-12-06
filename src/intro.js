@@ -135,14 +135,15 @@ export function playIntro({ onReveal, onDone } = {}){
       }
       // Resolve the particle field into a genuinely readable wordmark. The crisp
       // type sits above the glow so the brand is never lost in the light effects.
-      const titleAlpha = clamp((t - .72) / .24) * (1 - clamp((t - 1.52) / .18));
+      const titleAlpha = clamp((t - .48) / .28) * (1 - clamp((t - 1.74) / .06));
       if (titleAlpha > 0) {
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = titleAlpha;
         ctx.font = `300 ${fs}px ${family}`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#f2e6d1'; ctx.shadowColor = 'rgba(214,174,112,.16)';
-        ctx.shadowBlur = 3; ctx.fillText(WORD, w / 2, cy); ctx.shadowBlur = 0;
+        ctx.fillStyle = '#f7eddc'; ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0; ctx.fillText(WORD, w / 2, cy);
+        ctx.globalAlpha = titleAlpha * .42; ctx.strokeStyle = '#fff3df'; ctx.lineWidth = Math.max(.6, fs / 420); ctx.strokeText(WORD, w / 2, cy);
       }
       ctx.globalAlpha = 1;
       if (t > T_HOLD + .42) el.classList.add('out');
