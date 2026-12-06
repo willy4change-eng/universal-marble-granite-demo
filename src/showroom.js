@@ -273,11 +273,20 @@ function makeMaterials(){
     mats[id + ':floor'] = mats.floor;
   }
 }
+// Reuse immutable geometry for repeated cabinet panels, trim, frames and rounded details.
+const boxGeometryCache=new Map(), roundedGeometryCache=new Map();
+const geometryKey=values=>values.map(v=>Number(v).toFixed(5)).join(':');
 function box(group, w, h, d, mat, x, y, z){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); group.add(m); return m;
+  const key=geometryKey([w,h,d]);
+  let geometry=boxGeometryCache.get(key);
+  if(!geometry){geometry=new THREE.BoxGeometry(w,h,d);boxGeometryCache.set(key,geometry);}
+  const m = new THREE.Mesh(geometry, mat); m.position.set(x, y, z); group.add(m); return m;
 }
 function softBox(group,w,h,d,mat,x,y,z,r=.035){
-  const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,8,Math.min(r,w*.44,h*.44,d*.44)),mat);
+  const radius=Math.min(r,w*.44,h*.44,d*.44),key=geometryKey([w,h,d,radius,6]);
+  let geometry=roundedGeometryCache.get(key);
+  if(!geometry){geometry=new RoundedBoxGeometry(w,h,d,6,radius);roundedGeometryCache.set(key,geometry);}
+  const m=new THREE.Mesh(geometry,mat);
   m.position.set(x,y,z);group.add(m);return m;
 }
 function softStoneBox(group,w,h,d,id,x,y,z,target,r=.025){
@@ -413,7 +422,9 @@ function addHotspots(room, key){
   });
 }
 function registerRoom(key, group, def){
-  group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  let meshCount=0;
+  group.traverse(o=>{if(o.isMesh){meshCount++;o.castShadow=false;o.receiveShadow=false;}});
+  if(window.__UMG_QA)console.info('UMG_ROOM_GEOMETRY',JSON.stringify({room:key,meshes:meshCount,boxGeometries:boxGeometryCache.size,roundedGeometries:roundedGeometryCache.size}));
   group.position.x = OFFSET[key]; group.visible = false; scene.add(group);
   rooms[key] = { group, rings:[], sprites:[], ...def };
   addHotspots(group, key);
@@ -1785,7 +1796,9 @@ function changeRoom(key){
   // Let the fade and preparation message paint before creating a room's geometry.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     try{
+      const buildStarted=performance.now();
       if(needsBuild)roomBuilders[key]?.();
+      if(needsBuild&&window.__UMG_QA)console.info('UMG_ROOM_BUILD_MS',key,Math.round(performance.now()-buildStarted));
       showRoom(key);
       releaseFadeAfterRender=true;
       hideLoadingAfterRender=needsBuild;
