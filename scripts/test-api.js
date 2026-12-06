@@ -278,7 +278,7 @@ test('Resend HTTPS sender is recognized without SMTP credentials', async () => {
     cwd: root,
     env: { ...process.env, NODE_ENV: 'test', PORT: String(port), DATA_DIR: isolatedDir,
       ADMIN_TOKEN: adminToken, RESEND_API_KEY: 're_test_key_not_a_real_secret',
-      SMTP_FROM: 'Universal Marble & Granite <notifications@example.com>' },
+      SMTP_FROM: 'Universal Marble & Granite <notifications@example.com>', EMAIL_REPLY_TO: 'owner@gmail.com' },
     stdio: 'ignore'
   });
   const url = 'http://127.0.0.1:' + port;
@@ -289,6 +289,7 @@ test('Resend HTTPS sender is recognized without SMTP credentials', async () => {
     const status = await response.json();
     assert.equal(status.email, true);
     assert.equal(status.emailProvider, 'resend');
+    assert.equal(status.replyTo, 'owner@gmail.com');
     assert.equal(status.staffEmail, false);
   } finally {
     if (child.exitCode === null) {
