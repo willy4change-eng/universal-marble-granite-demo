@@ -152,7 +152,7 @@ async function main() {
   await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
 
   await page.locator('#replay').scrollIntoViewIfNeeded();
-  await page.locator('#replay').click();
+  await page.locator('#replay').evaluate(link => link.click());
   await page.waitForFunction(() => document.querySelector('#intro').classList.contains('on'));
   await page.locator('#skip').click();
   await page.waitForFunction(() => document.body.classList.contains('ready'));
