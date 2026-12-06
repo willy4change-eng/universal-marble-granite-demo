@@ -156,6 +156,7 @@ async function main() {
   await page.locator('#skip').click();
   await page.waitForFunction(() => document.body.classList.contains('ready'));
   console.log('INTRO_REPLAY_OK');
+  console.log('DESKTOP_FLOW_COMPLETE');
 
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await page.locator('#' + id).scrollIntoViewIfNeeded();
@@ -169,16 +170,19 @@ async function main() {
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
+  console.log('MOBILE_PAGE_READY');
   const mobileWidth = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
   }));
   console.log('MOBILE_WIDTH', JSON.stringify(mobileWidth));
   if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
+  console.log('MOBILE_WIDTH_OK');
   const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
   if (!(await mobileShowroomButton.isVisible())) throw new Error('Mobile showroom entry control is not visible.');
   await mobileShowroomButton.evaluate(button => button.click());
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
+  console.log('MOBILE_SHOWROOM_OPEN');
   await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 15000 });
   await waitForShowroomFade(mobile, 'mobile');
@@ -190,15 +194,18 @@ async function main() {
     await mobile.locator('#' + id).scrollIntoViewIfNeeded();
   }
   await mobile.close();
+  console.log('MOBILE_SCROLL_AND_CLOSE_COMPLETE');
 
   const operations = await browser.newPage();
   operations.setDefaultTimeout(15000);
   operations.setDefaultNavigationTimeout(45000);
   operations.on('pageerror', error => errors.push('operations: ' + error.message));
   await operations.goto(base + '/operations', { waitUntil: 'domcontentloaded' });
+  console.log('OPERATIONS_PAGE_READY');
   await operations.locator('#token').fill(adminToken);
   await operations.locator('#connect').click();
   await operations.waitForFunction(() => !document.querySelector('#app').hidden, null, { timeout: 10000 });
+  console.log('OPERATIONS_CONNECTED');
   for (const selector of ['#staffEmail', '#staffPhone', '#verifyEmailCode', '#verifyPhoneCode']) {
     if (!(await operations.locator(selector).isVisible())) throw new Error('Operations recipient control is missing: ' + selector);
   }
@@ -227,8 +234,9 @@ main().catch(error => {
   }
   process.exitCode = 1;
 }).finally(async () => {
-  if (browser) await browser.close().catch(() => {});
+  if (browser) { console.log('QA_BROWSER_CLOSE_BEGIN'); await browser.close().catch(error => console.error('QA_BROWSER_CLOSE_ERROR', error.message)); console.log('QA_BROWSER_CLOSE_DONE'); }
   if (server && server.exitCode === null) {
+    console.log('QA_SERVER_STOP_BEGIN');
     server.kill('SIGTERM');
     await new Promise(resolve => {
       const timeout = setTimeout(() => {
@@ -239,4 +247,5 @@ main().catch(error => {
     });
   }
   fs.rmSync(dataDir, { recursive: true, force: true });
+  console.log('QA_CLEANUP_DONE');
 });
