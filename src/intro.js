@@ -79,9 +79,15 @@ export function playIntro({ onReveal, onDone } = {}){
     const mw = o.measureText(WORD).width; fs = Math.floor(fs * Math.min(1, (w * .86) / mw));
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
-    const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
-    const particleBudget = lowPower ? 420 : (innerWidth < 700 ? 650 : 900);
-    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= particleBudget) break; step++; }
+    const img = o.getImageData(0, 0, w, h).data;
+    const particleBudget = innerWidth < 700 ? 650 : 900;
+    // Estimate a sampling stride once instead of repeatedly scanning the full
+    // canvas at increasing resolutions on the main thread.
+    const step = Math.max(3, Math.ceil(Math.sqrt((w * h * .18) / particleBudget)));
+    const pts = [];
+    for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+      if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y);
+    }
     const N = pts.length / 2, R = Math.max(w, h);
     const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
     for (let i = 0; i < N; i++){
