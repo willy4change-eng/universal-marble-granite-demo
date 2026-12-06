@@ -219,3 +219,22 @@ test('quote endpoint validates input and stores a valid request', async () => {
   assert.equal(savedQuote.timeline, 'Within 1–3 months');
   assert.equal(savedQuote.zip, '11101');
 });
+
+test('analytics key cardinality is bounded to prevent persistent stats-file growth', async () => {
+  for (let i=0;i<100;i++) {
+    const r=await fetch(base+'/api/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'cta',id:'bounded-'+i})});
+    assert.equal(r.status,204);
+  }
+  const overflow=await fetch(base+'/api/track',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'cta',id:'bounded-overflow'})});
+  assert.equal(overflow.status,429);
+});
+test('inventory rejects duplicate IDs, unsafe image URLs and unsupported statuses', async () => {
+  const headers={...adminHeaders};
+  const put=items=>fetch(base+'/api/admin/inventory',{method:'PUT',headers,body:JSON.stringify({items})});
+  const baseItem={id:'safe-1',name:'Safe slab',quantity:1,status:'available',imageUrl:''};
+  assert.equal((await put([baseItem,{...baseItem}])).status,400);
+  assert.equal((await put([{...baseItem,imageUrl:'javascript:alert(1)'}])).status,400);
+  assert.equal((await put([{...baseItem,imageUrl:'https://user:pass@example.com/slab.jpg'}])).status,400);
+  assert.equal((await put([{...baseItem,status:'mystery'}])).status,400);
+  assert.equal((await put([baseItem])).status,200);
+});
