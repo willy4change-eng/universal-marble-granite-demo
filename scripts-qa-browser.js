@@ -98,7 +98,7 @@ async function main() {
   await roomButtons.filter({ hasText: 'Kitchen' }).click();
   await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), { timeout: 10000 });
   console.log('ROOM_KITCHEN', await page.locator('#sr-roomName').innerText());
-  await roomButtons.filter({ hasText: 'Vanities' }).click();
+  await roomButtons.filter({ hasText: 'Bathroom' }).click();
   await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), { timeout: 10000 });
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
   await page.locator('#sr-closeSr').click();
