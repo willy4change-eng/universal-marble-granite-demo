@@ -141,7 +141,7 @@ async function main() {
     throw new Error('Public page initialization must not wait for the API catalogue endpoint.');
   }
   console.log('PAGE_INIT_API_INDEPENDENT_OK');
-  if (pageRequests.some(url => /\\/chunks\\/showroom-/.test(url))) {
+  if (pageRequests.some(url => /\/chunks\/showroom-/.test(url))) {
     throw new Error('The 3D showroom module must remain unloaded until a visitor opens the showroom.');
   }
   console.log('SHOWROOM_MODULE_LAZY_LOAD_OK');
@@ -230,7 +230,7 @@ async function main() {
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const mobileMetrics = await mobile.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
-    const scripts = performance.getEntriesByType('resource').filter(entry => /\\.js(?:$|\\?)/.test(entry.name));
+    const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
     return {
       domContentLoadedMs: Math.round(nav?.domContentLoadedEventEnd || 0),
       jsResourceCount: scripts.length,
@@ -245,7 +245,7 @@ async function main() {
   }
   await mobile.locator('#skip').click({ timeout: 3000 });
   await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
-  if (mobileRequests.some(url => /\\/chunks\\/(?:hero3d|showroom)-/.test(url))) {
+  if (mobileRequests.some(url => /\/chunks\/(?:hero3d|showroom)-/.test(url))) {
     throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
   }
   console.log('MOBILE_PAGE_READY_AND_LAZY_MODULES_OK');
