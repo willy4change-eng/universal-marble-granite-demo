@@ -225,6 +225,12 @@ async function main() {
   console.log('PAGE_ERRORS', JSON.stringify(errors));
   console.log('HTTP_ERRORS', JSON.stringify(httpErrors));
   console.log('BROWSER_QA_PASSED');
+  console.log('CLOSING_OPERATIONS_PAGE');
+  await operations.close();
+  console.log('OPERATIONS_PAGE_CLOSED');
+  console.log('CLOSING_DESKTOP_PAGE');
+  await page.close();
+  console.log('DESKTOP_PAGE_CLOSED');
 }
 
 main().catch(error => {
