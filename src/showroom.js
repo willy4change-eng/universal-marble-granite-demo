@@ -2030,7 +2030,10 @@ function frame(){
 function resize(){
   if (!renderer) return;
   const mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
-  const dpr=Math.min(window.devicePixelRatio||1,mobile?.9:1);
+  // Keep the 3D scene crisp on capable devices, but cap render resolution on
+  // constrained GPUs to reduce fragment work during navigation and interaction.
+  const renderCap=LOW_POWER_RENDER?(mobile?.72:.78):(mobile?.9:1);
+  const dpr=Math.min(window.devicePixelRatio||1,renderCap);
   if(Math.abs(renderer.getPixelRatio()-dpr)>.01)renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth,innerHeight,false);
   camera.aspect=innerWidth/innerHeight;
@@ -2050,7 +2053,7 @@ function boot(){
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
   // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, mobile ? .9 : 1));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, LOW_POWER_RENDER ? (mobile ? .72 : .78) : (mobile ? .9 : 1)));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
