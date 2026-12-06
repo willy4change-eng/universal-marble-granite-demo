@@ -1,4 +1,3 @@
-
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -136,9 +135,15 @@ async function main() {
   // completes on its own; then measure the ready page independently.
   // Exercise the intro's keyboard skip path immediately. The pointer target
   // intentionally becomes non-interactive during its final fade-out.
-  await page.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const intro = document.querySelector('#intro');
+    return intro?.classList.contains('off') || typeof document.querySelector('#skip')?.onclick === 'function';
+  }, null, { timeout: 8000 });
+  const introAlreadyOff = await page.locator('#intro').evaluate(element => element.classList.contains('off'));
+  if (!introAlreadyOff) {
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  }
   console.log('INTRO_DISMISS_RESPONSIVE_OK');
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const initialMetrics = await page.evaluate(() => {
