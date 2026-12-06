@@ -223,6 +223,9 @@ async function main() {
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await page.locator('#' + id).scrollIntoViewIfNeeded();
   }
+  await page.locator('#stone').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 6, null, { timeout: 5000 });
+  console.log('DESKTOP_STONE_PREVIEWS_LAZY_RENDERED');
   await page.evaluate(() => scrollTo(0, 0));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mobileRequests = [];
@@ -277,6 +280,9 @@ async function main() {
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await mobile.locator('#' + id).scrollIntoViewIfNeeded();
   }
+  await mobile.locator('#stone').scrollIntoViewIfNeeded();
+  await mobile.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 1, null, { timeout: 5000 });
+  console.log('MOBILE_STONE_PREVIEW_LAZY_RENDERED');
   await mobile.close();
   console.log('MOBILE_SCROLL_AND_CLOSE_COMPLETE');
 
