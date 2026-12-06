@@ -163,17 +163,26 @@ async function main() {
   await page.waitForTimeout(1000);
   const reducedMotion = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   console.log('PREFERS_REDUCED_MOTION', reducedMotion);
+  await page.evaluate(() => {
+    window.__UMG_QA_REPLAY_ON_SEEN = false;
+    const intro = document.querySelector('#intro');
+    new MutationObserver(() => {
+      if (intro.classList.contains('on')) window.__UMG_QA_REPLAY_ON_SEEN = true;
+    }).observe(intro, { attributes: true, attributeFilter: ['class'] });
+  });
   console.log('REPLAY_LINK_BEFORE', await page.locator('#replay').evaluate(link => { const rect=link.getBoundingClientRect(); const top=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2); return { visible: !!(link.offsetWidth || link.offsetHeight), introClass: document.querySelector('#intro').className, bodyClass: document.body.className, hash: location.hash, handlerHit: window.__UMG_QA_REPLAY_HANDLER || false, topElement: top?.tagName, topId: top?.id, topClass: top?.className, pointerEvents: getComputedStyle(link).pointerEvents }; }));
   await page.locator('#replay').evaluate(link => link.click());
-  console.log('REPLAY_LINK_AFTER', await page.locator('#replay').evaluate(link => ({ introClass: document.querySelector('#intro').className, bodyClass: document.body.className, hash: location.hash, handlerHit: window.__UMG_QA_REPLAY_HANDLER || false })));
   if (reducedMotion) {
     await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
     console.log('INTRO_REPLAY_REDUCED_MOTION_OK');
   } else {
-    // The intro begins asynchronously after the click; the existing .off class
-    // can remain for a short moment, so wait specifically for the .on state.
-    await page.waitForFunction(() => document.querySelector('#intro').classList.contains('on'), null, { timeout: 15000 });
-    await page.locator('#skip').evaluate(button => button.click());
+    // CI's software-rendered canvas can complete the full intro before a
+    // later assertion runs. Observe the transient .on state rather than
+    // requiring it to remain present after the animation has finished.
+    await page.waitForFunction(() => window.__UMG_QA_REPLAY_ON_SEEN === true, null, { timeout: 15000 });
+    if (await page.locator('#intro').evaluate(el => el.classList.contains('on'))) {
+      await page.locator('#skip').evaluate(button => button.click());
+    }
     await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
     console.log('INTRO_REPLAY_OK');
   }
