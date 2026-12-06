@@ -19,14 +19,14 @@ Latest passing Playwright Chromium run (2026-12-06):
 
 | Measurement | Desktop test context | Mobile test context |
 |---|---:|---:|
-| DOMContentLoaded | 103 ms | 336 ms |
-| Initialized page ready | 102 ms | 336 ms |
+| DOMContentLoaded | 97 ms | 217 ms |
+| Initialized page ready | 97 ms | 217 ms |
 | Initial JavaScript transfer | 34,379 bytes | 34,379 bytes |
 | Initial `/api/catalog` request | None | None |
 
 The browser checks also confirm that the showroom chunk is not requested before the showroom is opened, the mobile constrained-device path avoids loading the decorative hero / showroom chunks before use, and the mobile showroom can still be opened and navigated.
 
-The same CI run took about 25.7 seconds to initialize the mobile showroom and 7.8 seconds for the desktop test context. Those are headless CI WebGL measurements, not estimates for a real phone or desktop GPU; the software-rendered test environment can be highly variable. The mobile browser test uses a generous startup ceiling to validate that the room eventually initializes, not to certify a hardware frame rate or startup SLA.
+The latest CI run took about 19.2 seconds to initialize the mobile showroom and 7.3 seconds for the desktop test context. Those are headless CI WebGL measurements, not estimates for a real phone or desktop GPU; the software-rendered test environment can be highly variable. The mobile browser test uses a generous startup ceiling to validate that the room eventually initializes, not to certify a hardware frame rate or startup SLA.
 
 These numbers are one CI run against a local test server and Chromium. They do not measure Render's network path, real iPhone Safari, Android hardware, or a sleeping Render instance. Do not quote them as guaranteed visitor load times.
 
