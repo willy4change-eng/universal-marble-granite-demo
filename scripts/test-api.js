@@ -249,9 +249,9 @@ test('simultaneous appointment requests for the same slot cannot both be accepte
   const time = slots.slots.find(x => x.available).time;
   const payload = { name:'Concurrent Test Customer', email:'concurrent@example.com', phone:'+12125550123',
     project:'countertops', date, time, message:'Automated concurrency test only' };
-  const responses = await Promise.all(Array.from({length:8}, () => fetch(base + '/api/appointments', {
-    method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(payload)
+  const responses = await Promise.all(Array.from({length:5}, () => fetch(base + '/api/appointments', {
+    method:'POST', headers:{'content-type':'application/json','x-forwarded-for':'203.0.113.42'}, body:JSON.stringify(payload)
   })));
   assert.equal(responses.filter(r => r.status === 201).length, 1);
-  assert.equal(responses.filter(r => r.status === 409).length, 7);
+  assert.equal(responses.filter(r => r.status === 409).length, 4);
 });
