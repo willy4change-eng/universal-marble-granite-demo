@@ -39,8 +39,8 @@ async function waitForShowroomFade(page, label) {
   try {
     await page.waitForFunction(() => {
       const fade = document.querySelector('#sr-fade');
-      return fade && !fade.classList.contains('on');
-    }, null, { timeout: 30000 });
+      return !fade || !fade.classList.contains('on');
+    }, null, { timeout: 30000, polling: 100 });
   } catch (error) {
     const state = await page.evaluate(() => {
       const wrap = document.querySelector('#sr-wrap');
@@ -52,6 +52,7 @@ async function waitForShowroomFade(page, label) {
         hidden: document.hidden,
         visibility: document.visibilityState,
         wrapOpen: !!wrap?.classList.contains('open'),
+        fadeExists: !!fade,
         fadeClass: fade?.className || null,
         loaderClass: loader?.className || null,
         roomName: document.querySelector('#sr-roomName')?.textContent || null,
