@@ -123,8 +123,7 @@ async function main() {
 
   const navigationStartedAt = Date.now();
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#skip').click().catch(() => {});
-  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const initialMetrics = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
     const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
@@ -137,10 +136,14 @@ async function main() {
   });
   initialMetrics.pageReadyWallMs = Date.now() - navigationStartedAt;
   console.log('INITIAL_PAGE_PERFORMANCE', JSON.stringify(initialMetrics));
+  if (initialMetrics.pageReadyWallMs > 3000) throw new Error('Page did not become interactive within the 3-second smoke-test budget.');
   if (initialMetrics.catalogApiRequested || pageRequests.some(url => url.includes('/api/catalog'))) {
     throw new Error('Public page initialization must not wait for the API catalogue endpoint.');
   }
   console.log('PAGE_INIT_API_INDEPENDENT_OK');
+  await page.locator('#skip').click({ timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  console.log('INTRO_DISMISS_RESPONSIVE_OK');
 
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#bg');
