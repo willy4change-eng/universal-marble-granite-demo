@@ -35,6 +35,35 @@ async function waitReady(url) {
   throw new Error('QA server did not become ready.');
 }
 
+async function waitForShowroomFade(page, label) {
+  try {
+    await page.waitForFunction(() => {
+      const fade = document.querySelector('#sr-fade');
+      return fade && !fade.classList.contains('on');
+    }, { timeout: 30000 });
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const wrap = document.querySelector('#sr-wrap');
+      const fade = document.querySelector('#sr-fade');
+      const loader = document.querySelector('#sr-loading');
+      const canvas = document.querySelector('#sr-stage');
+      const gl = canvas && (canvas.getContext('webgl2') || canvas.getContext('webgl'));
+      return {
+        hidden: document.hidden,
+        visibility: document.visibilityState,
+        wrapOpen: !!wrap?.classList.contains('open'),
+        fadeClass: fade?.className || null,
+        loaderClass: loader?.className || null,
+        roomName: document.querySelector('#sr-roomName')?.textContent || null,
+        canvasSize: canvas ? [canvas.width, canvas.height] : null,
+        webglContextLost: gl ? gl.isContextLost() : null
+      };
+    });
+    console.error('SHOWROOM_FADE_TIMEOUT', label, JSON.stringify(state));
+    throw error;
+  }
+}
+
 async function main() {
   const port = await freePort();
   const base = 'http://127.0.0.1:' + port;
@@ -81,7 +110,8 @@ async function main() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
+  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
       httpErrors.push(response.status() + ' ' + response.url());
@@ -103,7 +133,7 @@ async function main() {
   await page.locator('[data-showroom="section"]').click();
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
+  await waitForShowroomFade(page, 'desktop');
   const roomButtons = page.locator('#sr-rooms button');
   const roomLabels = await roomButtons.allTextContents();
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
@@ -132,7 +162,8 @@ async function main() {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
-  mobile.on('pageerror', error => errors.push('mobile: ' + error.message));
+  mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
+  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
@@ -146,7 +177,7 @@ async function main() {
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, { timeout: 15000 });
-  await mobile.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
+  await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
   await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, { timeout: 10000 });
