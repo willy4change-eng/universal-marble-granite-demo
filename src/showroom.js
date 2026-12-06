@@ -2021,7 +2021,7 @@ function frame(){
   r.rings.forEach(ring => { const s = 1 + Math.sin(t * 2.2 + ring.userData.standIndex) * .07; ring.scale.set(s, s, 1); });
   const renderStarted=performance.now();
   renderer.render(scene, camera);
-  if(window.__UMG_QA&&!qaRenderedRooms.has(current)){qaRenderedRooms.add(current);console.info('UMG_RENDER_STATS',JSON.stringify({room:current,renderMs:Math.round(performance.now()-renderStarted),drawCalls:renderer.info.render.calls,programs:renderer.info.programs?.length||0}));}
+  if(window.__UMG_QA&&!qaRenderedRooms.has(current)){qaRenderedRooms.add(current);console.info('UMG_RENDER_STATS',JSON.stringify({room:current,renderMs:Math.round(performance.now()-renderStarted),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,programs:renderer.info.programs?.length||0}));}
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
   if(hideLoadingAfterRender){hideLoadingAfterRender=false;$('loading').classList.remove('show');}
