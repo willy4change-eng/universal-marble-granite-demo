@@ -68,7 +68,9 @@ export function playIntro({ onReveal, onDone } = {}){
     : Promise.resolve();
   // Let the first page frame and its controls paint before preparing the optional
   // particle field. If a visitor skips the intro during this gap, no canvas work runs.
-  requestAnimationFrame(() => requestAnimationFrame(() => fontReady.then(() => {
+  fontReady.then(() => {
+    if (finished) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
     if (finished) return;
     const renderScale = .8, dpr = Math.min(devicePixelRatio || 1, 1.1);
     const w = Math.max(1, Math.round(innerWidth * renderScale)), h = Math.max(1, Math.round(innerHeight * renderScale));
@@ -137,8 +139,9 @@ export function playIntro({ onReveal, onDone } = {}){
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
-  })).catch(error => {
+    }));
+  }).catch(error => {
     console.warn('Cinematic intro animation could not start; revealing the website.', error);
     finish();
-  }));
+  });
 }
