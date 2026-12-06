@@ -6,7 +6,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 
 - **IMPLEMENTED** — code exists in the current `main` branch.
 - **PARTIAL** — a limited/demo implementation exists, but the full production requirement is not met.
-- **IMPLEMENTED** — code has been proposed on a branch; it is not live or merged.
+- **PROPOSED** — code exists only on a branch and is not merged or deployed.
 - **MISSING** — no implementation was found in the inspected source.
 - **NOT APPLICABLE NOW** — not justified by this single-service demo's current scale/architecture; reconsider if requirements change.
 - **OWNER / PROVIDER DEPENDENCY** — requires owner-approved accounts, configuration, business decisions, or recurring services.
@@ -38,9 +38,9 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Backups | PARTIAL | Protected JSON export/restore exists; not a scheduled off-site backup service. |
 | Caching | PARTIAL | Admin responses use no-store; static/public cache policy is not comprehensively designed. |
 | CDNs | NOT APPLICABLE NOW | No measured global delivery requirement; can be added with production hosting decision. |
-| Logging | IMPLEMENTED | Request IDs and structured request/error logs proposed; durable centralized log storage is not configured. |
+| Logging | IMPLEMENTED / PARTIAL | Request IDs and structured request/error logs are deployed; durable centralized log storage is not configured. |
 | Monitoring | PARTIAL | Health endpoint exists; external uptime alerts and application error monitoring are absent. |
-| Timeouts | IMPLEMENTED | SMTP/Twilio and HTTP server timeouts proposed; end-to-end timeout behavior still needs tests. |
+| Timeouts | IMPLEMENTED / NOT FULLY VERIFIED | SMTP/Twilio and HTTP server timeouts are deployed; end-to-end provider timeout behavior still needs runtime tests. |
 | Exponential backoff | MISSING | No retry/backoff policy found. Avoid blind retries for non-idempotent email/SMS sends. |
 | Idempotency | MISSING | Estimate and appointment POSTs do not expose durable idempotency keys. |
 | Circuit breakers | MISSING | Provider calls have no circuit-breaker state. |
@@ -87,7 +87,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | API documentation | IMPLEMENTED | `docs/openapi.yaml` documents the current public and protected API contract; update it whenever routes or schemas change. |
 | Unit vs integration vs end-to-end tests | PARTIAL | API integration tests and frontend build exist; broad unit and real-browser end-to-end coverage is incomplete. |
 | Load testing | MISSING | No repeatable load test or capacity baseline found. |
-| Debugging | PARTIAL | Runtime logs exist; structured diagnostics and error correlation are being added in PR #8. |
+| Debugging | PARTIAL | Runtime logs, request IDs and structured error correlation are deployed; centralized diagnostics and retention remain unconfigured. |
 | Profiling | MISSING | No profiling baseline or performance report. |
 | Time zones | PARTIAL | Appointment availability uses America/New_York; date/time edge cases need dedicated tests. |
 | Character encoding | PARTIAL | UTF-8 JSON and HTML are used; no dedicated encoding test suite. |
@@ -170,3 +170,11 @@ Merged and deployed on 2026-12-05. CI passed. This closes the initial resilience
 ## Release rule
 
 Do not collect real customer data until durable database/file storage, concurrency-safe appointment booking, real owner/staff authentication, provider configuration, privacy review, backup/restore testing and production acceptance are complete. No paid resource, domain change, or owner account change is authorized by this audit document.
+
+
+## New production control documents (2026-12-06)
+
+- `docs/PRODUCTION_GAP_REGISTER.md` ranks P0 launch blockers, P1 hardening and P2 scale-dependent work. Current release decision remains NO-GO for real customer data.
+- `docs/PRODUCTION_CUTOVER_RUNBOOK.md` documents owner approval gates, client-owned infrastructure, migration, identity, uploads, notification outbox, verification and rollback.
+- `docs/SECURITY_TEST_PLAN.md` records concrete tests required for API, authorization, uploads, booking concurrency, provider failures, backups and physical-device browser QA.
+- These are implementation plans and evidence requirements, not claims that the unimplemented production controls now exist.
