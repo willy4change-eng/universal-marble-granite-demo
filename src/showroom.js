@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = id => document.getElementById('sr-' + id);
 const canvas = $('stage');
@@ -449,11 +450,50 @@ function instanceRepeatedStaticMeshes(root){
   }
   return {instances,drawsSaved};
 }
+function mergeStaticMeshes(root){
+  root.updateWorldMatrix(true,true);
+  const inverseRoot=root.matrixWorld.clone().invert(),batches=new Map();
+  const signature=geometry=>{
+    const attrs=Object.entries(geometry.attributes).sort(([a],[b])=>a.localeCompare(b))
+      .map(([name,a])=>name+':'+a.itemSize+':'+a.normalized+':'+a.array.constructor.name).join('|');
+    return (geometry.index?'indexed:'+geometry.index.array.constructor.name:'nonindexed')+'|'+attrs;
+  };
+  root.traverse(mesh=>{
+    if(!mesh.isMesh||mesh.isInstancedMesh||mesh.visible===false||Object.keys(mesh.userData||{}).length||
+       Array.isArray(mesh.material)||mesh.material.transparent||mesh.material.opacity!==1||
+       mesh.material.alphaTest>0||mesh.renderOrder!==0||mesh.morphTargetInfluences||mesh.children.length||
+       mesh.geometry.drawRange.start!==0||mesh.geometry.drawRange.count!==Infinity)return;
+    let bySignature=batches.get(mesh.material);
+    if(!bySignature){bySignature=new Map();batches.set(mesh.material,bySignature);}
+    const key=signature(mesh.geometry),list=bySignature.get(key)||[];
+    list.push(mesh);bySignature.set(key,list);
+  });
+  let mergedGroups=0,drawCallsSaved=0;
+  for(const [material,bySignature] of batches)for(const meshes of bySignature.values()){
+    if(meshes.length<2)continue;
+    const transformed=[];
+    for(const mesh of meshes){
+      mesh.updateWorldMatrix(true,false);
+      const geometry=mesh.geometry.clone();
+      geometry.applyMatrix4(inverseRoot.clone().multiply(mesh.matrixWorld));
+      geometry.clearGroups();transformed.push(geometry);
+    }
+    let merged;
+    try{merged=mergeGeometries(transformed,false);}catch(error){console.warn('Static showroom geometry merge skipped:',error);}
+    transformed.forEach(geometry=>geometry.dispose());
+    if(!merged)continue;
+    merged.computeBoundingSphere();
+    root.add(new THREE.Mesh(merged,material));
+    meshes.forEach(mesh=>mesh.parent?.remove(mesh));
+    mergedGroups++;drawCallsSaved+=meshes.length-1;
+  }
+  return {mergedGroups,drawCallsSaved};
+}
 function registerRoom(key, group, def){
   let meshCount=0;
   group.traverse(o=>{if(o.isMesh){meshCount++;o.castShadow=false;o.receiveShadow=false;}});
-  const batching=instanceRepeatedStaticMeshes(group);
-  if(window.__UMG_QA)console.info('UMG_ROOM_GEOMETRY',JSON.stringify({room:key,meshes:meshCount,instancedBatches:batching.instances,drawCallsSaved:batching.drawsSaved,boxGeometries:boxGeometryCache.size,roundedGeometries:roundedGeometryCache.size}));
+  const batching=instanceRepeatedStaticMeshes(group),merging=mergeStaticMeshes(group);
+  if(window.__UMG_QA)console.info('UMG_ROOM_GEOMETRY',JSON.stringify({room:key,meshes:meshCount,instancedBatches:batching.instances,mergedGroups:merging.mergedGroups,drawCallsSaved:batching.drawsSaved+merging.drawCallsSaved,boxGeometries:boxGeometryCache.size,roundedGeometries:roundedGeometryCache.size}));
   group.position.x = OFFSET[key]; group.visible = false; scene.add(group);
   rooms[key] = { group, rings:[], sprites:[], ...def };
   addHotspots(group, key);
