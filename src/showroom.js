@@ -201,7 +201,7 @@ let stoneFinish='polished';
 const LOW_POWER_RENDER=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches||
   (navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=4);
 function physicalSurfaceMaterial(options){
-  if(!LOW_POWER_RENDER)return physicalSurfaceMaterial(options);
+  if(!LOW_POWER_RENDER)return new THREE.MeshPhysicalMaterial(options);
   const fallback={color:options.color,map:options.map,roughness:options.roughness,metalness:options.metalness,
     bumpMap:options.bumpMap,bumpScale:options.bumpScale,transparent:options.transparent,opacity:options.opacity,
     depthWrite:options.depthWrite,side:options.side,envMapIntensity:options.envMapIntensity};
