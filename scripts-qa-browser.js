@@ -69,6 +69,8 @@ async function main() {
   const errors = [];
   const httpErrors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(45000);
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
@@ -76,7 +78,7 @@ async function main() {
     }
   });
 
-  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.locator('#skip').click().catch(() => {});
   await page.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
 
@@ -113,7 +115,7 @@ async function main() {
   }
   await page.evaluate(() => scrollTo(0, 0));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await mobile.goto(base + '/', { waitUntil: 'networkidle' });
+  await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
   const mobileWidth = await mobile.evaluate(() => ({
@@ -122,6 +124,11 @@ async function main() {
   }));
   console.log('MOBILE_WIDTH', JSON.stringify(mobileWidth));
   if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
+  await mobile.locator('[data-showroom="section"]').click();
+  await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
+  if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
+  await mobile.locator('#sr-closeSr').click();
+  console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
   for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
     await mobile.locator('#' + id).scrollIntoViewIfNeeded();
   }
@@ -129,7 +136,7 @@ async function main() {
 
   const operations = await browser.newPage();
   operations.on('pageerror', error => errors.push('operations: ' + error.message));
-  await operations.goto(base + '/operations', { waitUntil: 'networkidle' });
+  await operations.goto(base + '/operations', { waitUntil: 'domcontentloaded' });
   await operations.locator('#token').fill(adminToken);
   await operations.locator('#connect').click();
   await operations.waitForFunction(() => !document.querySelector('#app').hidden, { timeout: 10000 });
