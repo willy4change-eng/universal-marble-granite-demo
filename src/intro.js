@@ -66,10 +66,13 @@ export function playIntro({ onReveal, onDone } = {}){
   const fontReady = (document.fonts && document.fonts.load)
     ? Promise.race([document.fonts.load('300 120px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 120))])
     : Promise.resolve();
-  fontReady.then(() => {
+  // Let the first page frame and its controls paint before preparing the optional
+  // particle field. If a visitor skips the intro during this gap, no canvas work runs.
+  requestAnimationFrame(() => requestAnimationFrame(() => fontReady.then(() => {
     if (finished) return;
-    const dpr = Math.min(devicePixelRatio || 1, lowPower ? .85 : 1.15), w = innerWidth, h = innerHeight;
-    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const renderScale = .8, dpr = Math.min(devicePixelRatio || 1, 1.1);
+    const w = Math.max(1, Math.round(innerWidth * renderScale)), h = Math.max(1, Math.round(innerHeight * renderScale));
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
 
     // sample the wordmark into target points
@@ -80,7 +83,7 @@ export function playIntro({ onReveal, onDone } = {}){
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
     const img = o.getImageData(0, 0, w, h).data;
-    const particleBudget = innerWidth < 700 ? 650 : 900;
+    const particleBudget = innerWidth < 700 ? 450 : 600;
     // Estimate a sampling stride once instead of repeatedly scanning the full
     // canvas at increasing resolutions on the main thread.
     const step = Math.max(3, Math.ceil(Math.sqrt((w * h * .18) / particleBudget)));
@@ -96,7 +99,7 @@ export function playIntro({ onReveal, onDone } = {}){
       ci[i] = Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2; sz[i] = (step * 1.9) * (.7 + Math.random() * .7); bv[i] = 160 + Math.random() * 520;
     }
     const sprites = [sprite(205, 157, 91), sprite(238, 207, 151), sprite(255, 246, 226)];
-    sub.style.top = (cy + fs * .62) + 'px';
+    sub.style.top = ((cy + fs * .62) / renderScale) + 'px';
     // Keep the brand moment cinematic but short; cap low-power devices at 30fps.
     const T_CONV = .78, T_HOLD = 1.05, T_END = 1.55, t0 = performance.now();
 
@@ -134,8 +137,8 @@ export function playIntro({ onReveal, onDone } = {}){
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
-  }).catch(error => {
+  })).catch(error => {
     console.warn('Cinematic intro animation could not start; revealing the website.', error);
     finish();
-  });
+  }));
 }
