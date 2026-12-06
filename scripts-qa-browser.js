@@ -45,7 +45,17 @@ async function main() {
       NODE_ENV: 'test',
       PORT: String(port),
       DATA_DIR: dataDir,
-      ADMIN_TOKEN: adminToken
+      ADMIN_TOKEN: adminToken,
+      // Never let CI inherit real provider credentials and send messages to QA fixtures.
+      SMTP_HOST: '',
+      SMTP_FROM: '',
+      SMTP_USER: '',
+      SMTP_PASS: '',
+      TWILIO_ACCOUNT_SID: '',
+      TWILIO_AUTH_TOKEN: '',
+      TWILIO_API_KEY: '',
+      TWILIO_API_SECRET: '',
+      TWILIO_FROM: ''
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
