@@ -103,6 +103,7 @@ async function main() {
   await page.locator('[data-showroom="section"]').click();
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
   const roomButtons = page.locator('#sr-rooms button');
   const roomLabels = await roomButtons.allTextContents();
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
