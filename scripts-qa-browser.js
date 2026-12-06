@@ -120,7 +120,7 @@ async function main() {
 
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await page.locator('#skip').click().catch(() => {});
-  await page.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
 
   const heroCanvas = await page.locator('#bg').evaluate(canvas => ({
     width: canvas.width,
@@ -139,12 +139,12 @@ async function main() {
   const roomLabels = await roomButtons.allTextContents();
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
   await roomButtons.filter({ hasText: 'Kitchen' }).click();
-  await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('#sr-roomName').textContent.toLowerCase().includes('kitchen'), null, { timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
   console.log('ROOM_KITCHEN', await page.locator('#sr-roomName').innerText());
   await roomButtons.filter({ hasText: 'Bathroom' }).click();
-  await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), { timeout: 45000 });
-  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
+  await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
+  await page.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), null, { timeout: 30000 });
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
   await page.locator('#sr-closeSr').click();
   await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
@@ -167,7 +167,7 @@ async function main() {
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
-  await mobile.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
+  await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
   const mobileWidth = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth
