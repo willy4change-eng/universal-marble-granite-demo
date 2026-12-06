@@ -238,3 +238,20 @@ test('inventory rejects duplicate IDs, unsafe image URLs and unsupported statuse
   assert.equal((await put([{...baseItem,status:'mystery'}])).status,400);
   assert.equal((await put([baseItem])).status,200);
 });
+
+
+test('simultaneous appointment requests for the same slot cannot both be accepted on one instance', async () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  const date = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  const slots = await (await fetch(base + '/api/availability?date=' + date)).json();
+  const time = slots.slots.find(x => x.available).time;
+  const payload = { name:'Concurrent Test Customer', email:'concurrent@example.com', phone:'+12125550123',
+    project:'countertops', date, time, message:'Automated concurrency test only' };
+  const responses = await Promise.all(Array.from({length:5}, () => fetch(base + '/api/appointments', {
+    method:'POST', headers:{'content-type':'application/json','x-forwarded-for':'203.0.113.42'}, body:JSON.stringify(payload)
+  })));
+  assert.equal(responses.filter(r => r.status === 201).length, 1);
+  assert.equal(responses.filter(r => r.status === 409).length, 4);
+});
