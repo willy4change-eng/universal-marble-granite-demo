@@ -360,7 +360,7 @@ async function main() {
   }
   await operations.locator('#staffEmail').fill('qa@example.com');
   await operations.locator('#requestEmailCode').click();
-  await operations.waitForFunction(() => document.querySelector('#emailRecipientMsg').textContent.includes('Configure the SMTP sender'));
+  await operations.waitForFunction(() => document.querySelector('#emailRecipientMsg').textContent.includes('Configure an email sender'));
   await operations.locator('#staffPhone').fill('+12125550123');
   await operations.locator('#requestPhoneCode').click();
   await operations.waitForFunction(() => document.querySelector('#phoneRecipientMsg').textContent.includes('Could not send verification SMS'));
