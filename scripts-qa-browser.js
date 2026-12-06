@@ -112,7 +112,13 @@ async function main() {
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(45000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => { window.__UMG_QA = true; });
+  await page.addInitScript(() => {
+    window.__UMG_QA = true;
+    // Keep the desktop smoke path on the high-capability renderer; the separate
+    // mobile context intentionally exercises the constrained-device fallback.
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, get: () => 8 });
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 8 });
+  });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
   page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('SHOWROOM_PERF', message.text()); });
   page.on('response', response => {
