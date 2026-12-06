@@ -294,7 +294,7 @@ if (apptForm) {
 }
 // Run the original cinematic particle intro, but never let it trap visitors on a blank screen.
 function runIntro(replay = false){
-  let revealed = false, finished = false;
+  let revealed = false, finished = false, heroStartScheduled = false;
   const intro = $('intro');
   let safetyTimer;
   const reveal = () => {
@@ -302,13 +302,13 @@ function runIntro(replay = false){
     revealed = true;
     document.body.classList.add('ready');
     document.body.classList.remove('lock');
-    // Paint the real page first; initialize the decorative WebGL hero afterward.
+    performance.mark?.('umg-page-ready');
+  };
+  const startHero = () => {
+    if (heroStartScheduled) return;
+    heroStartScheduled = true;
     if (hero) hero.go(!!replay);
-    else {
-      const startHero=()=>ensureHero().then(h=>h&&h.go(!!replay));
-      if ('requestIdleCallback' in window) requestIdleCallback(startHero,{timeout:1400});
-      else setTimeout(startHero,350);
-    }
+    else ensureHero().then(h=>h&&h.go(!!replay));
   };
   const finish = () => {
     if (finished) return;
@@ -317,6 +317,10 @@ function runIntro(replay = false){
     reveal();
     if (intro){ intro.classList.remove('on','out'); intro.classList.add('off'); }
     document.body.classList.remove('lock');
+    // Decorative WebGL must not compete with the page's first interactive paint
+    // or the intro animation. Start it only after the intro has fully finished.
+    if ('requestIdleCallback' in window) requestIdleCallback(startHero,{timeout:1800});
+    else setTimeout(startHero,250);
   };
   // Never let the decorative intro hold the actual website hostage.
   safetyTimer = setTimeout(finish, 2200);
