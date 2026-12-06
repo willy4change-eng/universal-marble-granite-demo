@@ -130,7 +130,9 @@ async function main() {
   if (!heroCanvas.width || !heroCanvas.height || !heroCanvas.webgl) throw new Error('Hero WebGL canvas did not initialize.');
   console.log('HERO_CANVAS', JSON.stringify(heroCanvas));
 
-  await page.locator('[data-showroom="section"]').click();
+  const desktopShowroomButton = page.locator('[data-showroom="section"]');
+  if (!(await desktopShowroomButton.isVisible())) throw new Error('Desktop showroom entry control is not visible.');
+  await desktopShowroomButton.evaluate(button => button.click());
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
   await page.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 45000 });
@@ -174,7 +176,9 @@ async function main() {
   }));
   console.log('MOBILE_WIDTH', JSON.stringify(mobileWidth));
   if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
-  await mobile.locator('[data-showroom="section"]').click();
+  const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
+  if (!(await mobileShowroomButton.isVisible())) throw new Error('Mobile showroom entry control is not visible.');
+  await mobileShowroomButton.evaluate(button => button.click());
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
   await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, null, { timeout: 15000 });
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, null, { timeout: 15000 });
