@@ -1,3 +1,4 @@
+
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -93,6 +94,9 @@ async function main() {
 
   browser = await chromium.launch({
     headless: true,
+    // CI uses Playwright's pinned Chromium; local developers may point at an
+    // already-installed Chrome to avoid downloading a second browser build.
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: [
       '--no-sandbox',
       '--disable-dev-shm-usage',
@@ -120,7 +124,7 @@ async function main() {
     Object.defineProperty(navigator, 'deviceMemory', { configurable: true, get: () => 8 });
   });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
-  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS') || message.text().includes('UMG_BOOT_STEP')) console.log('SHOWROOM_PERF', message.text()); });
+  page.on('console', message => { if (message.type() === 'error') { errors.push('desktop console: '+message.text()); console.error('BROWSER_CONSOLE_ERROR', message.text()); } else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY') || message.text().includes('UMG_RENDER_STATS') || message.text().includes('UMG_SHADER_PREPARE_MS') || message.text().includes('UMG_BOOT_STEP')) console.log('SHOWROOM_PERF', message.text()); });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
       httpErrors.push(response.status() + ' ' + response.url());
@@ -188,6 +192,15 @@ async function main() {
   await page.waitForFunction(() => /bath|vanit/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
   await waitForShowroomFade(page, 'desktop-bathroom');
   console.log('ROOM_BATHROOM', await page.locator('#sr-roomName').innerText());
+  const armchairResponsePromise=page.waitForResponse(response=>new URL(response.url()).pathname==='/models/oak-leather-armchair.glb',{timeout:12000});
+  const sofaResponsePromise=page.waitForResponse(response=>new URL(response.url()).pathname==='/models/haven-sofa.glb',{timeout:12000});
+  await roomButtons.filter({ hasText: /Living/ }).click();
+  await page.waitForFunction(() => /living/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
+  const [armchairResponse,sofaResponse]=await Promise.all([armchairResponsePromise,sofaResponsePromise]);
+  if(!armchairResponse.ok()||!sofaResponse.ok())throw new Error('Desktop living-room furniture assets did not load successfully.');
+  await waitForShowroomFade(page, 'desktop-living');
+  console.log('ROOM_LIVING', await page.locator('#sr-roomName').innerText());
+  console.log('DESKTOP_FURNITURE_ASSETS_OK',armchairResponse.status(),sofaResponse.status());
   await page.locator('#sr-closeSr').click();
   await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
 
@@ -244,7 +257,7 @@ async function main() {
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
-  mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
+  mobile.on('console', message => { if (message.type() === 'error') { errors.push('mobile console: '+message.text()); console.error('MOBILE_CONSOLE_ERROR', message.text()); } else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   // The mobile intro is decorative; isolate showroom QA from its animation
   // after the actual page-ready mark has been reached.
@@ -269,12 +282,13 @@ async function main() {
     throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
   }
   console.log('MOBILE_PAGE_READY_AND_LAZY_MODULES_OK');
-  const mobileWidth = await mobile.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    document: document.documentElement.scrollWidth
-  }));
-  console.log('MOBILE_WIDTH', JSON.stringify(mobileWidth));
-  if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
+  for(const width of [360,390,430]){
+    await mobile.setViewportSize({width,height:844});
+    const mobileWidth=await mobile.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth}));
+    console.log('MOBILE_WIDTH',width,JSON.stringify(mobileWidth));
+    if(mobileWidth.document>mobileWidth.viewport+1)throw new Error('Mobile page has horizontal overflow at '+width+'px.');
+  }
+  await mobile.setViewportSize({width:390,height:844});
   console.log('MOBILE_WIDTH_OK');
   const mobileShowroomButton = mobile.locator('[data-showroom="section"]');
   if (!(await mobileShowroomButton.isVisible())) throw new Error('Mobile showroom entry control is not visible.');
@@ -293,13 +307,22 @@ async function main() {
   console.log('MOBILE_WEBGL_RENDERER', mobileGpu);
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
+  await mobile.locator('#sr-rooms button[data-room="living"]').evaluate(button=>button.click());
+  await mobile.waitForFunction(() => /living/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
+  await waitForShowroomFade(mobile, 'mobile-living');
+  if(mobileRequests.some(url=>url.includes('/models/oak-leather-armchair.glb')||url.includes('/models/haven-sofa.glb')))throw new Error('Mobile should keep procedural furniture and avoid desktop GLB downloads.');
+  console.log('MOBILE_PROCEDURAL_FURNITURE_FALLBACK_OK');
   await mobile.locator('#sr-closeSr').click();
   await mobile.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
   await mobile.addStyleTag({ content: 'html{scroll-behavior:auto!important}' });
-  for (const id of ['work', 'stone', 'showroom', 'appointments', 'visit']) {
+  for (const id of ['work', 'stone', 'showroom', 'surface-studio', 'appointments', 'visit']) {
     await mobile.locator('#' + id).evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   }
+  await mobile.locator('#surface-studio').evaluate(el=>{document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,el.getBoundingClientRect().top+scrollY);});
+  const studioClearance=await mobile.evaluate(()=>{const heading=document.querySelector('#surface-studio .head').getBoundingClientRect(),nav=document.querySelector('.nav').getBoundingClientRect();return {headingTop:Math.round(heading.top),navBottom:Math.round(nav.bottom),clear:heading.top>=nav.bottom+8};});
+  console.log('MOBILE_SURFACE_STUDIO_CLEARANCE',JSON.stringify(studioClearance));
+  if(!studioClearance.clear)throw new Error('Surface Studio heading is obscured by the mobile navigation.');
   await mobile.locator('#stone').evaluate(el => el.scrollIntoView({ behavior:'instant', block:'start' }));
   await mobile.waitForFunction(() => document.querySelectorAll('.sw canvas[data-stone-rendered="true"]').length >= 1, null, { timeout: 5000 });
   console.log('MOBILE_STONE_PREVIEW_LAZY_RENDERED');
