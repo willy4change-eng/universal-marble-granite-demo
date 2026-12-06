@@ -16,7 +16,7 @@ export function playIntro({ onReveal, onDone } = {}){
   const finish = () => {
     if (finished) return; finished = true; cancelAnimationFrame(raf); reveal();
     el.classList.add('out'); document.body.classList.remove('lock'); removeEventListener('keydown', onKey);
-    setTimeout(() => { el.classList.remove('on'); el.classList.add('off'); sub.classList.remove('show'); onDone && onDone(); }, 800);
+    setTimeout(() => { el.classList.remove('on'); el.classList.add('off'); sub.classList.remove('show'); onDone && onDone(); }, 480);
   };
   const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); };
   if (!el || !cv || matchMedia('(prefers-reduced-motion: reduce)').matches){ if (el) el.classList.add('off'); reveal(); onDone && onDone(); return; }
@@ -24,10 +24,19 @@ export function playIntro({ onReveal, onDone } = {}){
   el.classList.remove('off', 'out'); el.classList.add('on'); document.body.classList.add('lock');
   skip.onclick = finish; addEventListener('keydown', onKey);
 
-  const fontReady = (document.fonts && document.fonts.load) ? Promise.race([document.fonts.load('300 120px Fraunces'), new Promise(r => setTimeout(r, 350))]) : Promise.resolve();
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const coarsePointer = matchMedia('(pointer: coarse)').matches;
+  const lowPower = coarsePointer || !!connection?.saveData ||
+    (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
+    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+  const targetFrameMs = lowPower ? 1000 / 30 : 1000 / 60;
+  let lastFrame = 0;
+  const fontReady = (document.fonts && document.fonts.load)
+    ? Promise.race([document.fonts.load('300 120px "Cormorant Garamond"'), new Promise(r => setTimeout(r, 120))])
+    : Promise.resolve();
   fontReady.then(() => {
     if (finished) return;
-    const dpr = Math.min(devicePixelRatio || 1, 1.5), w = innerWidth, h = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, lowPower ? 1 : 1.5), w = innerWidth, h = innerHeight;
     cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
 
@@ -39,7 +48,8 @@ export function playIntro({ onReveal, onDone } = {}){
     o.font = `300 ${fs}px ${family}`; if ('letterSpacing' in o) o.letterSpacing = (fs * .05) + 'px';
     o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle'; const cy = h * .47; o.fillText(WORD, w / 2, cy);
     const img = o.getImageData(0, 0, w, h).data; let step = Math.max(3, Math.round(fs / 36)), pts = [];
-    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= (innerWidth < 700 ? 1050 : 1850)) break; step++; }
+    const particleBudget = lowPower ? 680 : (innerWidth < 700 ? 1050 : 1650);
+    for (;;){ pts = []; for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step){ if (img[(y * w + x) * 4 + 3] > 150) pts.push(x, y); } if (pts.length / 2 <= particleBudget) break; step++; }
     const N = pts.length / 2, R = Math.max(w, h);
     const sx = new Float32Array(N), sy = new Float32Array(N), dl = new Float32Array(N), sd = new Float32Array(N), ci = new Uint8Array(N), sz = new Float32Array(N), bv = new Float32Array(N);
     for (let i = 0; i < N; i++){
@@ -49,10 +59,14 @@ export function playIntro({ onReveal, onDone } = {}){
     }
     const sprites = [sprite(205, 157, 91), sprite(238, 207, 151), sprite(255, 246, 226)];
     sub.style.top = (cy + fs * .62) + 'px';
-    const T_CONV = 1.05, T_HOLD = 1.55, T_END = 2.15, t0 = performance.now();
+    // Keep the brand moment cinematic but short; cap low-power devices at 30fps.
+    const T_CONV = .78, T_HOLD = 1.05, T_END = 1.55, t0 = performance.now();
 
     function frame(now){
-      if (finished) return; const t = (now - t0) / 1000;
+      if (finished) return;
+      if (now - lastFrame < targetFrameMs - 1){ raf = requestAnimationFrame(frame); return; }
+      lastFrame = now;
+      const t = (now - t0) / 1000;
       ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       // ambient glow behind the word
@@ -64,7 +78,7 @@ export function playIntro({ onReveal, onDone } = {}){
       const ruleW=Math.min(w*.42,420), ruleY=cy+fs*.55;
       ctx.beginPath();ctx.moveTo(w/2-ruleW/2,cy-fs*.62);ctx.lineTo(w/2+ruleW/2,cy-fs*.62);ctx.moveTo(w/2-ruleW/2,ruleY);ctx.lineTo(w/2+ruleW/2,ruleY);ctx.stroke();ctx.globalAlpha=1;
       const sweepX = w * (-.1 + 1.2 * clamp((t - 2.0) / 1.2)), bt = clamp((t - T_HOLD) / (T_END - T_HOLD));
-      if (t > 1.5 && !sub.classList.contains('show')) sub.classList.add('show');
+      if (t > .88 && !sub.classList.contains('show')) sub.classList.add('show');
       if (t > T_HOLD) { reveal(); el.classList.add('burst'); }
       for (let i = 0; i < N; i++){
         const tx = pts[i * 2], ty = pts[i * 2 + 1];
@@ -77,7 +91,7 @@ export function playIntro({ onReveal, onDone } = {}){
         ctx.globalAlpha = a; ctx.drawImage(sprites[ci[i]], x - s, y - s, s * 2, s * 2);
       }
       ctx.globalAlpha = 1;
-      if (t > T_HOLD + .1) el.classList.add('out');
+      if (t > T_HOLD + .05) el.classList.add('out');
       if (t >= T_END) return finish();
       raf = requestAnimationFrame(frame);
     }
