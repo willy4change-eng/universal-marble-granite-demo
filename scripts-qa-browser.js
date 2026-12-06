@@ -127,6 +127,7 @@ async function main() {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   mobile.setDefaultTimeout(15000);
   mobile.setDefaultNavigationTimeout(45000);
+  mobile.on('pageerror', error => errors.push('mobile: ' + error.message));
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
@@ -138,6 +139,7 @@ async function main() {
   if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
   await mobile.locator('[data-showroom="section"]').click();
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
+  await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, { timeout: 15000 });
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
   await mobile.locator('#sr-closeSr').click();
   console.log('MOBILE_SHOWROOM_OPEN_CLOSE_OK');
