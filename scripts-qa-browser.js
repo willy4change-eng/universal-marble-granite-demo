@@ -115,6 +115,8 @@ async function main() {
   }
   await page.evaluate(() => scrollTo(0, 0));
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  mobile.setDefaultTimeout(15000);
+  mobile.setDefaultNavigationTimeout(45000);
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
   await mobile.locator('#skip').click().catch(() => {});
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 15000 });
@@ -135,6 +137,8 @@ async function main() {
   await mobile.close();
 
   const operations = await browser.newPage();
+  operations.setDefaultTimeout(15000);
+  operations.setDefaultNavigationTimeout(45000);
   operations.on('pageerror', error => errors.push('operations: ' + error.message));
   await operations.goto(base + '/operations', { waitUntil: 'domcontentloaded' });
   await operations.locator('#token').fill(adminToken);
