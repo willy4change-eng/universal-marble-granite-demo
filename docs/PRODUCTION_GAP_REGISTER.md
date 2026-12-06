@@ -1,4 +1,3 @@
-
 # Production Gap Register — Universal Marble & Granite
 
 **Status:** Active engineering record. This is not a security certification or guarantee that the application has no vulnerabilities.  
@@ -21,6 +20,7 @@
 | P0-07 | Legal/privacy approval | Privacy, terms, photo consent and retention terms are not approved for production. | Business attorney-approved notices and documented data lifecycle. | Owner + counsel |
 | P0-08 | Production account ownership | Demo is in developer-controlled Render/GitHub accounts. | Client-controlled hosting, repository, domain, database, storage, mail/SMS and billing accounts; documented transfer. | Owner + developer |
 | P0-09 | Content and media rights | Some imagery and catalogue entries are illustrative; owner approval is outstanding. | Signed content/media approval; real inventory and claims checked by the business. | Owner |
+| P0-10 | Verified customer proof | The public gallery is explicitly labelled concept imagery; no approved customer case studies or verified testimonial feed is present. | Owner-approved installation photos, project descriptions, customer permissions, and a canonical review-profile URL; never invent reviews or ratings. | Owner |
 
 ## P1 — required hardening before a public launch
 
