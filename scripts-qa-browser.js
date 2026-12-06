@@ -242,8 +242,8 @@ async function main() {
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  await mobile.waitForFunction(() => typeof document.querySelector('#skip')?.onclick === 'function', null, { timeout: 3000 });
-  await mobile.keyboard.press('Escape');
+  // The constrained-device intro is intentionally a short static title card;
+  // verify its automatic dismissal rather than relying on a desktop keyboard.
   await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const mobileMetrics = await mobile.evaluate(() => {
