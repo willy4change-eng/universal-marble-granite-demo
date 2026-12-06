@@ -1,3 +1,4 @@
+
 # Production Gap Register — Universal Marble & Granite
 
 **Status:** Active engineering record. This is not a security certification or guarantee that the application has no vulnerabilities.  
@@ -31,10 +32,10 @@
 | P1-04 | Notification delivery is fire-and-forget | Durable outbox/queue, retry policy, deduplication, delivery states and dead-letter visibility. Never blindly retry a non-idempotent provider send. |
 | P1-05 | No durable audit trail | Record actor, action, target, timestamp and outcome for admin changes without storing secrets or unnecessary customer content. |
 | P1-06 | Restore validation is broad | Apply strict per-record schemas, reject duplicate IDs/unknown statuses and run restore in a transaction. |
-| P1-07 | Monitoring and alerting are absent | External uptime checks, application error reporting, provider failure alerts and cost thresholds. |
-| P1-08 | Browser/device QA incomplete | Repeat automated browser tests and physical iOS Safari / Android / desktop acceptance matrix. |
+| P1-07 | Monitoring and alerting are absent | External uptime checks, application error reporting, provider failure alerts and cost thresholds. Render Free cold-start measured at about 12 seconds; no always-on upgrade or keep-warm service has been configured. |
+| P1-08 | Physical-device QA incomplete | Automated desktop/mobile Chromium and operations smoke suite passes; complete physical iOS Safari, Android and desktop acceptance matrix before production. |
 | P1-09 | Accessibility not signed off | Keyboard, focus, contrast, screen reader, reduced motion and form-error audit. |
-| P1-10 | No load/performance baseline | Define budgets, run representative load test and record p95 latency, errors and resource usage. |
+| P1-10 | Production load baseline incomplete | Core page-ready, mobile transfer, room-build and showroom initialization budgets are recorded; still run representative production-like load tests and record p95 latency, errors and resource usage. |
 | P1-11 | No separate staging-to-production promotion | Separate staging and production secrets/data; documented release, rollback and smoke-test process. |
 | P1-12 | Secret rotation is manual | Document rotation and incident revocation for admin, database, SMTP, SMS and inventory credentials. |
 
