@@ -129,6 +129,11 @@ async function main() {
 
   const navigationStartedAt = Date.now();
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  // Exercise the skip control before the deliberately short cinematic intro
+  // completes on its own; then measure the ready page independently.
+  await page.locator('#skip').click({ timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  console.log('INTRO_DISMISS_RESPONSIVE_OK');
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const initialMetrics = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -151,10 +156,6 @@ async function main() {
     throw new Error('The 3D showroom module must remain unloaded until a visitor opens the showroom.');
   }
   console.log('SHOWROOM_MODULE_LAZY_LOAD_OK');
-  await page.locator('#skip').click({ timeout: 3000 });
-  await page.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
-  console.log('INTRO_DISMISS_RESPONSIVE_OK');
-
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#bg');
     return canvas && canvas.width > innerWidth * .8 && canvas.height > innerHeight * .8;
@@ -236,6 +237,8 @@ async function main() {
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); });
   const mobileStartedAt = Date.now();
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  await mobile.locator('#skip').click({ timeout: 3000 });
+  await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   const mobileMetrics = await mobile.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
@@ -252,8 +255,6 @@ async function main() {
   if (mobileMetrics.pageReadyWallMs > 3000 || mobileMetrics.jsTransferBytes > 100000 || mobileMetrics.catalogApiRequested) {
     throw new Error('Mobile first-page performance budget was exceeded.');
   }
-  await mobile.locator('#skip').click({ timeout: 3000 });
-  await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
   if (mobileRequests.some(url => /\/chunks\/(?:hero3d|showroom)-/.test(url))) {
     throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
   }
