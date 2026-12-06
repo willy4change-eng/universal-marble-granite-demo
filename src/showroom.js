@@ -1873,18 +1873,27 @@ function changeRoom(key){
     $('loading').classList.add('show');
   }
   // Let the fade and preparation message paint before creating a room's geometry.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(async()=>{
     try{
       const buildStarted=performance.now();
       if(needsBuild)roomBuilders[key]?.();
       if(needsBuild&&window.__UMG_QA)console.info('UMG_ROOM_BUILD_MS',key,Math.round(performance.now()-buildStarted));
       showRoom(key);
+      // Keep the loading/fade layer visible while shaders compile asynchronously.
+      // This avoids a long, blocking first render when a room introduces new materials.
+      running=false;
+      const compileStarted=performance.now();
+      await prepareVisibleScene();
+      if(window.__UMG_QA)console.info('UMG_SHADER_PREPARE_MS',key,Math.round(performance.now()-compileStarted));
+      if(!$('wrap').classList.contains('open')){moving=false;return;}
       releaseFadeAfterRender=true;
       hideLoadingAfterRender=needsBuild;
+      clock.getDelta();running=true;requestAnimationFrame(frame);
     }catch(error){
       console.error('Room could not be prepared:',key,error);
       $('roomBlurb').textContent='This room could not be prepared. Please try again.';
       $('loading').classList.remove('show');releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
+      running=true;clock.getDelta();requestAnimationFrame(frame);
     }
   }));
 }
@@ -1986,6 +1995,13 @@ addEventListener('keydown', e => {
 
 /* ---------- loop & lifecycle ---------- */
 const clock = new THREE.Clock();
+function prepareVisibleScene(){
+  // KHR_parallel_shader_compile lets the browser compile this room's shaders
+  // without freezing the main thread during the first visible frame.
+  if(renderer?.compileAsync)return renderer.compileAsync(scene,camera);
+  renderer?.compile(scene,camera);
+  return Promise.resolve();
+}
 function frame(){
   if (!running) return;
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
@@ -2059,7 +2075,10 @@ export function openShowroom(cat){
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     try{
       if(!boot()){loader?.classList.remove('show');return;}
-      resize();showRoom('gallery');running=true;clock.getDelta();requestAnimationFrame(frame);
+      resize();showRoom('gallery');
+      await prepareVisibleScene();
+      if(!$('wrap').classList.contains('open'))return;
+      running=true;clock.getDelta();requestAnimationFrame(frame);
     }catch(error){
       console.error('Showroom startup failed:',error);
       $('nogl').classList.add('show');loader?.classList.remove('show');
