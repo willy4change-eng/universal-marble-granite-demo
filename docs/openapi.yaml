@@ -1,0 +1,170 @@
+openapi: 3.1.0
+info:
+  title: Universal Marble & Granite Demo API
+  version: 1.0.0
+  description: |
+    API contract for the demo website. This is not a production SLA.
+    Do not submit real customer data while the deployment uses ephemeral JSON storage.
+servers:
+  - url: https://universal-marble-granite-demo-hv7s.onrender.com
+    description: Public demo
+tags:
+  - name: Public
+  - name: Estimates
+  - name: Appointments
+  - name: Admin
+  - name: Inventory
+paths:
+  /api/healthz:
+    get:
+      tags: [Public]
+      summary: Health probe
+      responses:
+        '200': { description: Process is responding }
+  /api/catalog:
+    get:
+      tags: [Public]
+      summary: Read public catalogue and business configuration
+      responses:
+        '200': { description: Catalogue }
+  /api/availability:
+    get:
+      tags: [Appointments]
+      summary: List appointment slots for a date
+      parameters:
+        - in: query
+          name: date
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200': { description: Slot availability }
+        '400': { description: Invalid date }
+  /api/quotes:
+    post:
+      tags: [Estimates]
+      summary: Submit an estimate request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 160 }
+                phone: { type: string, maxLength: 30 }
+                project: { type: string, maxLength: 60 }
+                visit: { type: string, format: date }
+                material: { type: string, maxLength: 60 }
+                area: { type: [number, string] }
+                timeline: { type: string, maxLength: 40 }
+                zip: { type: string, maxLength: 10 }
+                message: { type: string, maxLength: 800 }
+                attachments:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: object
+                    required: [type, data]
+                    properties:
+                      name: { type: string, maxLength: 100 }
+                      type: { enum: [image/jpeg, image/png, image/webp] }
+                      data: { type: string, description: Base64 data URL; maximum 1 MB decoded per image }
+      responses:
+        '201': { description: Estimate request accepted }
+        '400': { description: Validation failure }
+        '403': { description: Cross-origin request rejected }
+        '413': { description: Request body too large }
+        '415': { description: Unsupported content type }
+        '429': { description: Rate limit exceeded }
+  /api/appointments:
+    post:
+      tags: [Appointments]
+      summary: Request an appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, phone, date, time]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 160 }
+                phone: { type: string, maxLength: 30 }
+                project: { type: string, maxLength: 60 }
+                date: { type: string, format: date }
+                time: { type: string, pattern: '^(?:[01]\\d|2[0-3]):(?:00|15|30|45)$' }
+                message: { type: string, maxLength: 800 }
+      responses:
+        '201': { description: Pending appointment request created }
+        '400': { description: Validation failure }
+        '409': { description: Slot is no longer available }
+        '429': { description: Rate limit exceeded }
+  /api/inventory:
+    get:
+      tags: [Inventory]
+      summary: Read public inventory feed
+      responses:
+        '200': { description: Inventory items and source metadata }
+  /api/inventory/sync:
+    post:
+      tags: [Inventory]
+      summary: Replace inventory from a trusted upstream integration
+      security: [{ InventorySyncToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, maxItems: 5000, items: { type: object } }
+      responses:
+        '200': { description: Inventory updated }
+        '401': { description: Missing or invalid sync token }
+        '400': { description: Invalid inventory payload }
+  /api/admin/backup:
+    get:
+      tags: [Admin]
+      security: [{ AdminToken: [] }]
+      summary: Export demo operational data
+      responses:
+        '200': { description: JSON backup download }
+        '401': { description: Admin authentication failed }
+  /api/admin/restore:
+    post:
+      tags: [Admin]
+      security: [{ AdminToken: [] }]
+      summary: Restore a validated demo backup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format, version, quotes, appointments, stats, inventory]
+              properties:
+                format: { const: umg-owner-backup }
+                version: { const: 1 }
+                quotes: { type: array, maxItems: 10000 }
+                appointments: { type: array, maxItems: 10000 }
+                stats: { type: object }
+                inventory: {}
+      responses:
+        '200': { description: Operational data restored; verified recipients preserved }
+        '400': { description: Invalid backup }
+        '401': { description: Admin authentication failed }
+components:
+  securitySchemes:
+    AdminToken:
+      type: apiKey
+      in: header
+      name: x-admin-token
+      description: Shared demo token; not individual staff authentication.
+    InventorySyncToken:
+      type: apiKey
+      in: header
+      name: x-inventory-token
