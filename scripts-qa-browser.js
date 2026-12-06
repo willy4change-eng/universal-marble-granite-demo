@@ -123,6 +123,10 @@ async function main() {
   await page.locator('#skip').click().catch(() => {});
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 15000 });
 
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#bg');
+    return canvas && canvas.width > innerWidth * .8 && canvas.height > innerHeight * .8;
+  }, null, { timeout: 10000 });
   const heroCanvas = await page.locator('#bg').evaluate(canvas => ({
     width: canvas.width,
     height: canvas.height,
