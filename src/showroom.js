@@ -194,6 +194,10 @@ function floorCanvas(size=256){
 let catalog = null, renderer, scene, camera, started = false, running = false, firstFrameLogged = false;
 const rooms = {};           // id -> { group, stands, doors, products, lights, hotspots[] }
 let current = null, standIdx = 0, moving = false, releaseFadeAfterRender = false, hideLoadingAfterRender = false;
+function publishQaState(){
+  if(!window.__UMG_QA)return;
+  window.__UMG_QA_STATE={running,moving,current,releaseFadeAfterRender,hideLoadingAfterRender,firstFrameLogged,documentHidden:document.hidden,lastFrameAt:performance.now()};
+}
 let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, fov = 68;
 let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
 let stoneFinish='polished';
@@ -1774,7 +1778,7 @@ function showRoom(key, silent){
 }
 function changeRoom(key){
   if (moving || key === current || (!rooms[key] && !roomBuilders[key])) return;
-  moving = true; closePanel();
+  moving = true; closePanel(); publishQaState();
   $('fade').classList.add('on');
   const needsBuild=!rooms[key];
   if(needsBuild){
@@ -1788,11 +1792,11 @@ function changeRoom(key){
       if(needsBuild)roomBuilders[key]?.();
       showRoom(key);
       releaseFadeAfterRender=true;
-      hideLoadingAfterRender=needsBuild;
+      hideLoadingAfterRender=needsBuild; publishQaState();
     }catch(error){
       console.error('Room could not be prepared:',key,error);
       $('roomBlurb').textContent='This room could not be prepared. Please try again.';
-      $('loading').classList.remove('show');releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;
+      $('loading').classList.remove('show');releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;publishQaState();
     }
   }));
 }
@@ -1895,7 +1899,7 @@ addEventListener('keydown', e => {
 /* ---------- loop & lifecycle ---------- */
 const clock = new THREE.Clock();
 function frame(){
-  if (!running) return;
+  if (!running) { publishQaState(); return; }
   const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
   yaw += (targetYaw - yaw) * Math.min(1, dt * 9); pitch += (targetPitch - pitch) * Math.min(1, dt * 9);
   camera.rotation.set(pitch, yaw, 0, 'YXZ');
@@ -1908,6 +1912,7 @@ function frame(){
   if(!firstFrameLogged){firstFrameLogged=true;$('loading').classList.remove('show');}
   if(releaseFadeAfterRender){releaseFadeAfterRender=false;$('fade').classList.remove('on');moving=false;}
   if(hideLoadingAfterRender){hideLoadingAfterRender=false;$('loading').classList.remove('show');}
+  publishQaState();
   requestAnimationFrame(frame);
 }
 function resize(){
@@ -1924,8 +1929,8 @@ function resize(){
 addEventListener('resize',resize);
 addEventListener('orientationchange',()=>setTimeout(resize,180));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){running=false;return;}
-  if($('wrap').classList.contains('open')&&started&&!running){resize();clock.getDelta();running=true;requestAnimationFrame(frame);}
+  if(document.hidden){running=false;publishQaState();return;}
+  if($('wrap').classList.contains('open')&&started&&!running){resize();clock.getDelta();running=true;publishQaState();requestAnimationFrame(frame);}
 });
 
 function boot(){
