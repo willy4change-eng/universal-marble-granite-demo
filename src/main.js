@@ -1,13 +1,13 @@
 import { stoneCanvas } from './stones.js';
 import { playIntro } from './intro.js';
+import catalogData from '../data/catalog.json';
 
 const $ = id => document.getElementById(id);
-let catalog = null;
-let catalogPromise = null;
+// The public catalogue is already part of this deployment. Keep first paint and
+// event binding independent of the API server waking from an idle state.
+let catalog = catalogData;
 async function loadCatalog(){
-  if(catalog) return catalog;
-  if(!catalogPromise) catalogPromise=fetch('/api/catalog').then(r=>{if(!r.ok)throw new Error('Catalog unavailable');return r.json();}).then(data=>(catalog=data)).catch(error=>{catalogPromise=null;throw error;});
-  return catalogPromise;
+  return catalog;
 }
 window.__track = (type, id) => { fetch('/api/track', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ type, id }), keepalive:true }).catch(() => {}); };
 const track = window.__track;
