@@ -219,6 +219,14 @@ app.post('/api/admin/notification-recipient/phone/verify',admin,limit(10,600000)
 app.get('/api/admin/notification-status',admin,(req,res)=>{const r=notificationRecipients(),s=notifySettings();res.json({email:!!(process.env.SMTP_HOST&&process.env.SMTP_FROM&&process.env.SMTP_USER&&process.env.SMTP_PASS),staffEmail:!!r.email,staffEmailAddress:r.email,staffEmailVerified:!!s.verifiedEmail,sms:!!(process.env.TWILIO_ACCOUNT_SID&&(process.env.TWILIO_AUTH_TOKEN||(process.env.TWILIO_API_KEY&&process.env.TWILIO_API_SECRET))&&process.env.TWILIO_FROM),staffPhone:!!r.phone,staffPhoneNumber:r.phone,staffPhoneVerified:!!s.verifiedPhone,inventorySync:!!process.env.INVENTORY_SYNC_TOKEN,inventorySource:process.env.INVENTORY_SOURCE_NAME||'Not connected'});});
 app.post('/api/admin/test-notifications',admin,async(req,res)=>{const recipients=notificationRecipients(),emailReady=!!(process.env.SMTP_HOST&&process.env.SMTP_FROM&&process.env.SMTP_USER&&process.env.SMTP_PASS&&recipients.email),smsReady=!!(process.env.TWILIO_ACCOUNT_SID&&(process.env.TWILIO_AUTH_TOKEN||(process.env.TWILIO_API_KEY&&process.env.TWILIO_API_SECRET))&&process.env.TWILIO_FROM&&recipients.phone);if(!emailReady&&!smsReady)return res.status(503).json({error:'No notification sender and verified recipient are configured.'});const message='Test notification from the Universal Marble & Granite website.';const emailSent=emailReady?await notify({to:recipients.email,subject:'Website notification test',text:message}):false;const smsSent=smsReady?await sms(recipients.phone,message):false;res.json({emailConfigured:emailReady,emailSent,smsConfigured:smsReady,smsSent});});
 
+app.use('/assets',express.static(path.join(ROOT,'public','assets'),{
+  maxAge:'1y',
+  immutable:true,
+  setHeaders(res,filePath){
+    // The entrypoint is stable-named and must revalidate; content-hashed chunks are immutable.
+    if(path.basename(filePath)==='main.js')res.setHeader('Cache-Control','no-cache');
+  }
+}));
 app.use(express.static(path.join(ROOT,'public'),{extensions:['html']}));
 app.use('/api',(req,res)=>res.status(404).json({error:'Not found'}));
 app.use((err,req,res,next)=>{
