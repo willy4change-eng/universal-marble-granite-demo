@@ -112,7 +112,7 @@ async function main() {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => { window.__UMG_QA = true; });
   page.on('pageerror', error => { errors.push(error.message); console.error('BROWSER_PAGE_ERROR', error.message); });
-  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); });
+  page.on('console', message => { if (message.type() === 'error') console.error('BROWSER_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_ROOM_GEOMETRY')) console.log('SHOWROOM_PERF', message.text()); });
   page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400) {
       httpErrors.push(response.status() + ' ' + response.url());
