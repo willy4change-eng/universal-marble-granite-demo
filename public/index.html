@@ -201,11 +201,11 @@
     document.body.classList.remove('lock');
   };
   /* Preserve the cinematic intro, with a hard fallback if any script or asset stalls. */
-  var safetyTimer=window.setTimeout(reveal,4200);
+  var safetyTimer=window.setTimeout(reveal,2600);
   window.addEventListener('error',function(){window.clearTimeout(safetyTimer);reveal();});
   window.addEventListener('unhandledrejection',function(){window.clearTimeout(safetyTimer);reveal();});
 })();
 </script>
-<script src="/bundle.js?v=mobile-layout-38" defer></script>
+<script type="module" src="/assets/main.js"></script>
 </body>
 </html>
