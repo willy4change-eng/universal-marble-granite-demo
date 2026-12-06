@@ -102,6 +102,7 @@ async function main() {
 
   await page.locator('[data-showroom="section"]').click();
   await page.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
+  await page.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
   const roomButtons = page.locator('#sr-rooms button');
   const roomLabels = await roomButtons.allTextContents();
   if (!roomLabels.some(label => /kitchen/i.test(label))) throw new Error('Kitchen room control is missing.');
@@ -142,6 +143,7 @@ async function main() {
   if (mobileWidth.document > mobileWidth.viewport + 1) throw new Error('Mobile page has horizontal overflow.');
   await mobile.locator('[data-showroom="section"]').click();
   await mobile.waitForFunction(() => document.querySelector('#sr-wrap').classList.contains('open'));
+  await mobile.waitForFunction(() => document.querySelectorAll('#sr-rooms button').length >= 3, { timeout: 15000 });
   await mobile.waitForFunction(() => { const loader = document.querySelector('#sr-loading'); return !loader || !loader.classList.contains('show'); }, { timeout: 15000 });
   await mobile.waitForFunction(() => !document.querySelector('#sr-fade').classList.contains('on'), { timeout: 30000 });
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
