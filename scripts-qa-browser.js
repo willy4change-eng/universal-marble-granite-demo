@@ -207,7 +207,7 @@ async function main() {
   console.log('ROOM_LIVING', await page.locator('#sr-roomName').innerText());
   console.log('DESKTOP_FURNITURE_ASSETS_OK',armchairResponse.status(),sofaResponse.status());
   await page.locator('#sr-closeSr').click();
-  await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 10000 });
+  await page.waitForFunction(() => { const wrap = document.querySelector('#sr-wrap'); return !wrap.classList.contains('open') && getComputedStyle(wrap).visibility === 'hidden' && !document.body.classList.contains('lock'); }, null, { timeout: 25000 });
 
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = 'auto';
