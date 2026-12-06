@@ -200,11 +200,18 @@ let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
 let stoneFinish='polished';
 const LOW_POWER_RENDER=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches||
   (navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=4);
+function standardSurfaceMaterial(options){
+  const settings={...options};
+  // On phones and constrained GPUs, the color texture carries the visual grain;
+  // a second bump-map sample adds shader work without a useful small-screen gain.
+  if(LOW_POWER_RENDER){delete settings.bumpMap;delete settings.bumpScale;}
+  return new THREE.MeshStandardMaterial(settings);
+}
 function physicalSurfaceMaterial(options){
   if(!LOW_POWER_RENDER)return new THREE.MeshPhysicalMaterial(options);
   const fallback={color:options.color,map:options.map,roughness:options.roughness,metalness:options.metalness,
-    bumpMap:options.bumpMap,bumpScale:options.bumpScale,transparent:options.transparent,opacity:options.opacity,
-    depthWrite:options.depthWrite,side:options.side,envMapIntensity:options.envMapIntensity};
+    transparent:options.transparent,opacity:options.opacity,depthWrite:options.depthWrite,
+    side:options.side,envMapIntensity:options.envMapIntensity};
   Object.keys(fallback).forEach(key=>{if(fallback[key]===undefined)delete fallback[key];});
   return new THREE.MeshStandardMaterial(fallback);
 }
@@ -239,24 +246,24 @@ function labelTexture(text){
 /* ---------- room building ---------- */
 function makeMaterials(){
   const plasterMap=tex(plasterCanvas(),2.2,1.4);
-  mats.plaster = new THREE.MeshStandardMaterial({ color:0xffffff, map:plasterMap, roughness:.98, bumpMap:plasterMap, bumpScale:.006 });
+  mats.plaster = standardSurfaceMaterial({ color:0xffffff, map:plasterMap, roughness:.98, bumpMap:plasterMap, bumpScale:.006 });
   mats.ceiling = new THREE.MeshBasicMaterial({ color:0xf3eee5, side:THREE.DoubleSide });
   mats.dark    = new THREE.MeshStandardMaterial({ color:0x1c1a17, roughness:.6, metalness:.3 });
   mats.brass   = new THREE.MeshStandardMaterial({ color:0xc9a15a, roughness:.3, metalness:.9 });
   const woodMap=tex(woodCanvas(),1.2,1.8);
-  mats.walnut  = new THREE.MeshStandardMaterial({ color:0xffffff, map:woodMap, roughness:.58, metalness:0, bumpMap:woodMap, bumpScale:.018 });
+  mats.walnut  = standardSurfaceMaterial({ color:0xffffff, map:woodMap, roughness:.58, metalness:0, bumpMap:woodMap, bumpScale:.018 });
   mats.glow    = new THREE.MeshBasicMaterial({ color:0xfff0d0 });
   mats.warmGlow= new THREE.MeshBasicMaterial({ color:0xffd9a0 });
   mats.glass   = physicalSurfaceMaterial({ color:0xe2e9e8, transparent:true, opacity:.16, roughness:.12, metalness:.02, transmission:.24, thickness:.18, depthWrite:false, envMapIntensity:1.05, side:THREE.DoubleSide });
   const linenMap=tex(textileCanvas('#cbbfa9'),2.5,2.5);
   const rugMap=tex(rugCanvas(),3.2,2.2);
   const leatherMap=tex(leatherCanvas(),2.4,1.6);
-  mats.fabric  = new THREE.MeshStandardMaterial({ color:0xffffff, map:linenMap, roughness:.96, bumpMap:linenMap, bumpScale:.018 });
-  mats.upholstery = new THREE.MeshStandardMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
-  mats.rug = new THREE.MeshStandardMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
+  mats.fabric  = standardSurfaceMaterial({ color:0xffffff, map:linenMap, roughness:.96, bumpMap:linenMap, bumpScale:.018 });
+  mats.upholstery = standardSurfaceMaterial({color:0xffffff,map:tex(textileCanvas('#938879'),3,2),roughness:.98,bumpMap:linenMap,bumpScale:.022});
+  mats.rug = standardSurfaceMaterial({color:0xffffff,map:rugMap,roughness:1,bumpMap:rugMap,bumpScale:.028});
   mats.leather = physicalSurfaceMaterial({color:0xffffff,map:leatherMap,roughness:.66,clearcoat:.12,clearcoatRoughness:.5,bumpMap:leatherMap,bumpScale:.012});
   const sofaMap=tex(textileCanvas('#b5a38e'),3.1,2.1);
-  mats.sofa = new THREE.MeshStandardMaterial({color:0xb5a38e,map:sofaMap,roughness:.96,bumpMap:sofaMap,bumpScale:.01});
+  mats.sofa = standardSurfaceMaterial({color:0xb5a38e,map:sofaMap,roughness:.96,bumpMap:sofaMap,bumpScale:.01});
   mats.ceramic = physicalSurfaceMaterial({color:0xd8cbb7,roughness:.28,clearcoat:.4});
   mats.blackGlass = physicalSurfaceMaterial({color:0x111416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   mats.steel = new THREE.MeshStandardMaterial({color:0x9ba2a3,roughness:.26,metalness:.82});
@@ -266,7 +273,7 @@ function makeMaterials(){
   mats.appliance = new THREE.MeshStandardMaterial({color:0x9ba2a4,roughness:.24,metalness:.84});
   mats.applianceGlass = physicalSurfaceMaterial({color:0x101416,roughness:.12,metalness:.28,clearcoat:1,clearcoatRoughness:.08});
   const floorTexture=tex(floorCanvas(),2.2,2.2);
-  mats.floor = new THREE.MeshStandardMaterial({ map:floorTexture, roughness:.78, metalness:0, bumpMap:floorTexture, bumpScale:.009 });
+  mats.floor = standardSurfaceMaterial({ map:floorTexture, roughness:.78, metalness:0, bumpMap:floorTexture, bumpScale:.009 });
   const contactTexture=new THREE.CanvasTexture(contactShadowCanvas());contactTexture.colorSpace=THREE.SRGBColorSpace;
   mats.contactShadow=new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide});
   for (const [id, spec] of Object.entries(STONES)){
