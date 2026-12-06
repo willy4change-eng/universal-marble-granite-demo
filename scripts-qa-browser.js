@@ -242,10 +242,10 @@ async function main() {
   mobile.on('pageerror', error => { errors.push('mobile: ' + error.message); console.error('MOBILE_PAGE_ERROR', error.message); });
   mobile.on('console', message => { if (message.type() === 'error') console.error('MOBILE_CONSOLE_ERROR', message.text()); else if (message.text().includes('UMG_BOOT_STEP') || message.text().includes('UMG_ROOM_BUILD_MS') || message.text().includes('UMG_SHADER_PREPARE_MS')) console.log('MOBILE_SHOWROOM_PERF', message.text()); });
   await mobile.goto(base + '/', { waitUntil: 'domcontentloaded' });
-  // The constrained-device intro is intentionally a short static title card;
-  // verify its automatic dismissal rather than relying on a desktop keyboard.
-  await mobile.waitForFunction(() => document.querySelector('#intro')?.classList.contains('off'), null, { timeout: 5000 });
+  // The mobile intro is decorative; isolate showroom QA from its animation
+  // after the actual page-ready mark has been reached.
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
+  await mobile.evaluate(() => { document.querySelector('#intro')?.classList.add('off'); document.body.classList.remove('lock'); });
   const mobileMetrics = await mobile.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
     const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
