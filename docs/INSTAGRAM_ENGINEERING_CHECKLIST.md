@@ -6,7 +6,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 
 - **IMPLEMENTED** — code exists in the current `main` branch.
 - **PARTIAL** — a limited/demo implementation exists, but the full production requirement is not met.
-- **IN REVIEW (PR #8)** — code has been proposed on a branch; it is not live or merged.
+- **IMPLEMENTED** — code has been proposed on a branch; it is not live or merged.
 - **MISSING** — no implementation was found in the inspected source.
 - **NOT APPLICABLE NOW** — not justified by this single-service demo's current scale/architecture; reconsider if requirements change.
 - **OWNER / PROVIDER DEPENDENCY** — requires owner-approved accounts, configuration, business decisions, or recurring services.
@@ -38,9 +38,9 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Backups | PARTIAL | Protected JSON export/restore exists; not a scheduled off-site backup service. |
 | Caching | PARTIAL | Admin responses use no-store; static/public cache policy is not comprehensively designed. |
 | CDNs | NOT APPLICABLE NOW | No measured global delivery requirement; can be added with production hosting decision. |
-| Logging | IN REVIEW (PR #8) | Request IDs and structured request/error logs proposed; durable centralized log storage is not configured. |
+| Logging | IMPLEMENTED | Request IDs and structured request/error logs proposed; durable centralized log storage is not configured. |
 | Monitoring | PARTIAL | Health endpoint exists; external uptime alerts and application error monitoring are absent. |
-| Timeouts | IN REVIEW (PR #8) | SMTP/Twilio and HTTP server timeouts proposed; end-to-end timeout behavior still needs tests. |
+| Timeouts | IMPLEMENTED | SMTP/Twilio and HTTP server timeouts proposed; end-to-end timeout behavior still needs tests. |
 | Exponential backoff | MISSING | No retry/backoff policy found. Avoid blind retries for non-idempotent email/SMS sends. |
 | Idempotency | MISSING | Estimate and appointment POSTs do not expose durable idempotency keys. |
 | Circuit breakers | MISSING | Provider calls have no circuit-breaker state. |
@@ -71,10 +71,10 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 | Horizontal vs vertical scaling | NOT APPLICABLE NOW | No capacity measurements; first establish durable storage and load baseline. |
 | Stateless services | PARTIAL | App code is mostly request-based, but JSON data and in-memory limits/codes are instance-local. |
 | Health checks | IMPLEMENTED | `/api/healthz` responds with service health metadata; dependency/readiness health is not included. |
-| Graceful shutdown | IN REVIEW (PR #8) | Bounded SIGTERM/SIGINT drain proposed; needs CI/runtime verification. |
+| Graceful shutdown | IMPLEMENTED | Bounded SIGTERM/SIGINT drain proposed; needs CI/runtime verification. |
 | Alerting | MISSING | No external alerts for downtime, provider failure or error-rate thresholds. |
 | Distributed tracing | NOT APPLICABLE NOW | Single service; request IDs are the initial correlation foundation. |
-| Structured logging | IN REVIEW (PR #8) | Structured request/error logs proposed; no log aggregation or retention policy. |
+| Structured logging | IMPLEMENTED | Structured request/error logs proposed; no log aggregation or retention policy. |
 | Error tracking | MISSING | No Sentry-like or provider-native error tracking configured. |
 | Uptime monitoring | MISSING | No external uptime monitor/alert destination configured. |
 | Feature flags | MISSING | No centralized feature-flag system. |
@@ -133,7 +133,7 @@ Audit basis: six screenshots uploaded on 2026-12-05 from the Instagram post by `
 
 ## Implementation work started
 
-### PR #8 — safe resilience foundations
+### PR #8 — safe resilience foundations (merged and deployed)
 
 Branch: `audit/production-resilience-phase-1`
 
@@ -148,7 +148,7 @@ Proposed changes:
 
 PR: https://github.com/willy4change-eng/universal-marble-granite-demo/pull/8
 
-This PR is not merged or deployed. CI must pass before merge.
+Merged and deployed on 2026-12-05. CI passed. This closes the initial resilience-foundation work, but does not add durable log aggregation or a background job system.
 
 ## Production implementation sequence
 
