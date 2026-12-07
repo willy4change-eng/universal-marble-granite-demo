@@ -2182,7 +2182,8 @@ function boot(){
   // Detect software WebGL renderers (common on remote desktops and machines
   // without hardware acceleration) and switch to a deliberately lean profile.
   // This prevents an expensive desktop-quality scene from appearing frozen.
-  const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+  // Reuse the WebGL2 context created above; requesting another context here
+  // would be redundant and could hide browser-specific context failures.
   const debugInfo=gl?.getExtension('WEBGL_debug_renderer_info');
   const gpuName=debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):'';
   const rendererName=gl?.getParameter(gl.RENDERER)||'';
