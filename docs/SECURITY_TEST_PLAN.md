@@ -1,4 +1,3 @@
-
 # Security Test Plan — Universal Marble & Granite
 
 This plan defines evidence needed before production acceptance. A passing CI run is not a penetration test.
@@ -71,3 +70,5 @@ Automated Playwright Chromium smoke coverage checks the public desktop page, Web
 | 2026-12-06 | 55b3623 + local working-tree changes | macOS, Node, Playwright/system Chrome 158, SwiftShader | PASS: 15 API tests, build, audit (0 vulnerabilities), desktop/mobile/operations browser suite; no browser or HTTP errors | [Local QA evidence](evidence/QA-2026-12-06.md) | Local automated run |
 
 Do not mark a test as passed unless the run was executed and its evidence retained.
+
+[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
