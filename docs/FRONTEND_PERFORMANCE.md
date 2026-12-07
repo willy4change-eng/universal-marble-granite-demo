@@ -1,4 +1,3 @@
-
 # Frontend Performance Notes
 
 **Scope:** Public demo page and interactive showroom. These figures are CI smoke-test measurements, not a production SLA or a substitute for real-device field measurements.

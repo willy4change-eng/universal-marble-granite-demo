@@ -1,4 +1,3 @@
-
 # Universal Marble & Granite — Demo
 
 Unofficial website concept for review. This is not an authorized production website. Product imagery and stone renders are illustrative; inventory, services, prices, business details, supplier integrations, and notification delivery require owner verification and approval.

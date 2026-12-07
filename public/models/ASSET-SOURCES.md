@@ -1,4 +1,3 @@
-
 # Showroom furniture assets
 
 - oak-leather-armchair.glb — Oak and leather armchair, Poly Haven via Innerscene, released CC0. Source: https://www.innerscene.com/tools/library/3d-parts/oak-and-leather-armchair-346c4879

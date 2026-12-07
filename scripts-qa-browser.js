@@ -268,6 +268,7 @@ async function main() {
   // after the actual page-ready mark has been reached.
   await mobile.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 5000 });
   await mobile.evaluate(() => { document.querySelector('#intro')?.classList.add('off'); document.body.classList.remove('lock'); });
+  await mobile.waitForFunction(() => {const c=document.querySelector('#bg');return c?.width>0&&c.style.width===innerWidth+'px'&&c.height>200;}, null, { timeout: 5000 });
   const mobileMetrics = await mobile.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
     const scripts = performance.getEntriesByType('resource').filter(entry => /\.js(?:$|\?)/.test(entry.name));
@@ -287,6 +288,10 @@ async function main() {
     throw new Error('Decorative hero and 3D showroom modules should not load on a constrained mobile device before showroom use.');
   }
   console.log('MOBILE_PAGE_READY_AND_LAZY_MODULES_OK');
+  const mobileGlobe=await mobile.evaluate(()=>{const canvas=document.querySelector('#bg');const ctx=canvas?.getContext('2d');return {width:canvas?.width||0,height:canvas?.height||0,context:ctx?'2d':'unavailable',opacity:getComputedStyle(canvas).opacity};});
+  console.log('MOBILE_GLOBE_READY',JSON.stringify(mobileGlobe));
+  if(!mobileGlobe.width||!mobileGlobe.height||mobileGlobe.context!=='2d')throw new Error('The optimized mobile globe did not initialize.');
+  await mobile.screenshot({path:path.join(root,'docs/evidence/mobile-globe-2026-12-06.png'),fullPage:false});
   for(const width of [360,390,430]){
     await mobile.setViewportSize({width,height:844});
     const mobileWidth=await mobile.evaluate(()=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth}));
@@ -323,6 +328,7 @@ async function main() {
   console.log('MOBILE_WEBGL_RENDERER', mobileGpu);
   await waitForShowroomFade(mobile, 'mobile');
   if (!(await mobile.locator('#sr-stage').isVisible())) throw new Error('Mobile 3D showroom stage is not visible.');
+  await mobile.screenshot({path:path.join(root,'docs/evidence/mobile-showroom-2026-12-06.png'),fullPage:false});
   await mobile.locator('#sr-rooms button[data-room="living"]').evaluate(button=>button.click());
   await mobile.waitForFunction(() => /living/i.test(document.querySelector('#sr-roomName').textContent), null, { timeout: 45000 });
   await waitForShowroomFade(mobile, 'mobile-living');

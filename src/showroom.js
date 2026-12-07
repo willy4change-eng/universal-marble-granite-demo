@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -199,7 +198,8 @@ let current = null, standIdx = 0, moving = false, releaseFadeAfterRender = false
 let yaw = 0, pitch = 0, targetYaw = 0, targetPitch = 0, fov = 68;
 let lightingMode='day', keyLightRef=null, hemiLightRef=null, fillLightRef=null;
 let stoneFinish='polished';
-const LOW_POWER_RENDER=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches||
+let SOFTWARE_RENDERER=false;
+let LOW_POWER_RENDER=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches||
   (navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=4);
 function standardSurfaceMaterial(options){
   const settings={...options};
@@ -2102,13 +2102,18 @@ addEventListener('keydown', e => {
 /* ---------- loop & lifecycle ---------- */
 const clock = new THREE.Clock();
 function prepareVisibleScene(){
-  // KHR_parallel_shader_compile lets the browser compile this room's shaders
-  // without freezing the main thread during the first visible frame.
-  if(renderer?.compileAsync)return renderer.compileAsync(scene,camera);
-  renderer?.compile(scene,camera);
-  return Promise.resolve();
+  // Shader precompilation is a polish step, not a gate to showing the room.
+  // Bound it so a driver that never resolves KHR_parallel_shader_compile cannot
+  // leave the visitor staring at the loading overlay indefinitely.
+  if(!renderer?.compileAsync){renderer?.compile(scene,camera);return Promise.resolve();}
+  let timer;
+  return Promise.race([
+    renderer.compileAsync(scene,camera),
+    new Promise(resolve=>{timer=setTimeout(resolve,1800);})
+  ]).catch(error=>{console.warn('Deferred shader preparation; the showroom will render normally.',error);})
+   .finally(()=>clearTimeout(timer));
 }
-const showroomFrameInterval=LOW_POWER_RENDER?1000/30:1000/60;
+let showroomFrameInterval=LOW_POWER_RENDER?1000/30:1000/60;
 let lastShowroomFrameAt=0;
 function frame(now=performance.now()){
   if (!running) return;
@@ -2137,7 +2142,7 @@ function resize(){
   const mobile=matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   // Keep the 3D scene crisp on capable devices, but cap render resolution on
   // constrained GPUs to reduce fragment work during navigation and interaction.
-  const renderCap=LOW_POWER_RENDER?(mobile?.72:.78):(mobile?.9:1);
+  const renderCap=SOFTWARE_RENDERER?.42:LOW_POWER_RENDER?(mobile ? .9 : .78):(mobile ? .9 : 1);
   const dpr=Math.min(window.devicePixelRatio||1,renderCap);
   if(Math.abs(renderer.getPixelRatio()-dpr)>.01)renderer.setPixelRatio(dpr);
   renderer.setSize(innerWidth,innerHeight,false);
@@ -2158,9 +2163,20 @@ function boot(){
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:LOW_POWER_RENDER?'low-power':'high-performance' }); }
   catch { $('nogl').classList.add('show'); return false; }
+  // Detect software WebGL renderers (common on remote desktops and machines
+  // without hardware acceleration) and switch to a deliberately lean profile.
+  // This prevents an expensive desktop-quality scene from appearing frozen.
+  const gl=canvas.getContext('webgl2')||canvas.getContext('webgl');
+  const debugInfo=gl?.getExtension('WEBGL_debug_renderer_info');
+  const gpuName=debugInfo?gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL):'';
+  const rendererName=gl?.getParameter(gl.RENDERER)||'';
+  const detectedGpu=gpuName||rendererName;
+  const softwareRenderer=/swiftshader|llvmpipe|software rasterizer/i.test(detectedGpu)||/HeadlessChrome/i.test(navigator.userAgent);
+  if(softwareRenderer){SOFTWARE_RENDERER=true;LOW_POWER_RENDER=true;showroomFrameInterval=1000/30;if(window.__UMG_QA)console.info('UMG_SOFTWARE_RENDERER_FALLBACK',detectedGpu||'headless software renderer');}
+  if(window.__UMG_QA)console.info('UMG_GPU_RENDERER',detectedGpu||'renderer details unavailable');
   if(window.__UMG_QA)console.info('UMG_BOOT_STEP','renderer',Math.round(performance.now()-bootStarted));
-  // A controlled render scale keeps Safari and mid-range phones responsive.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, LOW_POWER_RENDER ? (mobile ? .72 : .78) : (mobile ? .9 : 1)));
+  // A controlled render scale keeps Safari, integrated GPUs and software WebGL responsive.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, SOFTWARE_RENDERER ? .42 : LOW_POWER_RENDER ? (mobile ? .9 : .68) : (mobile ? .9 : 1)));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   // Keep soft real shadows on desktop for depth; mobile uses the lighter no-shadow path.
@@ -2168,8 +2184,19 @@ function boot(){
   renderer.shadowMap.enabled=false;
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x171512);
   if(!LOW_POWER_RENDER){
-    const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
-    scene.environment=pmrem.fromScene(studio,.04).texture;scene.environmentIntensity=.82;studio.dispose();pmrem.dispose();
+    // Do not make the visitor wait for an environment-map bake before the first
+    // showroom frame. Start with the direct architectural lights, then enrich
+    // reflections during idle time once the room is already visible.
+    const enrichEnvironment=()=>{
+      if(!renderer||!scene||!$('wrap').classList.contains('open')||scene.environment)return;
+      try{
+        const pmrem=new THREE.PMREMGenerator(renderer);const studio=new RoomEnvironment();
+        const environment=pmrem.fromScene(studio,.04).texture;scene.environment=environment;scene.environmentIntensity=.82;
+        studio.dispose();pmrem.dispose();
+      }catch(error){console.warn('Optional showroom environment reflections unavailable; using direct studio lighting.',error);}
+    };
+    if('requestIdleCallback' in window)requestIdleCallback(enrichEnvironment,{timeout:2400});
+    else setTimeout(enrichEnvironment,1200);
   }else{
     // Avoid the costly PMREM environment bake on phones. The stone color maps
     // and direct studio lighting retain the material read without blocking entry.

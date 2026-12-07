@@ -1,4 +1,3 @@
-
 # Security Test Plan — Universal Marble & Granite
 
 This plan defines evidence needed before production acceptance. A passing CI run is not a penetration test.

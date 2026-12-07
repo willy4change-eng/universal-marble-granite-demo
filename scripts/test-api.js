@@ -271,6 +271,7 @@ test('simultaneous appointment requests for the same slot cannot both be accepte
   assert.equal(responses.filter(r => r.status === 409).length, 4);
 });
 
+
 test('Resend HTTPS sender is recognized without SMTP credentials', async () => {
   const port = await freePort();
   const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'umg-resend-test-'));

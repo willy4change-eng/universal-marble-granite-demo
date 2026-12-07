@@ -243,16 +243,40 @@ document.querySelectorAll('[data-mag]').forEach(el => {
 let hero = null;
 let heroLoadPromise = null;
 const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-const skipDecorativeHero = matchMedia('(pointer: coarse)').matches || !!connection?.saveData ||
-  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4) ||
-  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4);
+const isCompactDevice = matchMedia('(pointer: coarse), (max-width: 760px)').matches;
+const skipAnimatedHero = !!connection?.saveData ||
+  (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2) ||
+  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 2);
+
+// Phones get a purpose-built 2D particle globe: no Three.js download, no WebGL
+// context contention with the room visualizer, and a restrained 30fps gold finish.
+function initMobileGlobe(canvas){
+  if(!canvas)return null;
+  const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return null;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let width=0,height=0,dpr=1,raf=0,paused=false,last=0,rotation=0;
+  const points=Array.from({length:104},(_,i)=>{const y=1-(i/103)*2,r=Math.sqrt(1-y*y),a=i*2.3999632297;return{x:Math.cos(a)*r,y,z:Math.sin(a)*r,phase:(i%7)*.4};});
+  function resize(){dpr=Math.min(devicePixelRatio||1,.85);width=innerWidth;height=innerHeight;canvas.width=Math.max(1,Math.round(width*dpr));canvas.height=Math.max(1,Math.round(height*dpr));canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0);draw(0);}
+  function draw(now){
+    ctx.clearRect(0,0,width,height);
+    const cx=width*.76,cy=height*.38,rad=Math.min(width*.29,height*.24,138);
+    const glow=ctx.createRadialGradient(cx,cy,rad*.12,cx,cy,rad*1.42);glow.addColorStop(0,'rgba(190,145,83,.12)');glow.addColorStop(.65,'rgba(125,86,43,.045)');glow.addColorStop(1,'rgba(125,86,43,0)');ctx.fillStyle=glow;ctx.fillRect(cx-rad*1.5,cy-rad*1.5,rad*3,rad*3);
+    ctx.strokeStyle='rgba(214,174,112,.18)';ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(cx,cy,rad,rad*.34,-.28,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(cx,cy,rad*.38,rad,-.28,0,Math.PI*2);ctx.stroke();
+    const c=Math.cos(rotation),sn=Math.sin(rotation);
+    for(const p of points){const x=p.x*c-p.z*sn,z=p.x*sn+p.z*c;const perspective=3.2/(3.2-z*.42),px=cx+x*rad*.92*perspective,py=cy+p.y*rad*.92*perspective,front=z>-.18,alpha=(front?.38:.12)+(front?.42:0)*Math.max(0,z),size=(front?1.2:.7)+(z+1)*.55;ctx.beginPath();ctx.fillStyle=front?`rgba(236,198,139,${alpha})`:`rgba(169,125,69,${alpha})`;ctx.shadowColor=front?'rgba(220,169,100,.65)':'transparent';ctx.shadowBlur=front?5:0;ctx.arc(px,py,size,0,Math.PI*2);ctx.fill();}
+    ctx.shadowBlur=0;ctx.strokeStyle='rgba(226,188,128,.2)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,cy,rad*.93,rad*.93,-.28,0,Math.PI*2);ctx.stroke();
+  }
+  function frame(now){raf=0;if(paused||document.hidden)return;if(now-last<1000/30){raf=requestAnimationFrame(frame);return;}const dt=Math.min(.05,(now-last)/1000||0);last=now;rotation+=dt*.16;draw(now);raf=requestAnimationFrame(frame);}
+  function start(){if(reduce){draw(0);return;}if(!raf&&!paused&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame);}}
+  function stop(){if(raf){cancelAnimationFrame(raf);raf=0;}}
+  addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  resize();start();
+  return{pause(v){paused=!!v;if(paused)stop();else start();},go(){rotation=0;draw(0);start();}};
+}
 function ensureHero(){
   if(heroLoadPromise) return heroLoadPromise;
-  if(skipDecorativeHero){
-    $('bg').style.display = 'none';
-    heroLoadPromise = Promise.resolve(null);
-    return heroLoadPromise;
-  }
+  if(isCompactDevice){hero=initMobileGlobe($('bg'));heroLoadPromise=Promise.resolve(hero);return heroLoadPromise;}
+  if(skipAnimatedHero){heroLoadPromise=Promise.resolve(null);return heroLoadPromise;}
   heroLoadPromise = import('./hero3d.js').then(({initHero})=>{
     hero = initHero($('bg'), { delayIntro:true });
     if(!hero) $('bg').style.display = 'none';
