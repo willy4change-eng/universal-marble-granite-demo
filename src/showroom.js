@@ -2155,12 +2155,28 @@ document.addEventListener('visibilitychange',()=>{
 function boot(){
   const bootStarted=performance.now();
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
-  // iOS Safari can reject a low-power WebGL context on some devices even
-  // when WebGL is otherwise available. Prefer the browser's normal GPU choice
-  // and keep mobile performance controlled with the render-resolution cap.
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'default', stencil:false, failIfMajorPerformanceCaveat:false }); }
+  // Safari and some integrated-GPU drivers are sensitive to context attributes.
+  // Create WebGL2 explicitly with conservative attributes, trying a small set of
+  // compatible power preferences before declaring 3D unavailable. Supplying the
+  // successfully-created context to Three.js prevents a second context request.
+  const contextOptions=[
+    {alpha:false,antialias:false,depth:true,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false},
+    {alpha:false,antialias:false,depth:true,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false},
+    {alpha:false,antialias:false,depth:true,stencil:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false},
+    {alpha:false,antialias:false,depth:true,stencil:false}
+  ];
+  let gl=null,contextError=null;
+  for(const attributes of contextOptions){
+    try{gl=canvas.getContext('webgl2',attributes);if(gl)break;}
+    catch(error){contextError=error;}
+  }
+  if(!gl){
+    console.warn('Showroom could not obtain a WebGL2 context; using the accessible Surface Studio fallback.',contextError||'WebGL2 unavailable');
+    $('nogl').classList.add('show'); return false;
+  }
+  try { renderer = new THREE.WebGLRenderer({ canvas, context:gl, antialias:false, alpha:false, powerPreference:'default', stencil:false, failIfMajorPerformanceCaveat:false }); }
   catch (error) {
-    console.warn('Showroom WebGL context creation failed; using the accessible Surface Studio fallback.', error);
+    console.error('Showroom renderer initialization failed after WebGL2 context creation.',error);
     $('nogl').classList.add('show'); return false;
   }
   // Detect software WebGL renderers (common on remote desktops and machines
@@ -2235,8 +2251,13 @@ export function openShowroom(cat){
       if(!$('wrap').classList.contains('open'))return;
       running=true;clock.getDelta();requestAnimationFrame(frame);
     }catch(error){
-      console.error('Showroom startup failed:',error);
+      // Keep the visitor out of a permanent loading state, but preserve the
+      // actual failure in diagnostics so scene/build bugs are not mislabelled
+      // as browser WebGL incompatibility.
+      console.error('Showroom scene startup failed:',error);
       $('nogl').classList.add('show');loader?.classList.remove('show');
+      const message=$('nogl').querySelector('p');
+      if(message)message.textContent='The 3D showroom could not finish starting in this browser. You can still explore the interactive stone and room preview below.';
     }
   }));
 }
