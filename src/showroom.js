@@ -2155,8 +2155,14 @@ document.addEventListener('visibilitychange',()=>{
 function boot(){
   const bootStarted=performance.now();
   const mobile = matchMedia('(max-width: 760px), (max-height: 520px) and (pointer: coarse)').matches;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:LOW_POWER_RENDER?'low-power':'high-performance' }); }
-  catch { $('nogl').classList.add('show'); return false; }
+  // iOS Safari can reject a low-power WebGL context on some devices even
+  // when WebGL is otherwise available. Prefer the browser's normal GPU choice
+  // and keep mobile performance controlled with the render-resolution cap.
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'default', stencil:false, failIfMajorPerformanceCaveat:false }); }
+  catch (error) {
+    console.warn('Showroom WebGL context creation failed; using the accessible Surface Studio fallback.', error);
+    $('nogl').classList.add('show'); return false;
+  }
   // Detect software WebGL renderers (common on remote desktops and machines
   // without hardware acceleration) and switch to a deliberately lean profile.
   // This prevents an expensive desktop-quality scene from appearing frozen.
