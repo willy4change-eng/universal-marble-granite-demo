@@ -2241,6 +2241,24 @@ export function openShowroom(cat){
   }));
 }
 export function closeShowroom(){ running = false; closePanel(); $('wrap').classList.remove('open'); document.body.classList.remove('lock'); }
+// A phone without a usable WebGL implementation must still have a complete
+// path through the product experience. Release the full-screen overlay before
+// taking visitors to the lightweight, touch-friendly Surface Studio.
+$('nogl').querySelector('a[href="#surface-studio"]')?.addEventListener('click',event=>{
+  event.preventDefault();
+  closeShowroom();
+  requestAnimationFrame(()=>document.getElementById('surface-studio')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}));
+});
+// Mobile Safari may reclaim a graphics context under memory pressure. Stop the
+// render loop and expose the accessible Surface Studio instead of leaving a
+// frozen canvas or an endless loading overlay.
+canvas.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  running=false;
+  $('loading').classList.remove('show');
+  $('nogl').classList.add('show');
+  console.warn('Showroom WebGL context was lost; the Surface Studio fallback is available.');
+});
 export function askAboutStone(){ return activeStone; }
 document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setLightingMode(b.dataset.light)));
 document.querySelectorAll('#sr-wrap button[data-finish]').forEach(b=>b.addEventListener('click',()=>setStoneFinish(b.dataset.finish)));
