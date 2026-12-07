@@ -49,5 +49,3 @@ The Playwright suite fails if:
 - The showroom bundle is loaded before the visitor opens the showroom.
 - Mobile loads decorative hero / showroom WebGL chunks before use.
 - Existing desktop WebGL and mobile showroom interaction checks fail.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

@@ -69,5 +69,3 @@ Recipient settings are stored in the private server data directory with restrict
 ## 5. Deployment
 
 For production, put `RESEND_API_KEY` (or approved SMTP credentials on an SMTP-capable host) and `SMTP_FROM` in the host's secret environment settings. Never put credentials in the browser, source files, Git commits or distributable ZIP. Keep the private recipient settings in durable storage so verified destinations survive deployments.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

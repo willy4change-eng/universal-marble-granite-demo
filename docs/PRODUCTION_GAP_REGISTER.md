@@ -80,5 +80,3 @@ A gap is closed only when:
 - the owner accepts the behavior and operating responsibility.
 
 Never change a status to PASS based only on a code edit.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

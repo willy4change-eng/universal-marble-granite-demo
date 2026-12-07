@@ -56,5 +56,3 @@ Until these steps are completed and accepted by the owner, keep this project lab
 
 
 For local browser QA, the script uses Playwright's installed Chromium by default. If you already have Chrome installed and do not want a second browser download, set PLAYWRIGHT_CHROMIUM_EXECUTABLE to its executable path before running npm run qa:browser. CI continues to use its pinned Playwright browser.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]

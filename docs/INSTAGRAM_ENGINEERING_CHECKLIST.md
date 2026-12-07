@@ -184,5 +184,3 @@ Do not collect real customer data until durable database/file storage, concurren
 - `docs/PRODUCTION_CUTOVER_RUNBOOK.md` documents owner approval gates, client-owned infrastructure, migration, identity, uploads, notification outbox, verification and rollback.
 - `docs/SECURITY_TEST_PLAN.md` records concrete tests required for API, authorization, uploads, booking concurrency, provider failures, backups and physical-device browser QA.
 - These are implementation plans and evidence requirements, not claims that the unimplemented production controls now exist.
-
-[executed on device: WilsonjukwusAir.lan (de21a664-df3a-4f59-9cb4-1c22f96cf3b8)]
