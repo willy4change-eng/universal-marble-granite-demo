@@ -2102,16 +2102,10 @@ addEventListener('keydown', e => {
 /* ---------- loop & lifecycle ---------- */
 const clock = new THREE.Clock();
 function prepareVisibleScene(){
-  // Shader precompilation is a polish step, not a gate to showing the room.
-  // Bound it so a driver that never resolves KHR_parallel_shader_compile cannot
-  // leave the visitor staring at the loading overlay indefinitely.
-  if(!renderer?.compileAsync){renderer?.compile(scene,camera);return Promise.resolve();}
-  let timer;
-  return Promise.race([
-    renderer.compileAsync(scene,camera),
-    new Promise(resolve=>{timer=setTimeout(resolve,1800);})
-  ]).catch(error=>{console.warn('Deferred shader preparation; the showroom will render normally.',error);})
-   .finally(()=>clearTimeout(timer));
+  // Do not precompile shaders before the first frame. Some graphics drivers
+  // block synchronously inside compileAsync(), before a Promise timeout can
+  // even be registered. Let the first visible render compile only what it needs.
+  return Promise.resolve();
 }
 let showroomFrameInterval=LOW_POWER_RENDER?1000/30:1000/60;
 let lastShowroomFrameAt=0;
